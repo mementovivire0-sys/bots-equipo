@@ -19,7 +19,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip pytest
           for r in $(git ls-files '*requirements.txt'); do pip install -r "$r"; done
-      - name: Verificador (candados, secretos, versión, log, tests)
+      - name: Verificador (candados, secretos, versión, territorio, log, tests)
+        env:
+          AUTOR_PR: ${{ github.event.pull_request.user.login }}
         run: |
           BASE=origin/main
           if [ "${{ github.event_name }}" = "push" ]; then BASE=HEAD~1; fi

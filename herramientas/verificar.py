@@ -167,6 +167,30 @@ def revisar_versionado(base):
             fallo("cerebro/log.md solo se añade al final: no borres ni edites entradas viejas")
 
 
+# 3b -----------------------------------------------------------------
+def revisar_territorio(base, autor):
+    """Cada quien toca solo sus carpetas (herramientas/equipo.json). cerebro/ es de todos."""
+    if not autor or git("rev-parse", "--verify", base) is None:
+        return print("  · territorio: sin autor, lo salto")
+    try:
+        eq = json.load(open(os.path.join(RAIZ, "herramientas", "equipo.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return fallo("herramientas/equipo.json falta o no es JSON válido")
+    libres = eq.get("libres_para_todos", [])
+    mio = eq.get("miembros", {}).get(autor, {}).get("territorios", [])
+    if "*" in mio:
+        return ok(f"territorio: {autor} puede tocar todo")
+    fuera = []
+    for f in filter(None, (git("diff", "--name-only", f"{base}...HEAD") or "").split("\n")):
+        if not any(f == x or f.startswith(x.rstrip("/") + "/") for x in mio + libres):
+            fuera.append(f)
+    if fuera:
+        fallo(f"{autor} tocó archivos fuera de su territorio: {', '.join(fuera[:8])}. "
+              "Pide ese cambio a su dueño (cerebro/ideas.md) o que te asignen esa carpeta en herramientas/equipo.json.")
+    else:
+        ok(f"territorio: {autor} solo tocó lo suyo")
+
+
 # 4 ------------------------------------------------------------------
 def revisar_log():
     p = os.path.join(RAIZ, "cerebro", "log.md")
@@ -201,6 +225,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rapido", action="store_true", help="no corre los tests")
     ap.add_argument("--base", default="origin/main", help="rama con la que comparar")
+    ap.add_argument("--autor", default=os.environ.get("AUTOR_PR", ""), help="usuario de GitHub que hace el cambio")
     a = ap.parse_args()
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -210,6 +235,7 @@ def main():
     print("== Candados"); [revisar_candados(m) for m in mods]
     print("== Secretos"); revisar_secretos()
     print("== Versionado"); revisar_versionado(a.base)
+    print("== Territorio"); revisar_territorio(a.base, a.autor)
     print("== Log"); revisar_log()
     if not a.rapido:
         print("== Tests"); [correr_tests(m) for m in mods]

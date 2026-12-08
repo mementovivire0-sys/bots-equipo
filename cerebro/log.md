@@ -12,3 +12,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 
 ## [2026-12-07] rafa | cerebro | reglas | Prompt de arranque para las IAs de cada dev
 - Nueva página `cerebro/Arranque para IAs.md`: alta en equipo.md/ideas.md (PR 1) y su parte según territorio (PR 2).
+
+## [2026-12-07] rafa | herramientas | reglas | Turnos automáticos para trabajar los 3 a la vez
+- Nuevo `herramientas/equipo.py`: `empezar` (relee lo nuevo y muestra quién trabaja en qué), `estado` y `publicar` (espera turno, relee, prueba y publica solo).
+- Territorios en `herramientas/equipo.json`, revisados por el CI. Ya no hace falta aprobación humana: si las pruebas pasan, se publica solo.
+- AGENTS.md, CONTRIBUTING.md y el prompt de arranque reescritos para gente que no programa.

@@ -1,6 +1,7 @@
 # Equipo
 
-> Rellenar cuando cada dev entre. Usuario de GitHub = el que va en `.github/CODEOWNERS`.
+> Rellenar cuando cada dev entre. **Quién puede tocar qué lo manda `herramientas/equipo.json`** (el CI lo revisa).
+> Rafa tiene `*` (todo) solo hasta que se repartan las carpetas.
 
 | Dev | GitHub | Territorio | IA que usa | Token de pruebas propio |
 |---|---|---|---|---|

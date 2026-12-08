@@ -1,15 +1,12 @@
 # Flujo de trabajo
 
-```
-git switch main && git pull
-git switch -c <dev>/<modulo>/<tema>
-  … cambio pequeño + test …
-python herramientas/verificar.py          # TODO OK
-  … subir VERSION, CHANGELOG.md, entrada en cerebro/log.md …
-git add -A && git commit -m "<modulo> x.y.z: qué cambió"
-git push -u origin HEAD                    # el gancho corre los tests
-gh pr create --fill                        # o desde github.com
-```
-- El CI (`.github/workflows/ci.yml`) repite todo en limpio. Sin CI verde y sin 1 aprobación, no se une.
-- "Publicar" = merge a `main`. Las PCs de producción usan `herramientas/actualizar.ps1` (vuelve atrás solo si fallan los tests).
+Como las sesiones de Claude que se turnan: **uno publica, los demás esperan, releen y siguen.** Lo hace `herramientas/equipo.py`:
+
+1. `empezar "tema"` → relee lo publicado por los demás, muestra quién trabaja en qué, abre tu espacio propio.
+2. Cambio pequeño + test + VERSION + CHANGELOG + entrada en [[log]].
+3. `publicar "qué cambió"` → toma el turno (rama `candado/publicando`; si está ocupado, espera), relee y pone tu trabajo encima, prueba todo, sube y GitHub lo prueba otra vez y lo une solo a `main`. Suelta el turno.
+
+- Turno abandonado: se libera solo a los 20 min.
+- Choque (dos cambios en las mismas líneas): la IA los junta; si duda, pregunta.
+- Territorios: `herramientas/equipo.json` (el CI rechaza cambios fuera de tu carpeta).
 - Ver [[Candados]].
