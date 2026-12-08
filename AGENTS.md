@@ -54,7 +54,12 @@ empezar  →  cambio pequeño + test  →  VERSION + CHANGELOG + cerebro/log.md 
   Si algo falla, **no publica** y dice por qué: arréglalo y vuelve a correr `publicar`.
   Si dice **CHOQUE**, junta los dos cambios respetando lo del otro; si no estás seguro, pregunta al humano.
 
+**Si trabajas en la nube (Claude "Remote", sin `gh`):** `publicar` sube tu rama sin turno y te dice cómo crear la
+publicación (pull request) con tu herramienta de GitHub. Créala y únela con squash cuando los checks estén verdes.
+
 Reglas:
+0. **Nunca subas zips ni archivos por la web de GitHub** ("Add files via upload"): se saltan las pruebas y pueden llevar claves.
+   Descomprime, quita `config.json`/sesiones y publica con `equipo.py`.
 1. **Nunca** `git push` a `main`, nunca `--no-verify`, nunca `--force` sobre `main`, nunca borres el candado de otro. Usa solo `equipo.py`.
 2. Cambios pequeños: publica seguido (cada cosa que funcione), así los demás ven tu trabajo pronto y hay menos choques.
 3. **Todo cambio de comportamiento lleva test** en `<modulo>/tests/`. Si arreglas un fallo, primero el test que lo reproduce.

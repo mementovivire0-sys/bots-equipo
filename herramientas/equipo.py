@@ -28,7 +28,7 @@ import unicodedata
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CANDADO = "candado/publicando"
-CANDADO_CADUCA_MIN = 20          # un turno abandonado se libera solo después de esto
+CANDADO_CADUCA_MIN = 10          # un turno abandonado se libera solo después de esto
 ESPERA_MAX_MIN = 30              # cuánto espera su turno / al CI antes de rendirse
 
 
@@ -56,11 +56,36 @@ def decir(msg=""):
 
 
 # ---------------------------------------------------------------- datos básicos
+_GH_OK = None
+
+
+def gh_disponible():
+    """En Claude "Remote" (nube) normalmente no hay gh: entonces se publica sin turno y la IA crea la publicación."""
+    global _GH_OK
+    if _GH_OK is None:
+        try:
+            r = subprocess.run(["gh", "auth", "status"], cwd=RAIZ, capture_output=True)
+            _GH_OK = r.returncode == 0
+        except OSError:
+            _GH_OK = False
+    return _GH_OK
+
+
 def yo():
-    try:
-        return gh("api", "user", "--jq", ".login")
-    except Fallo:
-        raise Fallo("No estás conectado a GitHub. Corre:  gh auth login   (y vuelve a intentarlo)")
+    if gh_disponible():
+        try:
+            return gh("api", "user", "--jq", ".login")
+        except Fallo:
+            pass
+    correo = git("config", "user.email", check=False).stdout.strip()
+    m = re.match(r"^\d+\+([^@]+)@users\.noreply\.github\.com$", correo)
+    if m:
+        return m.group(1)
+    nombre = git("config", "user.name", check=False).stdout.strip().lower()
+    for login, d in equipo().get("miembros", {}).items():
+        if nombre and nombre in (login.lower(), str(d.get("nombre", "")).lower()):
+            return login
+    return slug(nombre or "remote")
 
 
 def equipo():
@@ -233,6 +258,11 @@ def tomar_turno(login):
         if r.returncode == 0:
             decir("🔒 Es mi turno de publicar.")
             return commit
+        err = (r.stderr + r.stdout).lower()
+        if not any(x in err for x in ("rejected", "fetch first", "non-fast-forward", "already exists")):
+            decir("⚠️  No pude tomar el turno (%s). Sigo sin turno: GitHub igual solo deja entrar lo probado "
+                  "sobre la última versión." % (r.stderr.strip().splitlines() or ["sin permiso"])[-1][:120])
+            return None
         c = quien_tiene_el_candado()
         if c and c["quien"] == login:
             git("push", "origin", "--delete", CANDADO, check=False)   # candado viejo mío
@@ -254,8 +284,14 @@ def soltar_turno(commit):
     if not commit:
         return
     actual = git("ls-remote", "origin", "refs/heads/" + CANDADO)
-    if actual and actual.split()[0] == commit:
-        git("push", "origin", "--delete", CANDADO, check=False)
+    if not actual or actual.split()[0] != commit:
+        return
+    git("push", "origin", "--delete", CANDADO, check=False)
+    if git("ls-remote", "origin", "refs/heads/" + CANDADO) and gh_disponible():
+        gh("api", "-X", "DELETE", "repos/{owner}/{repo}/git/refs/heads/" + CANDADO, check=False)
+    if git("ls-remote", "origin", "refs/heads/" + CANDADO):
+        decir("⚠️  No pude soltar el turno; se libera solo en %d min." % CANDADO_CADUCA_MIN)
+    else:
         decir("🔓 Turno liberado.")
 
 
@@ -321,7 +357,11 @@ def cmd_publicar(mensaje):
     if not git("log", "--oneline", "origin/main..HEAD"):
         raise Fallo("No hay nada nuevo que publicar.")
 
-    turno = tomar_turno(login)
+    sin_gh = not gh_disponible()
+    if sin_gh:
+        decir("☁️  Modo sin GitHub CLI (por ejemplo Claude \"Remote\"): publico sin turno; "
+              "GitHub igual solo deja entrar lo que pasa las pruebas sobre la última versión.")
+    turno = None if sin_gh else tomar_turno(login)
     try:
         git("fetch", "origin", "--quiet")
         decir("📥 Releo lo último publicado y pongo mi trabajo encima…")
@@ -332,6 +372,17 @@ def cmd_publicar(mensaje):
         if r.returncode != 0:
             raise Fallo("No publico: el verificador encontró problemas.\n" + r.stdout[-3000:])
         git("push", "--force-with-lease", "-u", "origin", "HEAD")
+        if sin_gh:
+            decir("\n📤 ENVIADO a GitHub en la rama: %s\n"
+                  "IA: falta crear la publicación (pull request) con tu herramienta de GitHub:\n"
+                  "   - repo: mementovivire0-sys/bots-equipo · base: main · rama: %s\n"
+                  "   - título: %s\n"
+                  "   - cuando los checks 'verificar' y 'secretos' estén en verde, únela con squash.\n"
+                  "   - si GitHub dice que la rama está desactualizada, vuelve a correr publicar.\n"
+                  "   Si no tienes herramienta de GitHub: dile al humano que abra\n"
+                  "   https://github.com/mementovivire0-sys/bots-equipo/compare/main...%s y pulse 'Create pull request'."
+                  % (rama(), rama(), mensaje, rama()))
+            return
         existe = gh("pr", "list", "--head", rama(), "--state", "open", "--json", "number", "--jq", ".[0].number")
         if not existe:
             cuerpo = ("Publicado con `herramientas/equipo.py` por %s.\n\n%s\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"

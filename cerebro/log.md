@@ -25,3 +25,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 
 ## [2026-12-07] rafa | herramientas | arreglo | equipo.py muestra bien archivos con espacios y acentos
 - `estado` partía los nombres con espacios ("Arranque para IAs.md"); ahora lee línea por línea y sin comillas de git.
+
+## [2026-12-08] rafa | herramientas | arreglo | equipo.py funciona en Claude "Remote" y se prohíben los zips
+- Sin `gh` (modo Remote) publica sin turno y le dice a la IA cómo crear la publicación; si no puede tomar o soltar el turno, avisa y sigue. Un turno abandonado se libera a los 10 min (antes 20).
+- `verificar.py` rechaza zips/rar; el CI escanea secretos en todas las ramas, también en lo subido por la web.
+- Motivo: se subió por la web un zip con `config.json` (claves reales) y la publicación de Italo quedó a medias en modo Remote.
