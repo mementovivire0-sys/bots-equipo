@@ -81,3 +81,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Conectadas `/apuestas/pendientes` y `/apuestas/[id]` a los datos reales de `useSesion()` (incluyendo liquidación desde el detalle) y aviso de error al guardar bankroll en Finanzas.
 - Añadido Paso 4 en `dashboard/CONECTAR_SUPABASE_VERCEL.md` (configurar URL de Vercel en Supabase Auth) y test en `dashboard/tests/test_panel.py`.
 - versión: 0.5.1
+
+## [2026-12-08] samuel | dashboard | arreglo | Blindaje de funciones SECURITY DEFINER en Supabase (0 avisos)
+- Aplicada migración `blindar_funciones_security_definer` en el proyecto Supabase `HeadQuarters` y sincronizado `dashboard/supabase/schema.sql`: `set search_path = ''` en `public.crear_perfil_nuevo_usuario()` y revocado `EXECUTE` a `public`, `anon` y `authenticated` en `crear_perfil_nuevo_usuario()` y `rls_auto_enable()`.
+- Verificado con el asesor de seguridad de Supabase (0 alertas) y añadido test en `dashboard/tests/test_panel.py`.
+- versión: 0.5.2

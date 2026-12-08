@@ -122,6 +122,9 @@ def test_existe_login_y_esquema_de_sesiones():
         sql = f.read().lower()
     assert "create table" in sql and "public.perfiles" in sql and "public.participaciones" in sql
     assert "enable row level security" in sql
+    assert "set search_path = ''" in sql, "La función SECURITY DEFINER debe fijar search_path vacío"
+    assert "revoke execute on function public.crear_perfil_nuevo_usuario()" in sql, \
+        "La función trigger SECURITY DEFINER no debe ser ejecutable por anon/authenticated"
 
 
 def test_paginas_conectadas_a_supabase_y_vercel():

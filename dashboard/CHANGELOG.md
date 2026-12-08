@@ -1,5 +1,11 @@
 # Cambios — dashboard
 
+## 0.5.2 · 2026-12-08 · Samuel
+- Blindaje de seguridad en Supabase (`dashboard/supabase/schema.sql` y migración aplicada en el proyecto `HeadQuarters`):
+  - Fijado `set search_path = ''` en `public.crear_perfil_nuevo_usuario()`.
+  - Revocado permiso `EXECUTE` a `public`, `anon` y `authenticated` en las funciones `SECURITY DEFINER` del esquema `public` (`crear_perfil_nuevo_usuario` y `rls_auto_enable`), dejando el asesor de seguridad de Supabase en 0 avisos.
+- Añadida comprobación en `dashboard/tests/test_panel.py`. Probado con `pytest`, `herramientas/verificar.py` y el asesor de seguridad de Supabase.
+
 ## 0.5.1 · 2026-12-08 · Samuel
 - Revisión completa de **HeadQuarters (HQ)** con Supabase antes de subir a Vercel:
   - Auto-creación de perfil (`upsert` en `public.perfiles`) si un socio se registró antes de ejecutar `schema.sql`, evitando errores al guardar entradas o bankroll.

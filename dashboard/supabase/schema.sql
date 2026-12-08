@@ -83,7 +83,11 @@ create policy "Borrar mis participaciones"
 
 -- Crea el perfil automáticamente al registrarse un usuario nuevo
 create or replace function public.crear_perfil_nuevo_usuario()
-returns trigger language plpgsql security definer as $$
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
 begin
   insert into public.perfiles (id, nombre)
   values (new.id, coalesce(new.raw_user_meta_data->>'nombre', split_part(new.email, '@', 1)))
@@ -91,6 +95,8 @@ begin
   return new;
 end;
 $$;
+
+revoke execute on function public.crear_perfil_nuevo_usuario() from public, anon, authenticated;
 
 drop trigger if exists al_crear_usuario on auth.users;
 create trigger al_crear_usuario
