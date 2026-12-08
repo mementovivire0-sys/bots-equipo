@@ -185,7 +185,6 @@ def revisar_nota_version(mod, version):
 # 2b -----------------------------------------------------------------
 def revisar_compila():
     """Todo .py del repo tiene que compilar (sin errores de sintaxis)."""
-    import py_compile
     listado = git("ls-files", "--cached", "--others", "--exclude-standard", "*.py") or ""
     n = 0
     for rel in filter(None, listado.split("\n")):
@@ -193,10 +192,10 @@ def revisar_compila():
         if not os.path.isfile(p):
             continue
         try:
-            py_compile.compile(p, doraise=True, cfile=os.devnull if os.name != "nt" else None)
+            compile(open(p, "rb").read(), rel, "exec")
             n += 1
-        except py_compile.PyCompileError as ex:
-            fallo(f"no compila {rel}: {str(ex).strip().splitlines()[-1][:200]}")
+        except (SyntaxError, ValueError) as ex:
+            fallo(f"no compila {rel}: {ex}")
     ok(f"compila: {n} archivos .py sin errores")
 
 
