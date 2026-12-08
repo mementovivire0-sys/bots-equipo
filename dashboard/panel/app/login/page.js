@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import FondoParticulas from "@/components/FondoParticulas";
 import Icono from "@/components/Icono";
+import LogoHQ from "@/components/LogoHQ";
 import { CUENTAS_DEMO, useSesion } from "@/components/SesionContext";
 import { colorDe, dinero, iniciales } from "@/lib/formato";
 
@@ -94,9 +95,7 @@ export default function Login() {
       <FondoParticulas />
       <header className="auth-marca">
         <div className="auth-marca-izq">
-          <span className="auth-logo">
-            <Icono nombre="rayo" tam={15} />
-          </span>
+          <LogoHQ tam={30} />
           <span>HeadQuarters</span>
         </div>
         {!supabaseActivo ? (

@@ -176,9 +176,14 @@ def test_plantillas_correo_headquarters():
 def test_favicon_y_fondo_interactivo_login():
     assert os.path.isfile(os.path.join(PANEL, "app", "icon.svg")), "Falta el favicon app/icon.svg"
     assert os.path.isfile(os.path.join(PANEL, "components", "FondoParticulas.jsx")), "Falta FondoParticulas.jsx"
+    assert os.path.isfile(os.path.join(PANEL, "components", "LogoHQ.jsx")), "Falta LogoHQ.jsx"
     with open(os.path.join(PANEL, "app", "login", "page.js"), encoding="utf-8") as f:
         login = f.read()
     assert "FondoParticulas" in login
+    assert "LogoHQ" in login
+    with open(os.path.join(PANEL, "components", "Marco.jsx"), encoding="utf-8") as f:
+        marco = f.read()
+    assert "LogoHQ" in marco
 
 
 
