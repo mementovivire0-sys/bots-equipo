@@ -109,6 +109,13 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Re-desplegado en producción en `https://headquarters-hq.vercel.app`.
 - versión: 0.5.6
 
+## [2026-12-08] samuel | dashboard | cambio | Favicon oficial HQ y fondo interactivo de partículas en /login
+- Creado el favicon SVG oficial de HeadQuarters (`dashboard/panel/app/icon.svg`).
+- Añadido componente `dashboard/panel/components/FondoParticulas.jsx` en `/login` con campo de partículas radiales interactivo al ratón (estilo Antigravity).
+- Añadido test en `dashboard/tests/test_panel.py` y desplegado en producción en `https://headquarters-hq.vercel.app`.
+- versión: 0.5.7
+
+
 
 
 

@@ -1,5 +1,10 @@
 # Cambios — dashboard
 
+## 0.5.7 · 2026-12-08 · Samuel
+- Añadido **favicon oficial de HeadQuarters (HQ)** (`dashboard/panel/app/icon.svg`, icono esmeralda con rayo blanco) para las pestañas y marcadores del navegador.
+- Añadido fondo interactivo de campo de partículas radiales (`dashboard/panel/components/FondoParticulas.jsx`) en `/login`: cápsulas orientadas en anillo que siguen suavemente el cursor del ratón con degradado esmeralda/cian/azul/violeta y respetan `prefers-reduced-motion`.
+- Añadido test `test_favicon_y_fondo_interactivo_login` en `dashboard/tests/test_panel.py`. Probado con `pytest`, `herramientas/verificar.py` y despliegue en producción en `https://headquarters-hq.vercel.app`.
+
 ## 0.5.6 · 2026-12-08 · Samuel
 - Rediseñada por completo la pantalla de inicio de sesión (`/login`) inspirada en Shopify:
   - Fondo oscuro con resplandor radial esmeralda sutil, logo **HeadQuarters** flotando arriba a la izquierda y pie discreto abajo.
