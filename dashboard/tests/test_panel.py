@@ -160,6 +160,7 @@ def test_login_compatible_con_gestores_de_contrasenas():
 
 
 def test_plantillas_correo_headquarters():
+    assert os.path.isfile(os.path.join(PANEL, "public", "logo-hq.png")), "Falta public/logo-hq.png para correos (Gmail bloquea SVG)"
     carpeta = os.path.join(os.path.dirname(PANEL), "supabase", "plantillas_correo")
     for nombre, variable in (
         ("confirmar_cuenta.html", "{{ .ConfirmationURL }}"),
@@ -170,6 +171,7 @@ def test_plantillas_correo_headquarters():
         with open(ruta, encoding="utf-8") as f:
             html = f.read()
         assert "HeadQuarters" in html
+        assert "logo-hq.png" in html
         assert variable in html
 
 

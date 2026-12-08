@@ -1,43 +1,56 @@
 <!-- Plantilla para Supabase: Authentication -> Email Templates -> Magic Link -->
-<!-- Asunto sugerido: Tu código de acceso a HeadQuarters (HQ) -->
-<div style="margin:0;padding:32px 16px;background-color:#0b0b0b;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;margin:0 auto;background-color:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #242424;">
+<!-- Asunto: Tu código de acceso a HeadQuarters (HQ) -->
+<div style="margin:0;padding:32px 14px;background-color:#f2f5f3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background-color:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 12px 36px rgba(11,34,25,0.10);">
+    <!-- HERO VERDE ESMERALDA HQ -->
     <tr>
-      <td style="padding:28px 28px 18px 28px;border-bottom:1px solid #ececec;">
-        <table role="presentation" cellspacing="0" cellpadding="0">
+      <td align="center" style="padding:36px 28px 32px 28px;background:linear-gradient(150deg,#34d399 0%,#199660 55%,#0d5c3b 100%);color:#ffffff;">
+        <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto 18px auto;">
           <tr>
-            <td style="width:36px;height:36px;background:linear-gradient(135deg,#2ecc86,#0d5c3b);border-radius:10px;text-align:center;vertical-align:middle;">
-              <img src="https://headquarters-hq.vercel.app/icon.svg" alt="HQ" width="36" height="36" style="display:block;border-radius:10px;border:0;" />
+            <td style="vertical-align:middle;">
+              <img src="https://headquarters-hq.vercel.app/logo-hq.png" alt="HeadQuarters" width="42" height="42" style="display:block;border-radius:11px;border:2px solid rgba(255,255,255,0.28);" />
             </td>
-            <td style="padding-left:12px;">
-              <div style="font-size:16px;font-weight:700;color:#111111;letter-spacing:-0.02em;">HeadQuarters</div>
-              <div style="font-size:12px;color:#6b6b6b;">Panel del equipo · HQ</div>
+            <td style="padding-left:10px;vertical-align:middle;font-size:19px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">
+              HeadQuarters
             </td>
           </tr>
         </table>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:28px;">
-        <h1 style="margin:0 0 12px 0;font-size:20px;font-weight:700;color:#111111;letter-spacing:-0.02em;">
+        <h1 style="margin:0 0 8px 0;font-size:28px;font-weight:800;letter-spacing:-0.03em;line-height:1.15;color:#ffffff;">
           Tu código de acceso
         </h1>
-        <p style="margin:0 0 18px 0;font-size:14px;line-height:1.6;color:#4a4a4a;">
-          Escribe este código en <strong>HeadQuarters (HQ)</strong> para iniciar sesión:
+        <p style="margin:0;font-size:14px;line-height:1.5;color:#e6fff3;">
+          Usa este código de 6 dígitos para entrar a tu sesión privada en HQ
         </p>
-        <div style="margin:0 0 22px 0;padding:16px;background-color:#f4f4f5;border:1px solid #e4e4e7;border-radius:12px;text-align:center;font-size:28px;font-weight:700;letter-spacing:8px;color:#111111;">
+      </td>
+    </tr>
+
+    <!-- CUERPO BLANCO CON CÓDIGO GIGANTE -->
+    <tr>
+      <td align="center" style="padding:32px 28px 28px 28px;">
+        <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;color:#158052;margin-bottom:12px;">
+          Código de verificación
+        </div>
+        <div style="margin:0 auto 24px auto;padding:20px 16px;background-color:#f0fdf4;border:2px solid #86efac;border-radius:14px;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:36px;font-weight:800;letter-spacing:10px;color:#064e3b;">
           {{ .Token }}
         </div>
-        <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:11px 20px;background-color:#111111;color:#ffffff;text-decoration:none;border-radius:999px;font-size:13px;font-weight:600;">
-          O entrar con un clic
-        </a>
-        <p style="margin:24px 0 0 0;font-size:12px;line-height:1.5;color:#7a7a7a;">
-          Si no pediste este código, ignora este correo.
+        <p style="margin:0 0 22px 0;font-size:14px;line-height:1.6;color:#4b5563;">
+          Escríbelo en la pantalla de inicio de sesión o entra directamente haciendo clic aquí:
         </p>
+        <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 28px;background-color:#111815;color:#ffffff;text-decoration:none;border-radius:999px;font-size:14px;font-weight:700;border:2px solid #27b376;">
+          Entrar a HeadQuarters &rarr;
+        </a>
+        <p style="margin:26px 0 0 0;font-size:12px;line-height:1.5;color:#9ca3af;">
+          Este código caduca pronto y es de un solo uso. Si no lo solicitaste, puedes ignorar este correo.
+        </p>
+      </td>
+    </tr>
+
+    <!-- FOOTER VERDE OSCURO -->
+    <tr>
+      <td align="center" style="padding:20px 24px;background-color:#0b2219;color:#9cc3b1;font-size:12px;line-height:1.5;">
+        <div style="font-weight:700;color:#ffffff;margin-bottom:4px;">HeadQuarters (HQ)</div>
+        <div>Uno para todos, todos para uno &middot; Acceso privado del equipo</div>
       </td>
     </tr>
   </table>
-  <p style="max-width:480px;margin:16px auto 0 auto;text-align:center;font-size:11px;color:#7a7a7a;">
-    HeadQuarters (HQ) · Acceso privado del equipo
-  </p>
 </div>
