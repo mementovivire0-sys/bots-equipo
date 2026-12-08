@@ -397,7 +397,6 @@ def cmd_publicar(mensaje):
                       % (nombre_de(login), git("log", "--format=- %s", "origin/main..HEAD")))
             gh("pr", "create", "--base", "main", "--title", mensaje, "--body", cuerpo)
             existe = gh("pr", "list", "--head", rama(), "--state", "open", "--json", "number", "--jq", ".[0].number")
-        gh("pr", "merge", existe, "--auto", "--squash", "--delete-branch", check=False)
         decir("🚀 Enviado. GitHub lo prueba en limpio y lo publica solo…")
         pr = esperar_publicacion(existe)
     finally:
