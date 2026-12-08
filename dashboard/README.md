@@ -23,7 +23,7 @@ Abre `http://localhost:3000`.
 - **Bots** (`/bots`, `/bots/[id]`, `/bots/estrategias`, `/bots/bankroll`).
 - **Fuentes** (`/fuentes`, `/fuentes/[id]`, `/fuentes/segmentos`).
 - **Señales** (`/senales`, `/senales/plantillas`, `/senales/archivos`).
-- **Analítica** (`/analitica`, `/analitica/informes`, `/analitica/en-vivo`).
+- **Analítica** (`/analitica`, `/analitica/informes`, `/analitica/en-vivo`, `/analitica/jugada-del-dia`: partido en vivo con ESPN, estadísticas y mini navegador).
 - **Difusión** (`/difusion`, `/difusion/automatizaciones`).
 - **Límites** (`/limites`), **Casas y exchanges** (`/casas`), **Integraciones** (`/integraciones`) y **Configuración** (`/configuracion`).
 

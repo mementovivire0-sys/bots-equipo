@@ -937,3 +937,58 @@ a.lista-item:hover, button.lista-item:hover { background: #fafafa; }
   .auth-tarjeta { padding: 28px 22px 24px; }
 }
 
+/* ---------- Jugada del día (/analitica/jugada-del-dia): tarjeta del partido, mini navegador y ficha ESPN ---------- */
+
+.pv-marcador { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+.pv-equipo { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; min-width: 0; text-align: center; }
+.pv-equipo img { width: 52px; height: 52px; object-fit: contain; }
+.pv-equipo b { font-size: 15px; }
+.pv-centro { text-align: center; min-width: 150px; }
+.pv-cuenta { font-size: var(--t-2xl); line-height: 32px; font-weight: 750; }
+.pv-goles { font-size: 36px; line-height: 42px; font-weight: 750; }
+.pv-marcha { text-align: center; font-weight: 650; }
+.pv-evento.der { text-align: right; }
+.pv-stats { display: grid; grid-template-columns: 1fr auto 1fr; gap: 2px 10px; margin-top: 8px; }
+
+details.mn, details.fz { margin-top: 10px; border: 1px solid var(--borde); border-radius: var(--radio-l); padding: 8px 12px; }
+details.mn { background: var(--superficie-hundida); }
+details.fz { background: var(--superficie); }
+details.mn > summary, details.fz > summary { cursor: pointer; font-weight: 650; }
+.mn-barra { margin: 8px 0; gap: 6px; }
+.mn-url { min-width: 220px; height: 30px; background: var(--superficie); }
+.boton.mn-libre { color: var(--baja); }
+.mn-vacio { padding: 18px; text-align: center; }
+.mnW { width: 100%; aspect-ratio: 16 / 9; margin-top: 6px; background: #000; border-radius: var(--radio-m); overflow: hidden; }
+.mnW iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+
+.fzTabs { display: flex; gap: 2px; border-bottom: 1px solid var(--borde); margin: 8px 0; flex-wrap: wrap; }
+.fzTabs button { font: inherit; font-weight: 600; background: none; border: 0; border-bottom: 3px solid transparent; padding: 6px 12px; cursor: pointer; color: var(--texto-suave); }
+.fzTabs button.on { color: var(--texto); border-bottom-color: var(--marca); }
+.fz-vacio { text-align: center; padding: 22px; }
+.fzG { font-size: var(--t-s); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-suave); background: var(--superficie-hundida); padding: 4px 8px; border-radius: 6px; margin: 10px 0 4px; text-align: center; }
+.fzRow { margin: 6px 0 10px; }
+.fzTop { display: grid; grid-template-columns: minmax(70px, 1fr) 2fr minmax(70px, 1fr); align-items: center; font-variant-numeric: tabular-nums; }
+.fzTop > :first-child { text-align: left; }
+.fzTop > span { text-align: center; color: var(--texto-suave); }
+.fzTop > :last-child { text-align: right; }
+.fzTop b.gana { color: var(--marca); }
+.fzBar { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 3px; }
+.fzBar > div { height: 7px; background: var(--neutro-fondo); border-radius: 4px; overflow: hidden; display: flex; }
+.fzBar > div:first-child { justify-content: flex-end; }
+.fzBar i { display: block; height: 100%; background: #b9b6ae; border-radius: 4px; }
+.fzBar i.gana { background: var(--marca); }
+.fzEv { display: flex; gap: 8px; align-items: center; padding: 5px 2px; border-bottom: 1px solid var(--borde); }
+.fzEv.der { flex-direction: row-reverse; text-align: right; }
+.fzMin { min-width: 40px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--texto-suave); }
+.fzEv.der .fzMin { text-align: right; }
+.fz2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.fzJ { display: flex; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--borde); }
+.fzD { min-width: 24px; text-align: right; font-weight: 700; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.fzF { display: inline-flex; gap: 3px; vertical-align: middle; }
+.fzF i { display: inline-block; width: 20px; height: 20px; border-radius: 4px; color: #fff; font-style: normal; font-size: var(--t-s); font-weight: 700; text-align: center; line-height: 20px; }
+table.fzT { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.fzT th, .fzT td { padding: 4px 6px; text-align: center; border-bottom: 1px solid var(--borde); }
+.fzT th { color: var(--texto-suave); font-size: var(--t-s); }
+.fzT td:nth-child(2), .fzT th:nth-child(2) { text-align: left; }
+.fzT tr.yo td { background: var(--exito-fondo); font-weight: 700; }
+@media (max-width: 640px) { .fz2 { grid-template-columns: 1fr; } .pv-centro { min-width: 110px; } }

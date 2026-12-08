@@ -1,5 +1,14 @@
 # Cambios — dashboard
 
+## 0.7.0 · 2026-12-08 · Rafa
+- Nueva página **Jugada del día** (`/analitica/jugada-del-dia`, en el menú bajo Analítica), traída de la central de ASIGNADORbot y adaptada al estilo HQ:
+  - Tarjeta del partido con datos de **ESPN (gratis, sin clave)**: liga, estadio, escudos, cuenta atrás «Faltan HH:MM:SS» cada 1 s, marcador en vivo, goles y rojas, «cómo va nuestra jugada» y refresco cada 30 s.
+  - **📊 Estadísticas del partido** (abierta, debajo del mini navegador): Resumen / Estadísticas / Alineaciones / Previa, del mismo `summary` de ESPN.
+  - Botones **🔎 Flashscore / 🔎 WhoScored** (búsqueda de Google `site:`; no se entra ni se raspa esas webs).
+  - **🌐 Mini navegador** por partido (← → ⟳ 🏠 📌, Ir, Abrir aparte, ⛶, iframe 16:9, YouTube → embed) y web fija con `{local}` `{visitante}`…; sin protección por defecto con botón 🔒. Lo navegado se queda solo en el navegador.
+- Nuevos `app/api/partido/route.js`, `lib/partido_espn.js`, `lib/mercados.js`, `components/PartidoVivo.jsx`, `FichaPartido.jsx`, `MiniNavegador.jsx`; CSS al final de `globals.css`. No se tocó nada de lo que ya había.
+- Probado: `next build`, `pytest` (7 tests nuevos en `dashboard/tests/test_jugada_del_dia.py`), `herramientas/verificar.py` y Chrome headless con perfil temporal (3 partidos reales de ESPN, YouTube en 16:9, consola sin errores).
+
 ## 0.6.0 · 2026-12-08 · Samuel
 - Flujo completo de inicio de sesión en `/login` calcado de Shopify:
   - **Paso 1 (Correo):** campo único de correo + botón `Continuar con correo electrónico` (con etiqueta `Último uso`), botón `Iniciar sesión con llave de acceso / biométrico` (Face ID / Touch ID vía WebAuthn), botón **Google** (`signInWithOAuth`), botón **Código al correo (OTP)** y enlace `¿Primera vez en HeadQuarters? Empezar →`.
