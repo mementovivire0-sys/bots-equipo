@@ -1,24 +1,26 @@
 "use client";
 
-// INICIO — calcado del layout limpio de Shopify 2026:
-// tira superior ultrafina con 4 mini-KPIs, saludo + caja del asistente IA centrada y tarjetas aireadas debajo.
+// INICIO — HeadQuarters (HQ) estilo Shopify 2026 con números adaptados a la sesión activa (Mi cuenta vs Todo el equipo).
 import Link from "next/link";
 import { useState } from "react";
 import Icono from "@/components/Icono";
 import { MiniLinea } from "@/components/Graficos";
 import { Boton, Insignia, Progreso } from "@/components/ui";
-import { BOTS, DESCARTADAS, FUENTES, LIMITES, PENDIENTES, RESUMEN, SERIE_30D } from "@/lib/demo";
+import { useSesion } from "@/components/SesionContext";
+import { BOTS, DESCARTADAS, FUENTES, LIMITES, RESUMEN, SERIE_30D } from "@/lib/demo";
 import { dinero, pct } from "@/lib/formato";
 
 export default function Inicio() {
+  const { usuario, alcance, setAlcance, datosVista } = useSesion();
   const [periodo, setPeriodo] = useState(30);
   const [consulta, setConsulta] = useState("");
   const [respuesta, setRespuesta] = useState("");
 
+  const factor = alcance === "personal" ? (usuario?.factorStake || 1) * 0.67 : 1;
   const serie = SERIE_30D.slice(-periodo);
-  const beneficio = serie.reduce((a, d) => a + d.beneficio, 0);
-  const picks = serie.reduce((a, d) => a + d.picks, 0);
-  const curvaBen = serie.map((d) => d.acumulado);
+  const beneficio = datosVista.beneficio;
+  const picks = datosVista.movimientos.length;
+  const curvaBen = serie.map((d) => d.acumulado * factor);
   const curvaPicks = serie.map((d) => d.picks);
   const vivos = BOTS.filter((b) => b.vivo).length;
   const top = [...FUENTES].sort((a, b) => b.roi - a.roi).slice(0, 3);
@@ -27,40 +29,50 @@ export default function Inicio() {
   const preguntar = (e) => {
     e.preventDefault();
     if (!consulta.trim()) return;
-    setRespuesta(`Resumen rápido: tienes ${PENDIENTES.length} apuestas/operaciones pendientes, beneficio de ${dinero(beneficio)} en los últimos ${periodo} días (ROI ${pct(RESUMEN.roi)}) y ${vivos} bot en vivo.`);
+    setRespuesta(
+      `Vista ${alcance === "personal" ? `de ${usuario?.nombre}` : "de todo el equipo"}: ${datosVista.pendientes.length} pendientes, beneficio ${dinero(beneficio, true)} (ROI ${pct(datosVista.roi, true)}) y bankroll ${dinero(datosVista.bankroll)}.`
+    );
     setConsulta("");
   };
 
   return (
     <div className="aparecer">
-      {/* Franja superior ultrafina (igual que Shopify 2026) */}
       <div className="inicio-top">
-        <button className="boton plano" onClick={() => setPeriodo(periodo === 30 ? 7 : 30)} style={{ padding: "0 8px" }}>
-          Últimos {periodo} días · Todos los canales
-        </button>
+        <div className="fila">
+          <button className="boton plano" onClick={() => setPeriodo(periodo === 30 ? 7 : 30)} style={{ padding: "0 8px" }}>
+            Últimos {periodo} días
+          </button>
+          <button
+            className="boton"
+            style={{ height: 24, padding: "0 10px", fontSize: 11 }}
+            onClick={() => setAlcance(alcance === "personal" ? "equipo" : "personal")}
+          >
+            {alcance === "personal" ? `Viendo: ${usuario?.nombre}` : "Viendo: Todo el equipo"}
+          </button>
+        </div>
 
         <div className="inicio-kpis">
           <div className="inicio-kpi">
-            <span className="inicio-kpi-label">Picks analizados</span>
+            <span className="inicio-kpi-label">{alcance === "personal" ? "Mis apuestas/ops" : "Total equipo"}</span>
             <span className="inicio-kpi-val num">
-              {picks} <span className="sube chico">+12 %</span>
+              {picks}
               <MiniLinea valores={curvaPicks} ancho={42} alto={14} color="#18a0fb" />
             </span>
           </div>
           <div className="inicio-kpi">
-            <span className="inicio-kpi-label">Beneficio total</span>
-            <span className="inicio-kpi-val num">
-              {dinero(beneficio)}
+            <span className="inicio-kpi-label">{alcance === "personal" ? "Mi ganancia" : "Ganancia equipo"}</span>
+            <span className={`inicio-kpi-val num ${beneficio >= 0 ? "sube" : "baja"}`}>
+              {dinero(beneficio, true)}
               <MiniLinea valores={curvaBen} ancho={42} alto={14} color="#18a0fb" />
             </span>
           </div>
           <div className="inicio-kpi">
             <span className="inicio-kpi-label">ROI</span>
-            <span className="inicio-kpi-val num">{pct(RESUMEN.roi)}</span>
+            <span className="inicio-kpi-val num">{pct(datosVista.roi, true)}</span>
           </div>
           <div className="inicio-kpi">
             <span className="inicio-kpi-label">Acierto</span>
-            <span className="inicio-kpi-val num">{pct(RESUMEN.acierto)}</span>
+            <span className="inicio-kpi-val num">{pct(datosVista.acierto)}</span>
           </div>
         </div>
 
@@ -69,18 +81,17 @@ export default function Inicio() {
         </Link>
       </div>
 
-      {/* Centro limpio con saludo + asistente IA + píldoras de acción */}
       <div className="inicio-hero">
         <h1>
-          ¡Hola, Samuel!
+          ¡Hola, {usuario?.nombre || "equipo"}!
           <br />
-          Sigamos haciendo crecer tu ecosistema.
+          {alcance === "personal" ? "Así van tus números en HeadQuarters." : "Así va todo el equipo en HeadQuarters."}
         </h1>
 
         <form className="caja-ia" onSubmit={preguntar}>
           <input
             id="asistente-input"
-            placeholder="Pregunta sobre tus picks, fuentes o rendimiento…"
+            placeholder="Pregunta sobre tus picks, cuánto llevas ganado o el rendimiento…"
             value={consulta}
             onChange={(e) => setConsulta(e.target.value)}
           />
@@ -89,7 +100,7 @@ export default function Inicio() {
               <Icono nombre="ia" tam={13} />
             </span>
             <div className="fila">
-              <span className="chico tenue">Datos de ejemplo</span>
+              <span className="chico tenue">{alcance === "personal" ? `Sesión de ${usuario?.nombre}` : "Consolidado equipo"}</span>
               <button type="submit" className="boton primario" style={{ height: 26, padding: "0 12px" }}>
                 Preguntar
               </button>
@@ -108,7 +119,7 @@ export default function Inicio() {
 
         <div className="pildoras-accion">
           <Boton href="/apuestas/pendientes">
-            Revisar pendientes <span className="codigo">{PENDIENTES.length}</span>
+            {alcance === "personal" ? "Mis pendientes" : "Pendientes equipo"} <span className="codigo">{datosVista.pendientes.length}</span>
           </Boton>
           <Boton href="/apuestas/descartadas">
             Descartadas recuperables <span className="codigo">{DESCARTADAS.filter((d) => d.recuperable).length}</span>
@@ -121,17 +132,16 @@ export default function Inicio() {
         </div>
       </div>
 
-      {/* Tarjetas centradas, limpias y con aire (2 arriba + 3 abajo como en Shopify 2026) */}
       <div className="inicio-grilla">
         <div className="rejilla-2">
           <section className="tarjeta">
             <div className="tarjeta-cuerpo pila" style={{ gap: 12 }}>
               <div className="fila entre">
-                <span className="fuerte">Estado de los bots</span>
+                <span className="fuerte">Bots compartidos</span>
                 <Insignia tono="exito">{vivos} en vivo</Insignia>
               </div>
               <p className="suave chico">
-                El Analista de apuestas está escuchando grupos de Telegram. Copytrading sigue en borrador esperando código.
+                Las señales y análisis de los bots se comparten entre todos; cada socio decide cuánto meter en cada entrada.
               </p>
               <div className="pila" style={{ gap: 8 }}>
                 {BOTS.filter((b) => b.estado !== "Archivado").map((b) => (
@@ -180,7 +190,7 @@ export default function Inicio() {
               <span className="fuerte">Gasto de IA hoy</span>
               <div className="metrica-valor num">{dinero(RESUMEN.gastoIA)} <span className="chico suave">/ {dinero(3)}</span></div>
               <Progreso valor={RESUMEN.gastoIA} tope={3} />
-              <p className="chico suave">38 de 60 análisis diarios usados. Los topes evitan sorpresas.</p>
+              <p className="chico suave">38 de 60 análisis diarios usados (compartido).</p>
               <div><Boton href="/limites">Ver límites</Boton></div>
             </div>
           </section>
@@ -196,9 +206,11 @@ export default function Inicio() {
 
           <section className="tarjeta">
             <div className="tarjeta-cuerpo pila" style={{ gap: 10 }}>
-              <span className="fuerte">Finanzas y bankroll</span>
-              <div className="metrica-valor num">{dinero(20721.25)}</div>
-              <p className="chico suave">Repartido entre 5 cuentas conectadas (casas y exchanges).</p>
+              <span className="fuerte">{alcance === "personal" ? "Mi bankroll" : "Bankroll del equipo"}</span>
+              <div className="metrica-valor num">{dinero(datosVista.bankroll)}</div>
+              <p className="chico suave">
+                {alcance === "personal" ? `Capital independiente de ${usuario?.nombre}.` : "Suma del capital de los 3 socios."}
+              </p>
               <div><Boton href="/finanzas">Ver finanzas</Boton></div>
             </div>
           </section>

@@ -63,3 +63,9 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - El panel pasa a llamarse oficialmente **HeadQuarters** (abreviado **HQ** en el equipo y en el cerebro compartido).
 - Actualizados menú lateral, título, Configuración y `cerebro/bots/Dashboard.md`.
 - versión: 0.3.1
+
+## [2026-12-08] samuel | dashboard | cambio | Sesiones independientes con login Supabase y vista Mi cuenta vs Todo el equipo
+- Añadida pantalla `/login` con correo y contraseña conectada a Supabase Auth (`@supabase/supabase-js` + `.env.local.example` sin claves) y modo demo por socio (Samuel, Rafa, Italo).
+- Creado `dashboard/supabase/schema.sql` (`perfiles`, `participaciones` y políticas RLS) para guardar cuánto apuesta y gana cada usuario por separado.
+- Selector `Mi cuenta` | `Todo el equipo` en el menú lateral (por defecto `Mi cuenta`) y cierre de sesión.
+- versión: 0.4.0
