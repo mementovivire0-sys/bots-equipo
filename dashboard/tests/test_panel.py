@@ -1,0 +1,106 @@
+# -*- coding: utf-8 -*-
+"""
+Tests del panel (dashboard/panel). Solo librería estándar + pytest: el CI no instala Node.
+
+Comprueban lo que más fácil se rompe cuando otra IA toca el panel:
+  - que cada sección del menú tenga su página (si no, el enlace da 404),
+  - que estén las 11 secciones equivalentes a las del admin de Shopify,
+  - que los eventos de ejemplo cumplan el contrato v1 (compartido/eventos.py),
+  - que el panel no lea archivos internos de los bots (AVISOS A001),
+  - que no se cuelen claves en los datos de ejemplo.
+"""
+import json
+import os
+import re
+
+from compartido.eventos import validar
+
+PANEL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "panel")
+
+
+def _leer_json(ruta):
+    with open(os.path.join(PANEL, ruta), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _rutas_del_menu():
+    nav = _leer_json("lib/navegacion.json")
+    items = nav["principal"] + nav["canales"] + nav["apps"] + nav["final"]
+    rutas = []
+    for item in items:
+        rutas.append(item["href"])
+        rutas.extend(h["href"] for h in item.get("hijos", []))
+    return items, rutas
+
+
+def _pagina_de(ruta):
+    carpeta = os.path.join(PANEL, "app", *[p for p in ruta.strip("/").split("/") if p])
+    return [os.path.join(carpeta, n) for n in ("page.js", "page.jsx")]
+
+
+def test_cada_enlace_del_menu_tiene_pagina():
+    _, rutas = _rutas_del_menu()
+    faltan = [r for r in rutas if not any(os.path.isfile(p) for p in _pagina_de(r))]
+    assert not faltan, "Secciones del menú sin página (darían 404): %s" % faltan
+
+
+def test_estan_todas_las_secciones_de_shopify():
+    items, _ = _rutas_del_menu()
+    shopify = {i["shopify"] for i in items}
+    esperadas = {"Home", "Orders", "Products", "Customers", "Content", "Analytics",
+                 "Marketing", "Discounts", "Sales channels", "Apps", "Settings"}
+    assert esperadas <= shopify, "Falta en el menú el equivalente de: %s" % sorted(esperadas - shopify)
+
+
+def test_rutas_del_menu_no_se_repiten():
+    _, rutas = _rutas_del_menu()
+    repetidas = {r for r in rutas if rutas.count(r) > 1}
+    assert not repetidas, "Rutas repetidas en el menú: %s" % repetidas
+
+
+def test_eventos_de_ejemplo_cumplen_el_contrato():
+    eventos = _leer_json("lib/eventos_demo.json")["eventos"]
+    assert eventos, "No hay eventos de ejemplo"
+    for ev in eventos:
+        validar(ev)  # lanza ValueError con el motivo si alguno no cumple
+    tipos = {e["tipo"] for e in eventos}
+    assert tipos == {"estado", "error", "pick", "resultado", "operacion", "resumen"}, \
+        "Los ejemplos deberían cubrir los 6 tipos del contrato (faltan: %s)" % (
+            {"estado", "error", "pick", "resultado", "operacion", "resumen"} - tipos)
+    ids = [e["id"] for e in eventos]
+    assert len(ids) == len(set(ids)), "Hay eventos con id repetido"
+
+
+def _codigo_del_panel():
+    for raiz, dirs, archivos in os.walk(PANEL):
+        dirs[:] = [d for d in dirs if d not in ("node_modules", ".next")]
+        for n in archivos:
+            if n.endswith((".js", ".jsx", ".json", ".mjs")) and n != "package-lock.json":
+                ruta = os.path.join(raiz, n)
+                with open(ruta, encoding="utf-8") as f:
+                    yield ruta, f.read()
+
+
+def test_el_panel_no_importa_codigo_de_los_bots():
+    # A001: el dashboard solo habla con los bots por el contrato de eventos.
+    prohibido = re.compile(r"""(from|import|require\()\s*['"][^'"]*bots/""")
+    culpables = [os.path.relpath(r, PANEL) for r, txt in _codigo_del_panel() if prohibido.search(txt)]
+    assert not culpables, "Estos archivos importan código de un bot (usa el contrato de eventos): %s" % culpables
+
+
+def test_no_hay_claves_en_el_panel():
+    patrones = [
+        re.compile(r"\d{8,10}:[A-Za-z0-9_-]{35}"),  # token de bot de Telegram
+        re.compile(r"sk-[A-Za-z0-9_-]{20,}"),        # claves tipo OpenAI / Anthropic
+        re.compile(r"api_hash\s*[:=]\s*['\"][0-9a-f]{32}"),
+    ]
+    culpables = [os.path.relpath(r, PANEL) for r, txt in _codigo_del_panel() if any(p.search(txt) for p in patrones)]
+    assert not culpables, "Parece que hay una clave escrita en: %s" % culpables
+
+
+def test_next_no_genera_su_propio_agents_md():
+    # Next.js 16 crea un AGENTS.md que contradice las reglas del repo. Debe quedar apagado.
+    with open(os.path.join(PANEL, "next.config.mjs"), encoding="utf-8") as f:
+        cfg = f.read()
+    assert "agentRules: false" in cfg
+    assert not os.path.exists(os.path.join(PANEL, "AGENTS.md"))
