@@ -120,6 +120,12 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Desplegado en producción en `https://headquarters-hq.vercel.app`.
 - versión: 0.5.8
 
+## [2026-12-08] samuel | dashboard | cambio | Logo oficial de HeadQuarters: Tres Espadas al Alza
+- Aplicado el emblema oficial "Tres Espadas al Alza" (los 3 socios + tendencia alcista) en favicon (`app/icon.svg`), componente `LogoHQ.jsx`, `/login`, menú lateral (`Marco.jsx`) y plantillas de correo HTML.
+- Desplegado en producción en `https://headquarters-hq.vercel.app`.
+- versión: 0.5.9
+
+
 
 
 

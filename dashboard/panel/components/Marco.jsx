@@ -9,6 +9,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Icono from "./Icono";
+import LogoHQ from "./LogoHQ";
 import nav from "@/lib/navegacion.json";
 import { EVENTOS, AHORA } from "@/lib/demo";
 import { colorDe, hace, iniciales } from "@/lib/formato";
@@ -108,9 +109,7 @@ export default function Marco({ children }) {
       <aside className={`lateral ${menuAbierto ? "abierto" : ""}`} aria-label="Menú principal">
         <div className="lateral-top">
           <Link href="/" className="logo" id="logo" onClick={cerrar}>
-            <span className="logo-marca">
-              <Icono nombre="rayo" tam={14} />
-            </span>
+            <LogoHQ tam={24} />
             HeadQuarters
           </Link>
           <button className="boton-oscuro" aria-label="Menú" onClick={() => setMenuAbierto(false)}>

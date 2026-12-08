@@ -1,5 +1,12 @@
 # Cambios — dashboard
 
+## 0.5.9 · 2026-12-08 · Samuel
+- Aplicado el logo oficial de **HeadQuarters (HQ)** **"Tres Espadas al Alza"** (los 3 socios unidos + tendencia alcista) en toda la plataforma:
+  - Favicon oficial actualizado (`dashboard/panel/app/icon.svg`).
+  - Nuevo componente reutilizable `dashboard/panel/components/LogoHQ.jsx` integrado en `/login` y en el menú lateral (`Marco.jsx`).
+  - Actualizadas las plantillas HTML de correo (`confirmar_cuenta.html` y `codigo_acceso.html`) con el nuevo logo oficial.
+- Probado con `pytest`, `herramientas/verificar.py` y despliegue en producción en `https://headquarters-hq.vercel.app`.
+
 ## 0.5.8 · 2026-12-08 · Samuel
 - Mejora profunda del campo de partículas en `/login` (`dashboard/panel/components/FondoParticulas.jsx`):
   - Reemplazada la rejilla cuadrada por una distribución polar orgánica en anillos con ángulo áureo + capa de polvo espacial con paralaje 3D sutil.
