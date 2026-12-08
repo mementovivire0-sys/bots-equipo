@@ -21,40 +21,65 @@ create table if not exists public.perfiles (
 create table if not exists public.participaciones (
   id uuid primary key default gen_random_uuid(),
   usuario_id uuid not null references public.perfiles(id) on delete cascade,
-  movimiento_ref text not null,              -- ej. "#1100" o id del evento del contrato v1
+  movimiento_ref text,                       -- opcional: "#1100" o id del evento del contrato v1
   tipo text not null default 'Apuesta',      -- 'Apuesta' | 'Operación'
   titulo text not null,                      -- ej. "Real Madrid vs Atlético" o "BTCUSDT"
+  detalle text not null default '',          -- ej. "Más de 2,5 goles" o "Compra · 0.1 lotes"
+  fuente text not null default 'Manual',     -- ej. "Tipster Pro Fútbol" o "Manual"
+  casa text not null default 'Bet365',       -- ej. "Bet365", "Pinnacle", "Binance"
+  veredicto text not null default 'BUENA',   -- 'BUENA' | 'REGULAR' | 'MALA'
   monto_apostado numeric(12, 2) not null,    -- cuánto decidió meter ESTE usuario
   cuota_tomada numeric(8, 3),
   estado text not null default 'Pendiente',  -- 'Pendiente' | 'Ganada' | 'Perdida' | 'Nula' | 'Abierta'
   resultado numeric(12, 2) not null default 0,
   notas text,
-  creado_en timestamptz not null default now(),
-  unique (usuario_id, movimiento_ref)
+  creado_en timestamptz not null default now()
 );
 
 -- Seguridad: Row Level Security (RLS)
 alter table public.perfiles enable row level security;
 alter table public.participaciones enable row level security;
 
--- Perfiles: los miembros autenticados pueden ver nombres del equipo; cada uno edita solo el suyo.
+-- Perfiles: los miembros autenticados ven los perfiles del equipo; cada uno edita solo el suyo.
+drop policy if exists "Ver perfiles del equipo" on public.perfiles;
 create policy "Ver perfiles del equipo"
   on public.perfiles for select
   to authenticated
   using (true);
 
+drop policy if exists "Editar solo mi perfil" on public.perfiles;
 create policy "Editar solo mi perfil"
   on public.perfiles for all
   to authenticated
   using (auth.uid() = id)
   with check (auth.uid() = id);
 
--- Participaciones: cada usuario lee/escribe las suyas (y puede consultar totales si el equipo lo habilita).
-create policy "Gestionar mis participaciones"
-  on public.participaciones for all
+-- Participaciones: todos los miembros pueden leer para la vista "Todo el equipo",
+-- pero SOLO el dueño puede insertar, modificar o borrar sus propias entradas.
+drop policy if exists "Leer participaciones del equipo" on public.participaciones;
+create policy "Leer participaciones del equipo"
+  on public.participaciones for select
+  to authenticated
+  using (true);
+
+drop policy if exists "Insertar mis participaciones" on public.participaciones;
+create policy "Insertar mis participaciones"
+  on public.participaciones for insert
+  to authenticated
+  with check (auth.uid() = usuario_id);
+
+drop policy if exists "Actualizar mis participaciones" on public.participaciones;
+create policy "Actualizar mis participaciones"
+  on public.participaciones for update
   to authenticated
   using (auth.uid() = usuario_id)
   with check (auth.uid() = usuario_id);
+
+drop policy if exists "Borrar mis participaciones" on public.participaciones;
+create policy "Borrar mis participaciones"
+  on public.participaciones for delete
+  to authenticated
+  using (auth.uid() = usuario_id);
 
 -- Crea el perfil automáticamente al registrarse un usuario nuevo
 create or replace function public.crear_perfil_nuevo_usuario()
