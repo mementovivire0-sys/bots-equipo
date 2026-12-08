@@ -25,3 +25,7 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 
 ## [2026-12-07] rafa | herramientas | arreglo | equipo.py muestra bien archivos con espacios y acentos
 - `estado` partía los nombres con espacios ("Arranque para IAs.md"); ahora lee línea por línea y sin comillas de git.
+
+## [2026-12-07] italo | cerebro | idea | Alta de Italo
+- Italo entra al equipo; empieza por el analista de apuestas (igual que Rafa: coordinarse antes de tocar lo mismo).
+- Su idea queda en `cerebro/ideas.md`: sacar apuestas deportivas y un bot que copie señales de trading.
