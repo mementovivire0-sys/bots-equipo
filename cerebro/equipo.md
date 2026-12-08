@@ -5,7 +5,7 @@
 | Nombre | GitHub | Empieza por | IA que usa |
 |---|---|---|---|
 | Rafa | @mementovivire0-sys | analista de apuestas | Claude Code |
-| Italo | @vazquezitalo401-spec | (a rellenar) | … |
+| Italo | @vazquezitalo401-spec | analista de apuestas | Claude |
 | Samuel | @samuelbastidasia | (a rellenar) | … |
 
 Reglas de convivencia:

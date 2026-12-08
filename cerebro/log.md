@@ -30,3 +30,7 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Sin `gh` (modo Remote) publica sin turno y le dice a la IA cómo crear la publicación; si no puede tomar o soltar el turno, avisa y sigue. Un turno abandonado se libera a los 10 min (antes 20).
 - `verificar.py` rechaza zips/rar; el CI escanea secretos en todas las ramas, también en lo subido por la web.
 - Motivo: se subió por la web un zip con `config.json` (claves reales) y la publicación de Italo quedó a medias en modo Remote.
+
+## [2026-12-07] italo | cerebro | idea | Alta de Italo
+- Italo entra al equipo; empieza por el analista de apuestas (igual que Rafa: coordinarse antes de tocar lo mismo).
+- Su idea queda en `cerebro/ideas.md`: sacar apuestas deportivas y un bot que copie señales de trading.
