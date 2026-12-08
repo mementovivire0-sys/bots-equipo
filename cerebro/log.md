@@ -39,3 +39,7 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - El repo pasa a privado (solo Rafa, Italo y Samuel). En cuenta gratis GitHub apaga la protección de `main`.
 - `equipo.py publicar` ahora une solo si `verificar` y `secretos` están en verde y la rama está al día con main.
 - El gancho `pre-push` bloquea subir directo a `main`. AGENTS.md: nunca unir sin checks verdes.
+
+## [2026-12-08] rafa | herramientas | arreglo | publicar ya no une antes de que terminen las pruebas
+- Se quitó `gh pr merge --auto`: en un repo privado sin protección unía al instante (pasó en el PR #6, que igual salió bien).
+- El CI da permiso de lectura de PRs a gitleaks (en privado fallaba al leer los commits).
