@@ -1,5 +1,13 @@
 # Cambios — dashboard
 
+## 0.6.0 · 2026-12-08 · Samuel
+- Flujo completo de inicio de sesión en `/login` calcado de Shopify:
+  - **Paso 1 (Correo):** campo único de correo + botón `Continuar con correo electrónico` (con etiqueta `Último uso`), botón `Iniciar sesión con llave de acceso / biométrico` (Face ID / Touch ID vía WebAuthn), botón **Google** (`signInWithOAuth`), botón **Código al correo (OTP)** y enlace `¿Primera vez en HeadQuarters? Empezar →`.
+  - **Paso 2 (Contraseña):** caja gris con correo seleccionado + `Cambiar correo electrónico`, campo de contraseña con **botón ojo para ver/ocultar** y enlace `¿Olvidaste tu contraseña?`.
+  - **Recuperación completa:** pantalla `¿Olvidaste tu contraseña?` conectada a `resetPasswordForEmail`, pantalla `Recuperar cuenta` para equipo privado y pantalla `Nueva contraseña` (`updateUser`).
+  - **Efecto en enlaces azules:** transición a azul intenso con efecto negrita + deslizamiento suave de flecha `→` al pasar el cursor.
+- Probado con `pytest`, `herramientas/verificar.py` y despliegue en producción en `https://headquarters-hq.vercel.app`.
+
 ## 0.5.10 · 2026-12-08 · Samuel
 - Generado `dashboard/panel/public/logo-hq.png` (256×256px) desde el logo oficial "Tres Espadas al Alza" para compatibilidad total con Gmail, Apple Mail y Outlook (que bloquean SVG en correos).
 - Rediseñadas las plantillas HTML oficiales de correo de HeadQuarters (`codigo_acceso.html` y `confirmar_cuenta.html`) en español con cabecera verde esmeralda degradada, logo oficial HQ, caja destacada para el código OTP de 6 dígitos (`{{ .Token }}`), botón píldora oscuro con acento verde y pie verde oscuro.

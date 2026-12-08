@@ -157,6 +157,9 @@ def test_login_compatible_con_gestores_de_contrasenas():
     assert '"current-password"' in login, "En inicio de sesión debe usar autoComplete='current-password'"
     assert 'autoComplete="one-time-code"' in login, "En código OTP debe usar autoComplete='one-time-code'"
     assert "cuentaCreadaCorreo" in login, "Tras crear cuenta debe mostrar una vista dedicada de confirmación"
+    assert "enviarRestablecimiento" in login, "Debe incluir flujo de recuperación de contraseña"
+    assert "iniciarConGoogle" in login, "Debe incluir botón de inicio de sesión con Google"
+    assert "mostrarPass" in login, "Debe incluir botón para ver/ocultar contraseña"
 
 
 def test_plantillas_correo_headquarters():
