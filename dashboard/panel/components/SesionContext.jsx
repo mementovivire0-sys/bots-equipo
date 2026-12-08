@@ -205,6 +205,43 @@ export function SesionProvider({ children }) {
     setUsuario(null);
   };
 
+  const iniciarConGoogle = async () => {
+    if (!SUPABASE_ACTIVO || !supabase) {
+      return { ok: false, error: "Google OAuth requiere Supabase activo." };
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: typeof window !== "undefined" ? { redirectTo: `${window.location.origin}/` } : undefined,
+    });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  };
+
+  const enviarRestablecimiento = async (correo) => {
+    const emailLimpio = String(correo || "").trim();
+    if (!emailLimpio) return { ok: false, error: "Escribe tu correo electrónico." };
+    if (!SUPABASE_ACTIVO || !supabase) {
+      return { ok: true, aviso: `Modo demo: enviamos instrucciones de restablecimiento a ${emailLimpio}.` };
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(emailLimpio, {
+      redirectTo: typeof window !== "undefined" ? `${window.location.origin}/login?modo=nueva-clave` : undefined,
+    });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, aviso: `Enviamos las instrucciones para restablecer tu contraseña a ${emailLimpio}.` };
+  };
+
+  const actualizarContrasena = async (nuevaPassword) => {
+    if (!nuevaPassword || nuevaPassword.length < 6) {
+      return { ok: false, error: "La nueva contraseña debe tener al menos 6 caracteres." };
+    }
+    if (!SUPABASE_ACTIVO || !supabase) {
+      return { ok: true, aviso: "Contraseña actualizada (modo demo)." };
+    }
+    const { error } = await supabase.auth.updateUser({ password: nuevaPassword });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  };
+
   // Registrar una nueva entrada personal (guarda en Supabase o en localStorage en demo)
   const registrarEntrada = async ({ titulo, tipo = "Apuesta", detalle = "", fuente = "Manual", casa = "Bet365", monto, cuota, veredicto = "BUENA", notas = "" }) => {
     if (!usuario) return { ok: false, error: "Inicia sesión primero." };
@@ -376,8 +413,11 @@ export function SesionProvider({ children }) {
         alcance,
         setAlcance,
         iniciarSesion,
+        iniciarConGoogle,
         enviarCodigoCorreo,
         verificarCodigoCorreo,
+        enviarRestablecimiento,
+        actualizarContrasena,
         registrar,
         cerrarSesion,
         registrarEntrada,

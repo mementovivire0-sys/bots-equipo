@@ -131,6 +131,12 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Desplegado en producción en `https://headquarters-hq.vercel.app`.
 - versión: 0.5.10
 
+## [2026-12-08] samuel | dashboard | cambio | Flujo login en 2 pasos estilo Shopify, recuperación de clave, Google OAuth y biométrico
+- Actualizados `dashboard/panel/components/SesionContext.jsx`, `dashboard/panel/app/login/page.js` y `globals.css`: flujo de 2 pasos (correo → contraseña con botón ojo), recuperación real de contraseña por correo + pantalla de nueva clave, botón Google OAuth, botón llave de acceso/biométrico (WebAuthn) y efecto hover en enlaces azules.
+- Actualizado `dashboard/tests/test_panel.py` y desplegado en producción en `https://headquarters-hq.vercel.app`.
+- versión: 0.6.0
+
+
 
 
 
