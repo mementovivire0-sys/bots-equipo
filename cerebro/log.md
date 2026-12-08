@@ -53,3 +53,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 ## [2026-12-08] samuel | cerebro | idea | Alta de Samuel
 - Samuel se da de alta en `cerebro/equipo.md` (empieza por dashboard, usando Antigravity / Gemini).
 - Su idea queda en `cerebro/ideas.md`: panel unificado estilo admin de Shopify con todas las secciones adaptadas a apuestas, trading y automatizaciones.
+
+## [2026-12-08] samuel | dashboard | cambio | Rediseño visual Shopify 2026 + secciones Mercados y Finanzas
+- Rediseñado `dashboard/panel/` al estilo del nuevo admin de Shopify 2026: sidebar negro puro con buscador `⌘K` y cuenta abajo, lienzo blanco redondeado, botones píldora, barra flotante del asistente IA e Inicio centrado y limpio.
+- Añadidas las secciones **Mercados** (`/mercados`) y **Finanzas** (`/finanzas`), completando las 13 secciones del menú.
+- versión: 0.3.0

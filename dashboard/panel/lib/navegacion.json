@@ -1,5 +1,5 @@
 {
-  "nota": "Menú lateral del panel (copia la estructura del admin de Shopify). Cada 'href' debe tener su página en app/. Lo revisa dashboard/tests/test_panel.py.",
+  "nota": "Menú lateral del panel (mismo orden que el admin de Shopify 2026). Cada 'href' debe tener su página en app/. Lo revisa dashboard/tests/test_panel.py.",
   "principal": [
     {"id": "inicio", "titulo": "Inicio", "icono": "inicio", "href": "/", "shopify": "Home"},
     {"id": "apuestas", "titulo": "Apuestas y operaciones", "icono": "pedidos", "href": "/apuestas", "shopify": "Orders", "insignia": "pendientes",
@@ -16,21 +16,23 @@
      "hijos": [
        {"titulo": "Segmentos", "href": "/fuentes/segmentos", "shopify": "Segments"}
      ]},
+    {"id": "difusion", "titulo": "Difusión", "icono": "difusion", "href": "/difusion", "shopify": "Marketing",
+     "hijos": [
+       {"titulo": "Automatizaciones", "href": "/difusion/automatizaciones", "shopify": "Automations"}
+     ]},
+    {"id": "limites", "titulo": "Límites", "icono": "limites", "href": "/limites", "shopify": "Discounts"},
     {"id": "senales", "titulo": "Señales", "icono": "senales", "href": "/senales", "shopify": "Content",
      "hijos": [
        {"titulo": "Plantillas", "href": "/senales/plantillas", "shopify": "Metaobjects"},
        {"titulo": "Archivos", "href": "/senales/archivos", "shopify": "Files"}
      ]},
+    {"id": "mercados", "titulo": "Mercados", "icono": "mercados", "href": "/mercados", "shopify": "Markets"},
+    {"id": "finanzas", "titulo": "Finanzas", "icono": "finanzas", "href": "/finanzas", "shopify": "Finances"},
     {"id": "analitica", "titulo": "Analítica", "icono": "analitica", "href": "/analitica", "shopify": "Analytics",
      "hijos": [
        {"titulo": "Informes", "href": "/analitica/informes", "shopify": "Reports"},
        {"titulo": "En vivo", "href": "/analitica/en-vivo", "shopify": "Live View"}
-     ]},
-    {"id": "difusion", "titulo": "Difusión", "icono": "difusion", "href": "/difusion", "shopify": "Marketing",
-     "hijos": [
-       {"titulo": "Automatizaciones", "href": "/difusion/automatizaciones", "shopify": "Automations"}
-     ]},
-    {"id": "limites", "titulo": "Límites", "icono": "limites", "href": "/limites", "shopify": "Discounts"}
+     ]}
   ],
   "canales_titulo": "Casas y exchanges",
   "canales": [

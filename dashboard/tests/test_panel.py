@@ -47,8 +47,8 @@ def test_cada_enlace_del_menu_tiene_pagina():
 def test_estan_todas_las_secciones_de_shopify():
     items, _ = _rutas_del_menu()
     shopify = {i["shopify"] for i in items}
-    esperadas = {"Home", "Orders", "Products", "Customers", "Content", "Analytics",
-                 "Marketing", "Discounts", "Sales channels", "Apps", "Settings"}
+    esperadas = {"Home", "Orders", "Products", "Customers", "Content", "Markets", "Finances",
+                 "Analytics", "Marketing", "Discounts", "Sales channels", "Apps", "Settings"}
     assert esperadas <= shopify, "Falta en el menú el equivalente de: %s" % sorted(esperadas - shopify)
 
 
