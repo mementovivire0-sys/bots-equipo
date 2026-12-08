@@ -149,3 +149,12 @@ def test_workflow_despliegue_automatico_hq():
     assert "secrets.VERCEL_TOKEN" in txt
     assert "vercel@latest deploy --prod" in txt
 
+
+def test_login_compatible_con_gestores_de_contrasenas():
+    with open(os.path.join(PANEL, "app", "login", "page.js"), encoding="utf-8") as f:
+        login = f.read()
+    assert '"new-password"' in login, "En registro debe usar autoComplete='new-password' para sugerir contraseña"
+    assert '"current-password"' in login, "En inicio de sesión debe usar autoComplete='current-password'"
+    assert 'autoComplete="one-time-code"' in login, "En código OTP debe usar autoComplete='one-time-code'"
+
+

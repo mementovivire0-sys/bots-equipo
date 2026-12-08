@@ -93,3 +93,9 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Actualizada guía `dashboard/CONECTAR_SUPABASE_VERCEL.md`, `cerebro/bots/Dashboard.md` y añadido test en `dashboard/tests/test_panel.py`.
 - versión: 0.5.3
 
+## [2026-12-08] samuel | dashboard | arreglo | Compatibilidad de /login con gestores de contraseñas (Proton Pass)
+- Añadidos `name`, `autoComplete` (`new-password` al crear cuenta, `current-password` al entrar, `one-time-code` en OTP) y `key={modo}` en `dashboard/panel/app/login/page.js` para que Proton Pass y otros gestores sugieran contraseñas al registrarse.
+- Añadido test en `dashboard/tests/test_panel.py` y re-desplegado HeadQuarters en Vercel.
+- versión: 0.5.4
+
+

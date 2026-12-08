@@ -1,5 +1,10 @@
 # Cambios — dashboard
 
+## 0.5.4 · 2026-12-08 · Samuel
+- Compatibilidad de `/login` con gestores de contraseñas (Proton Pass, 1Password, Bitwarden, navegador):
+  - Añadidos `name` y `autoComplete` (`new-password` en Crear cuenta, `current-password` en Contraseña, `email`/`username` y `one-time-code` en OTP) más `key={modo}` en el formulario para que sugieran contraseñas seguras al registrarse.
+- Añadido test `test_login_compatible_con_gestores_de_contrasenas` en `dashboard/tests/test_panel.py`. Probado con `pytest`, `herramientas/verificar.py` y despliegue en producción en Vercel.
+
 ## 0.5.3 · 2026-12-08 · Samuel
 - Desplegado **HeadQuarters (HQ)** a producción en Vercel (`https://headquarters-seven-ebon.vercel.app`) conectado al proyecto `HeadQuarters` de Supabase (`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
 - Añadido workflow de despliegue automático `.github/workflows/desplegar_hq.yml`: cuando cualquiera de los 3 publique cambios en `dashboard/panel/` a `main`, GitHub actualiza Vercel automáticamente (requiere guardar `VERCEL_TOKEN` una vez en Secrets del repo).
