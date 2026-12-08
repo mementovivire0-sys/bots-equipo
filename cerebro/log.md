@@ -49,3 +49,7 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Eventos de ejemplo (`eventos_demo.json`) validados contra el contrato v1 (`compartido/contratos/evento.schema.json`).
 - Añadidos 7 tests en `dashboard/tests/test_panel.py` (menú ↔ páginas, contrato, aislamiento de bots y cero secretos).
 - versión: 0.2.0
+
+## [2026-12-08] samuel | cerebro | idea | Alta de Samuel
+- Samuel se da de alta en `cerebro/equipo.md` (empieza por dashboard, usando Antigravity / Gemini).
+- Su idea queda en `cerebro/ideas.md`: panel unificado estilo admin de Shopify con todas las secciones adaptadas a apuestas, trading y automatizaciones.
