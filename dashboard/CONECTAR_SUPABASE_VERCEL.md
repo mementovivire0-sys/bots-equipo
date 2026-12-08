@@ -25,14 +25,17 @@ Todo el código de **HeadQuarters (HQ)** ya está listo para funcionar con cuent
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 5. Haz clic en **Deploy**.
 
-## Paso 4 — Conectar el dominio de Vercel en Supabase (10 segundos)
-El enlace en producción de HeadQuarters ya está activo en:
-- `https://headquarters-seven-ebon.vercel.app`
+## Paso 4 — Conectar el dominio de Vercel y plantillas de correo en Supabase
+El enlace limpio en producción de HeadQuarters ya está activo en:
+- `https://headquarters-hq.vercel.app`
 
-Para que los correos de registro y códigos OTP redirijan a ese enlace:
+Para que los correos de registro y códigos OTP redirijan a ese enlace y salgan con la marca **HeadQuarters (HQ)** en español:
 1. Entra a Supabase → proyecto `HeadQuarters` → **Authentication → URL Configuration**.
-2. En **Site URL** pega `https://headquarters-seven-ebon.vercel.app`.
-3. En **Redirect URLs** agrega `https://headquarters-seven-ebon.vercel.app/**` y guarda.
+2. En **Site URL** pega `https://headquarters-hq.vercel.app`.
+3. En **Redirect URLs** agrega `https://headquarters-hq.vercel.app/**` y guarda.
+4. En **Authentication → Email Templates**, pega las plantillas de `dashboard/supabase/plantillas_correo/`:
+   - `confirmar_cuenta.html` en **Confirm signup**
+   - `codigo_acceso.html` en **Magic Link**
 
 ## Paso 5 — Despliegue automático para todo el equipo (1 sola vez, lo hace Rafa)
 El archivo `.github/workflows/desplegar_hq.yml` ya está listo para que cualquier cambio en `dashboard/panel/` que llegue a `main` se publique solo en Vercel:

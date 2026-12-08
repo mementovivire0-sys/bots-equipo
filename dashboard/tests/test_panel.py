@@ -156,5 +156,21 @@ def test_login_compatible_con_gestores_de_contrasenas():
     assert '"new-password"' in login, "En registro debe usar autoComplete='new-password' para sugerir contraseña"
     assert '"current-password"' in login, "En inicio de sesión debe usar autoComplete='current-password'"
     assert 'autoComplete="one-time-code"' in login, "En código OTP debe usar autoComplete='one-time-code'"
+    assert "cuentaCreadaCorreo" in login, "Tras crear cuenta debe mostrar una vista dedicada de confirmación"
+
+
+def test_plantillas_correo_headquarters():
+    carpeta = os.path.join(os.path.dirname(PANEL), "supabase", "plantillas_correo")
+    for nombre, variable in (
+        ("confirmar_cuenta.html", "{{ .ConfirmationURL }}"),
+        ("codigo_acceso.html", "{{ .Token }}"),
+    ):
+        ruta = os.path.join(carpeta, nombre)
+        assert os.path.isfile(ruta), f"Falta plantilla de correo {nombre}"
+        with open(ruta, encoding="utf-8") as f:
+            html = f.read()
+        assert "HeadQuarters" in html
+        assert variable in html
+
 
 
