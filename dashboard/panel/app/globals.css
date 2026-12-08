@@ -619,14 +619,31 @@ a.lista-item:hover, button.lista-item:hover { background: #fafafa; }
 .auth-fondo {
   min-height: 100vh;
   position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
   padding: 24px 20px;
   background:
-    radial-gradient(ellipse 68% 52% at 50% 42%, rgba(22, 82, 70, 0.30) 0%, rgba(10, 16, 18, 0.94) 64%, #050708 100%);
+    radial-gradient(ellipse 68% 52% at 50% 42%, rgba(22, 82, 70, 0.26) 0%, rgba(10, 16, 18, 0.94) 64%, #050708 100%);
   color: #ffffff;
+}
+
+.auth-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.auth-marca,
+.auth-tarjeta,
+.auth-pie {
+  position: relative;
+  z-index: 1;
 }
 
 .auth-marca {

@@ -7,6 +7,7 @@
 //   3) Crear cuenta nueva (pantalla dedicada de confirmación)
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import FondoParticulas from "@/components/FondoParticulas";
 import Icono from "@/components/Icono";
 import { CUENTAS_DEMO, useSesion } from "@/components/SesionContext";
 import { colorDe, dinero, iniciales } from "@/lib/formato";
@@ -90,6 +91,7 @@ export default function Login() {
 
   return (
     <div className="auth-fondo">
+      <FondoParticulas />
       <header className="auth-marca">
         <div className="auth-marca-izq">
           <span className="auth-logo">
