@@ -20,6 +20,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [codigo, setCodigo] = useState("");
   const [codigoEnviado, setCodigoEnviado] = useState(false);
+  const [cuentaCreadaCorreo, setCuentaCreadaCorreo] = useState("");
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -52,6 +53,11 @@ export default function Login() {
 
     setEnviando(false);
     if (!res.ok) return setError(res.error || "No se pudo iniciar sesión.");
+    if (modo === "registro" && res.aviso) {
+      setCuentaCreadaCorreo(correo.trim());
+      setPassword("");
+      return;
+    }
     if (res.aviso) setAviso(res.aviso);
     else router.replace("/");
   };
@@ -80,28 +86,97 @@ export default function Login() {
             </span>
           </div>
 
-          <div className="fila" style={{ background: "var(--superficie-hundida)", padding: 3, borderRadius: 999 }}>
-            {[
-              ["login", "Contraseña"],
-              ["codigo", "Código al correo"],
-              ["registro", "Crear cuenta"],
-            ].map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className={`pestana ${modo === id ? "activa" : ""}`}
-                style={{ flex: 1, fontSize: 11 }}
-                onClick={() => { setModo(id); setError(""); setAviso(""); setCodigoEnviado(false); }}
+          {cuentaCreadaCorreo ? (
+            <div className="pila" style={{ gap: 16, padding: "10px 4px 4px", textAlign: "center", alignItems: "center" }}>
+              <div
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: "50%",
+                  background: "var(--exito-fondo)",
+                  color: "var(--exito-texto)",
+                  display: "grid",
+                  placeItems: "center",
+                }}
               >
-                {label}
-              </button>
-            ))}
-          </div>
+                <Icono nombre="check" tam={22} />
+              </div>
+              <div className="pila" style={{ gap: 6 }}>
+                <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.02em" }}>¡Revisa tu correo!</div>
+                <p className="suave" style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>
+                  Creamos tu cuenta y enviamos un enlace de confirmación a:
+                </p>
+                <div
+                  style={{
+                    margin: "6px auto 0",
+                    padding: "6px 14px",
+                    borderRadius: 999,
+                    background: "var(--superficie-hundida)",
+                    border: "1px solid var(--borde)",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    wordBreak: "break-all",
+                  }}
+                >
+                  {cuentaCreadaCorreo}
+                </div>
+                <p className="chico tenue" style={{ margin: "6px 0 0", lineHeight: 1.5 }}>
+                  Abre el enlace desde tu bandeja de entrada (o Spam) para activar tu sesión en HeadQuarters.
+                </p>
+              </div>
+              <div className="pila" style={{ width: "100%", gap: 8, marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="boton primario"
+                  style={{ height: 38, width: "100%", fontSize: 13 }}
+                  onClick={() => {
+                    setCuentaCreadaCorreo("");
+                    setModo("login");
+                    setError("");
+                    setAviso("");
+                  }}
+                >
+                  Ir a iniciar sesión
+                </button>
+                <button
+                  type="button"
+                  className="boton"
+                  style={{ height: 36, width: "100%", fontSize: 12 }}
+                  onClick={() => {
+                    setCuentaCreadaCorreo("");
+                    setCorreo("");
+                    setError("");
+                    setAviso("");
+                  }}
+                >
+                  Usar otro correo
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="fila" style={{ background: "var(--superficie-hundida)", padding: 3, borderRadius: 999 }}>
+                {[
+                  ["login", "Contraseña"],
+                  ["codigo", "Código al correo"],
+                  ["registro", "Crear cuenta"],
+                ].map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`pestana ${modo === id ? "activa" : ""}`}
+                    style={{ flex: 1, fontSize: 11 }}
+                    onClick={() => { setModo(id); setError(""); setAviso(""); setCodigoEnviado(false); }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
 
-          {error ? <div className="banner critico">{error}</div> : null}
-          {aviso ? <div className="banner exito">{aviso}</div> : null}
+              {error ? <div className="banner critico" style={{ lineHeight: 1.5, padding: "12px 14px" }}>{error}</div> : null}
+              {aviso ? <div className="banner exito" style={{ lineHeight: 1.5, padding: "12px 14px" }}>{aviso}</div> : null}
 
-          <form key={modo} className="pila" style={{ gap: 12 }} onSubmit={enviar} autoComplete="on">
+              <form key={modo} className="pila" style={{ gap: 12 }} onSubmit={enviar} autoComplete="on">
             {modo === "registro" ? (
               <div>
                 <label className="etiqueta" htmlFor="login-nombre">Tu nombre</label>
@@ -173,8 +248,10 @@ export default function Login() {
                 : modo === "login"
                 ? "Entrar a HeadQuarters"
                 : "Crear mi cuenta"}
-            </button>
-          </form>
+              </button>
+            </form>
+            </>
+          )}
 
           {!supabaseActivo ? (
             <div style={{ borderTop: "1px solid var(--borde)", paddingTop: 14 }}>

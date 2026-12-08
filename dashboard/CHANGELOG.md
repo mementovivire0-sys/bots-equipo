@@ -1,5 +1,11 @@
 # Cambios — dashboard
 
+## 0.5.5 · 2026-12-08 · Samuel
+- Nueva URL limpia de producción en Vercel: `https://headquarters-hq.vercel.app`.
+- Mejorada la UX de confirmación en `/login`: al crear cuenta se muestra una pantalla dedicada y espaciada ("¡Revisa tu correo!") con el correo resaltado y acciones claras en lugar de un banner apretado sobre el formulario.
+- Creadas plantillas HTML oficiales de correo con marca **HeadQuarters (HQ)** en español (`dashboard/supabase/plantillas_correo/confirmar_cuenta.html` y `codigo_acceso.html`) para Supabase Auth.
+- Añadido test `test_plantillas_correo_headquarters` en `dashboard/tests/test_panel.py`. Probado con `pytest`, `herramientas/verificar.py` y despliegue en producción en Vercel.
+
 ## 0.5.4 · 2026-12-08 · Samuel
 - Compatibilidad de `/login` con gestores de contraseñas (Proton Pass, 1Password, Bitwarden, navegador):
   - Añadidos `name` y `autoComplete` (`new-password` en Crear cuenta, `current-password` en Contraseña, `email`/`username` y `one-time-code` en OTP) más `key={modo}` en el formulario para que sugieran contraseñas seguras al registrarse.

@@ -1,8 +1,8 @@
 # Dashboard — HeadQuarters (HQ)
 
-Carpeta `dashboard/` (app Next.js en `dashboard/panel/`). **v0.5.3.**
+Carpeta `dashboard/` (app Next.js en `dashboard/panel/`). **v0.5.5.**
 **Nombre oficial:** **HeadQuarters** (el equipo suele abreviarlo **HQ**).
-**Producción en Vercel:** `https://headquarters-seven-ebon.vercel.app` (conectado al proyecto `HeadQuarters` de Supabase con variables de entorno en Vercel y despliegue automático en `.github/workflows/desplegar_hq.yml`).
+**Producción en Vercel:** `https://headquarters-hq.vercel.app` (conectado al proyecto `HeadQuarters` de Supabase con variables de entorno en Vercel y despliegue automático en `.github/workflows/desplegar_hq.yml`).
 Sesiones independientes con Supabase Auth (contraseña + código OTP al correo) y guardado real de apuestas y bankroll por socio (`dashboard/supabase/schema.sql` + `dashboard/CONECTAR_SUPABASE_VERCEL.md`).
 
 ## Qué hace

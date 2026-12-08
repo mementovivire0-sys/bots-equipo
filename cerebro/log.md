@@ -98,4 +98,11 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Añadido test en `dashboard/tests/test_panel.py` y re-desplegado HeadQuarters en Vercel.
 - versión: 0.5.4
 
+## [2026-12-08] samuel | dashboard | cambio | URL limpia, pantalla de confirmación en /login y plantillas de correo HQ
+- Asignado el dominio limpio `https://headquarters-hq.vercel.app` al proyecto `headquarters` en Vercel.
+- Mejorada la UX de `/login` tras crear cuenta con una pantalla dedicada ("¡Revisa tu correo!") espaciada y limpia.
+- Creadas plantillas HTML con marca HeadQuarters en español (`dashboard/supabase/plantillas_correo/`) y añadido test en `dashboard/tests/test_panel.py`.
+- versión: 0.5.5
+
+
 
