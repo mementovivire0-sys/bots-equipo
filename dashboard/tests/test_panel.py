@@ -122,3 +122,15 @@ def test_existe_login_y_esquema_de_sesiones():
         sql = f.read().lower()
     assert "create table" in sql and "public.perfiles" in sql and "public.participaciones" in sql
     assert "enable row level security" in sql
+
+
+def test_paginas_conectadas_a_supabase_y_vercel():
+    for rel in ("app/apuestas/pendientes/page.js", "app/apuestas/[id]/page.js"):
+        with open(os.path.join(PANEL, rel), encoding="utf-8") as f:
+            txt = f.read()
+        assert "useSesion" in txt, f"{rel} debe leer datos de useSesion() para funcionar con Supabase"
+
+    with open(os.path.join(PANEL, "components", "SesionContext.jsx"), encoding="utf-8") as f:
+        ctx = f.read()
+    assert "upsert(" in ctx, "SesionContext debe auto-crear el perfil si falta en Supabase"
+    assert "emailRedirectTo" in ctx, "SesionContext debe incluir emailRedirectTo para correos en Vercel"
