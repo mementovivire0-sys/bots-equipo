@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Rafa | @mementovivire0-sys | analista de apuestas | Claude Code |
 | Italo | @vazquezitalo401-spec | analista de apuestas | Claude |
-| Samuel | @samuelbastidasia | (a rellenar) | … |
+| Samuel | @samuelbastidasia | dashboard | Antigravity (Gemini) |
 
 Reglas de convivencia:
 - Todos tocan todo, por turnos (`equipo.py`). Cambios grandes en `compartido/` o en las reglas: se hablan entre los 3.
