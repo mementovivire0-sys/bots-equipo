@@ -1,5 +1,11 @@
 # Cambios — dashboard
 
+## 0.5.6 · 2026-12-08 · Samuel
+- Rediseñada por completo la pantalla de inicio de sesión (`/login`) inspirada en Shopify:
+  - Fondo oscuro con resplandor radial esmeralda sutil, logo **HeadQuarters** flotando arriba a la izquierda y pie discreto abajo.
+  - Tarjeta blanca limpia con más aire (`36px` de padding), título directo, inputs con foco azul limpio, botón principal oscuro con profundidad, separador `o` + botón secundario `Entrar con código al correo` (etiqueta `Sin contraseña`) y enlace `¿Nuevo en HeadQuarters? Crear cuenta →`.
+- Probado con `pytest`, `herramientas/verificar.py` y despliegue en producción en `https://headquarters-hq.vercel.app`.
+
 ## 0.5.5 · 2026-12-08 · Samuel
 - Nueva URL limpia de producción en Vercel: `https://headquarters-hq.vercel.app`.
 - Mejorada la UX de confirmación en `/login`: al crear cuenta se muestra una pantalla dedicada y espaciada ("¡Revisa tu correo!") con el correo resaltado y acciones claras en lugar de un banner apretado sobre el formulario.

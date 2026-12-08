@@ -1,10 +1,10 @@
 "use client";
 
 // INICIO DE SESIÓN — HeadQuarters (HQ)
-// Soporta 3 modos reales con Supabase Auth:
+// Estética limpia estilo Shopify 2026 con los 3 modos reales de Supabase Auth:
 //   1) Correo + contraseña
 //   2) Código de verificación de 6 dígitos enviado al correo (OTP)
-//   3) Crear cuenta nueva (envía correo de verificación automáticamente)
+//   3) Crear cuenta nueva (pantalla dedicada de confirmación)
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Icono from "@/components/Icono";
@@ -28,6 +28,13 @@ export default function Login() {
   useEffect(() => {
     if (usuario) router.replace("/");
   }, [usuario, router]);
+
+  const cambiarModo = (nuevoModo) => {
+    setModo(nuevoModo);
+    setError("");
+    setAviso("");
+    setCodigoEnviado(false);
+  };
 
   const enviar = async (e) => {
     e.preventDefault();
@@ -67,130 +74,139 @@ export default function Login() {
     router.replace("/");
   };
 
-  return (
-    <div style={{ minHeight: "100vh", background: "#0b0b0b", display: "grid", placeItems: "center", padding: 20 }}>
-      <div className="tarjeta aparecer" style={{ width: "min(100%, 440px)", borderRadius: 20, border: "1px solid #242424", boxShadow: "0 24px 60px rgba(0,0,0,0.45)" }}>
-        <div className="tarjeta-cuerpo pila" style={{ padding: 28, gap: 18 }}>
-          <div className="fila entre">
-            <div className="fila" style={{ gap: 10 }}>
-              <span className="logo-marca" style={{ width: 32, height: 32, borderRadius: 9 }}>
-                <Icono nombre="rayo" tam={17} />
-              </span>
-              <div>
-                <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em" }}>HeadQuarters</div>
-                <div className="chico suave">Sesiones independientes por socio</div>
-              </div>
-            </div>
-            <span className={`insignia ${supabaseActivo ? "exito" : "info"}`}>
-              {supabaseActivo ? "Supabase activo" : "Modo demo"}
-            </span>
-          </div>
+  const titulo =
+    modo === "registro"
+      ? "Crear cuenta"
+      : modo === "codigo"
+      ? "Entrar con código"
+      : "Iniciar sesión";
 
-          {cuentaCreadaCorreo ? (
-            <div className="pila" style={{ gap: 16, padding: "10px 4px 4px", textAlign: "center", alignItems: "center" }}>
+  const subtitulo =
+    modo === "registro"
+      ? "Empieza en HeadQuarters con tu cuenta personal"
+      : modo === "codigo"
+      ? "Te enviaremos un código de 6 dígitos a tu correo"
+      : "Continuar a HeadQuarters";
+
+  return (
+    <div className="auth-fondo">
+      <header className="auth-marca">
+        <div className="auth-marca-izq">
+          <span className="auth-logo">
+            <Icono nombre="rayo" tam={15} />
+          </span>
+          <span>HeadQuarters</span>
+        </div>
+        {!supabaseActivo ? (
+          <span className="insignia info">Modo demo</span>
+        ) : null}
+      </header>
+
+      <main className="auth-tarjeta aparecer">
+        {cuentaCreadaCorreo ? (
+          <div className="pila" style={{ gap: 16, textAlign: "center", alignItems: "center", padding: "6px 0" }}>
+            <div
+              style={{
+                width: 52,
+                height: 52,
+                borderRadius: "50%",
+                background: "var(--exito-fondo)",
+                color: "var(--exito-texto)",
+                display: "grid",
+                placeItems: "center",
+              }}
+            >
+              <Icono nombre="check" tam={24} />
+            </div>
+            <div className="pila" style={{ gap: 6 }}>
+              <h1 className="auth-titulo" style={{ fontSize: 22 }}>¡Revisa tu correo!</h1>
+              <p className="auth-subtitulo" style={{ marginTop: 2 }}>
+                Creamos tu cuenta y enviamos un enlace de confirmación a:
+              </p>
               <div
                 style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: "50%",
-                  background: "var(--exito-fondo)",
-                  color: "var(--exito-texto)",
-                  display: "grid",
-                  placeItems: "center",
+                  margin: "8px auto 0",
+                  padding: "7px 14px",
+                  borderRadius: 999,
+                  background: "#f4f4f5",
+                  border: "1px solid #e4e4e7",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: "#1a1a1a",
+                  wordBreak: "break-all",
                 }}
               >
-                <Icono nombre="check" tam={22} />
+                {cuentaCreadaCorreo}
               </div>
-              <div className="pila" style={{ gap: 6 }}>
-                <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.02em" }}>¡Revisa tu correo!</div>
-                <p className="suave" style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>
-                  Creamos tu cuenta y enviamos un enlace de confirmación a:
-                </p>
-                <div
-                  style={{
-                    margin: "6px auto 0",
-                    padding: "6px 14px",
-                    borderRadius: 999,
-                    background: "var(--superficie-hundida)",
-                    border: "1px solid var(--borde)",
-                    fontSize: 13,
-                    fontWeight: 600,
-                    wordBreak: "break-all",
-                  }}
-                >
-                  {cuentaCreadaCorreo}
-                </div>
-                <p className="chico tenue" style={{ margin: "6px 0 0", lineHeight: 1.5 }}>
-                  Abre el enlace desde tu bandeja de entrada (o Spam) para activar tu sesión en HeadQuarters.
-                </p>
-              </div>
-              <div className="pila" style={{ width: "100%", gap: 8, marginTop: 4 }}>
-                <button
-                  type="button"
-                  className="boton primario"
-                  style={{ height: 38, width: "100%", fontSize: 13 }}
-                  onClick={() => {
-                    setCuentaCreadaCorreo("");
-                    setModo("login");
-                    setError("");
-                    setAviso("");
-                  }}
-                >
-                  Ir a iniciar sesión
-                </button>
-                <button
-                  type="button"
-                  className="boton"
-                  style={{ height: 36, width: "100%", fontSize: 12 }}
-                  onClick={() => {
-                    setCuentaCreadaCorreo("");
-                    setCorreo("");
-                    setError("");
-                    setAviso("");
-                  }}
-                >
-                  Usar otro correo
-                </button>
-              </div>
+              <p style={{ margin: "6px 0 0", fontSize: 12, color: "#707070", lineHeight: 1.5 }}>
+                Ábrelo desde tu bandeja de entrada (o Spam) para activar tu sesión en HeadQuarters.
+              </p>
             </div>
-          ) : (
-            <>
-              <div className="fila" style={{ background: "var(--superficie-hundida)", padding: 3, borderRadius: 999 }}>
-                {[
-                  ["login", "Contraseña"],
-                  ["codigo", "Código al correo"],
-                  ["registro", "Crear cuenta"],
-                ].map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`pestana ${modo === id ? "activa" : ""}`}
-                    style={{ flex: 1, fontSize: 11 }}
-                    onClick={() => { setModo(id); setError(""); setAviso(""); setCodigoEnviado(false); }}
-                  >
-                    {label}
-                  </button>
-                ))}
+            <div className="pila" style={{ width: "100%", gap: 10, marginTop: 6 }}>
+              <button
+                type="button"
+                className="auth-btn-primario"
+                onClick={() => {
+                  setCuentaCreadaCorreo("");
+                  cambiarModo("login");
+                }}
+              >
+                Ir a iniciar sesión
+              </button>
+              <button
+                type="button"
+                className="auth-btn-secundario"
+                onClick={() => {
+                  setCuentaCreadaCorreo("");
+                  setCorreo("");
+                  setError("");
+                  setAviso("");
+                }}
+              >
+                Usar otro correo
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div style={{ marginBottom: 22 }}>
+              <h1 className="auth-titulo">{titulo}</h1>
+              <p className="auth-subtitulo">{subtitulo}</p>
+            </div>
+
+            {error ? (
+              <div className="banner critico" style={{ marginBottom: 16, lineHeight: 1.5, padding: "12px 14px" }}>
+                {error}
               </div>
-
-              {error ? <div className="banner critico" style={{ lineHeight: 1.5, padding: "12px 14px" }}>{error}</div> : null}
-              {aviso ? <div className="banner exito" style={{ lineHeight: 1.5, padding: "12px 14px" }}>{aviso}</div> : null}
-
-              <form key={modo} className="pila" style={{ gap: 12 }} onSubmit={enviar} autoComplete="on">
-            {modo === "registro" ? (
-              <div>
-                <label className="etiqueta" htmlFor="login-nombre">Tu nombre</label>
-                <div className="campo">
-                  <input id="login-nombre" name="name" autoComplete="name" required placeholder="Ej. Samuel" value={nombre} onChange={(e) => setNombre(e.target.value)} />
-                </div>
+            ) : null}
+            {aviso ? (
+              <div className="banner exito" style={{ marginBottom: 16, lineHeight: 1.5, padding: "12px 14px" }}>
+                {aviso}
               </div>
             ) : null}
 
-            <div>
-              <label className="etiqueta" htmlFor="login-correo">Correo electrónico</label>
-              <div className="campo">
+            <form key={modo} className="pila" style={{ gap: 14 }} onSubmit={enviar} autoComplete="on">
+              {modo === "registro" ? (
+                <div>
+                  <label className="auth-etiqueta" htmlFor="login-nombre">Tu nombre</label>
+                  <input
+                    id="login-nombre"
+                    className="auth-input"
+                    name="name"
+                    autoComplete="name"
+                    required
+                    placeholder="Ej. Samuel"
+                    value={nombre}
+                    onChange={(e) => setNombre(e.target.value)}
+                  />
+                </div>
+              ) : null}
+
+              <div>
+                <label className="auth-etiqueta" htmlFor="login-correo">Correo electrónico</label>
                 <input
                   id="login-correo"
+                  className="auth-input"
                   name="email"
                   type="email"
                   autoComplete={modo === "registro" ? "email" : "username"}
@@ -200,14 +216,13 @@ export default function Login() {
                   onChange={(e) => setCorreo(e.target.value)}
                 />
               </div>
-            </div>
 
-            {modo !== "codigo" ? (
-              <div>
-                <label className="etiqueta" htmlFor="login-pass">Contraseña</label>
-                <div className="campo">
+              {modo !== "codigo" ? (
+                <div>
+                  <label className="auth-etiqueta" htmlFor="login-pass">Contraseña</label>
                   <input
                     id="login-pass"
+                    className="auth-input"
                     name={modo === "registro" ? "new-password" : "password"}
                     type="password"
                     autoComplete={modo === "registro" ? "new-password" : "current-password"}
@@ -218,13 +233,12 @@ export default function Login() {
                     onChange={(e) => setPassword(e.target.value)}
                   />
                 </div>
-              </div>
-            ) : codigoEnviado ? (
-              <div>
-                <label className="etiqueta" htmlFor="login-codigo">Código de verificación (6 dígitos)</label>
-                <div className="campo">
+              ) : codigoEnviado ? (
+                <div>
+                  <label className="auth-etiqueta" htmlFor="login-codigo">Código de verificación (6 dígitos)</label>
                   <input
                     id="login-codigo"
+                    className="auth-input"
                     name="one-time-code"
                     autoComplete="one-time-code"
                     inputMode="numeric"
@@ -235,50 +249,85 @@ export default function Login() {
                     onChange={(e) => setCodigo(e.target.value)}
                   />
                 </div>
-              </div>
-            ) : null}
+              ) : null}
 
-            <button id="login-submit" type="submit" disabled={enviando} className="boton primario" style={{ height: 38, width: "100%", marginTop: 4, fontSize: 13 }}>
-              {enviando
-                ? "Procesando…"
-                : modo === "codigo"
-                ? codigoEnviado
-                  ? "Verificar código y entrar"
-                  : "Enviar código a mi correo"
-                : modo === "login"
-                ? "Entrar a HeadQuarters"
-                : "Crear mi cuenta"}
+              <button id="login-submit" type="submit" disabled={enviando} className="auth-btn-primario" style={{ marginTop: 2 }}>
+                {enviando
+                  ? "Procesando…"
+                  : modo === "codigo"
+                  ? codigoEnviado
+                    ? "Verificar código y entrar"
+                    : "Enviar código al correo"
+                  : modo === "login"
+                  ? "Continuar con correo"
+                  : "Crear mi cuenta"}
               </button>
             </form>
-            </>
-          )}
 
-          {!supabaseActivo ? (
-            <div style={{ borderTop: "1px solid var(--borde)", paddingTop: 14 }}>
-              <div className="chico suave" style={{ marginBottom: 8 }}>Acceso rápido de prueba:</div>
-              <div className="pila" style={{ gap: 6 }}>
-                {CUENTAS_DEMO.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    id={`demo-${c.id}`}
-                    onClick={() => entrarDemo(c.id)}
-                    className="lista-item"
-                    style={{ border: "1px solid var(--borde)", borderRadius: 10, padding: "8px 12px", background: "#fff", cursor: "pointer", textAlign: "left" }}
-                  >
-                    <span className="avatar" style={{ background: colorDe(c.nombre), width: 26, height: 26 }}>{iniciales(c.nombre)}</span>
-                    <div className="crece">
-                      <div className="fuerte chico">{c.nombre}</div>
-                      <div className="chico tenue">{c.rol}</div>
-                    </div>
-                    <span className="chico num suave">{dinero(c.bankroll)}</span>
+            <div className="auth-divisor">o</div>
+
+            {modo === "codigo" ? (
+              <button type="button" className="auth-btn-secundario" onClick={() => cambiarModo("login")}>
+                <Icono nombre="llave" tam={15} />
+                Entrar con contraseña
+              </button>
+            ) : (
+              <button type="button" className="auth-btn-secundario" onClick={() => cambiarModo("codigo")}>
+                <span className="auth-etiqueta-pill">Sin contraseña</span>
+                <Icono nombre="llave" tam={15} />
+                Entrar con código al correo
+              </button>
+            )}
+
+            <div style={{ marginTop: 22, fontSize: 13, color: "#616161", display: "flex", alignItems: "center", gap: 6 }}>
+              {modo === "registro" ? (
+                <>
+                  <span>¿Ya tienes cuenta?</span>
+                  <button type="button" className="auth-link" onClick={() => cambiarModo("login")}>
+                    Iniciar sesión →
                   </button>
-                ))}
-              </div>
+                </>
+              ) : (
+                <>
+                  <span>¿Nuevo en HeadQuarters?</span>
+                  <button type="button" className="auth-link" onClick={() => cambiarModo("registro")}>
+                    Crear cuenta →
+                  </button>
+                </>
+              )}
             </div>
-          ) : null}
-        </div>
-      </div>
+
+            {!supabaseActivo ? (
+              <div style={{ borderTop: "1px solid #ececec", marginTop: 20, paddingTop: 16 }}>
+                <div style={{ fontSize: 12, color: "#707070", marginBottom: 8 }}>Acceso rápido de prueba:</div>
+                <div className="pila" style={{ gap: 6 }}>
+                  {CUENTAS_DEMO.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      id={`demo-${c.id}`}
+                      onClick={() => entrarDemo(c.id)}
+                      className="lista-item"
+                      style={{ border: "1px solid #e5e5e5", borderRadius: 10, padding: "8px 12px", background: "#fff", cursor: "pointer", textAlign: "left" }}
+                    >
+                      <span className="avatar" style={{ background: colorDe(c.nombre), width: 26, height: 26 }}>{iniciales(c.nombre)}</span>
+                      <div className="crece">
+                        <div className="fuerte chico">{c.nombre}</div>
+                        <div className="chico tenue">{c.rol}</div>
+                      </div>
+                      <span className="chico num suave">{dinero(c.bankroll)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </>
+        )}
+      </main>
+
+      <footer className="auth-pie">
+        HeadQuarters (HQ) · Acceso privado del equipo
+      </footer>
     </div>
   );
 }
