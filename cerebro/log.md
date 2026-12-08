@@ -12,3 +12,13 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 
 ## [2026-12-07] rafa | cerebro | reglas | Prompt de arranque para las IAs de cada dev
 - Nueva página `cerebro/Arranque para IAs.md`: alta en equipo.md/ideas.md (PR 1) y su parte según territorio (PR 2).
+
+## [2026-12-07] rafa | herramientas | reglas | Turnos automáticos para trabajar los 3 a la vez
+- Nuevo `herramientas/equipo.py`: `empezar` (relee lo nuevo y muestra quién trabaja en qué), `estado` y `publicar` (espera turno, relee, prueba y publica solo).
+- Territorios en `herramientas/equipo.json`, revisados por el CI. Ya no hace falta aprobación humana: si las pruebas pasan, se publica solo.
+- AGENTS.md, CONTRIBUTING.md y el prompt de arranque reescritos para gente que no programa.
+
+## [2026-12-07] rafa | herramientas | reglas | Todos tocan todo, nota de versión con autor y revisión de compilado
+- Rafa, Italo y Samuel pueden tocar cualquier carpeta; el orden lo dan el turno de `equipo.py` y la nota de versión.
+- `verificar.py` exige que la nota de arriba del CHANGELOG sea `## x.y.z · fecha · quién` y coincida con VERSION, y que todo .py compile.
+- `equipo.py publicar` une solo cuando GitHub da verde, aunque el auto-merge esté apagado.

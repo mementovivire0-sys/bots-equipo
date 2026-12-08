@@ -157,7 +157,7 @@ def revisar_versionado(base):
             elif antes and ahora <= antes:
                 fallo(f"{mod}/VERSION debe subir (antes {'.'.join(map(str, antes))})")
             else:
-                ok(f"{mod}: versión {'.'.join(map(str, ahora))}")
+                revisar_nota_version(mod, ".".join(map(str, ahora)))
     if toco_modulo and "cerebro/log.md" not in cambiados:
         fallo("cambiaste un módulo pero no añadiste la entrada en cerebro/log.md")
     if "cerebro/log.md" in cambiados:
@@ -165,6 +165,62 @@ def revisar_versionado(base):
         nuevo = open(os.path.join(RAIZ, "cerebro", "log.md"), encoding="utf-8").read()
         if viejo and not nuevo.replace("\r\n", "\n").startswith(viejo.replace("\r\n", "\n").rstrip("\n")):
             fallo("cerebro/log.md solo se añade al final: no borres ni edites entradas viejas")
+
+
+NOTA_VERSION = re.compile(r"^## (\d+\.\d+\.\d+) · (\d{4}-\d{2}-\d{2}) · (\S.*)$")
+
+
+def revisar_nota_version(mod, version):
+    """La entrada de arriba del CHANGELOG debe ser la versión nueva y decir quién la hizo."""
+    p = os.path.join(RAIZ, mod, "CHANGELOG.md")
+    primera = next((l.strip() for l in open(p, encoding="utf-8") if l.startswith("## ")), "")
+    m = NOTA_VERSION.match(primera)
+    if not m:
+        return fallo(f"{mod}/CHANGELOG.md: la nota de arriba debe ser '## {version} · AAAA-MM-DD · <quién>' (está: {primera[:60]!r})")
+    if m.group(1) != version:
+        return fallo(f"{mod}/CHANGELOG.md: la nota de arriba es la {m.group(1)} pero VERSION dice {version}")
+    ok(f"{mod}: versión {version} hecha por {m.group(3)}")
+
+
+# 2b -----------------------------------------------------------------
+def revisar_compila():
+    """Todo .py del repo tiene que compilar (sin errores de sintaxis)."""
+    listado = git("ls-files", "--cached", "--others", "--exclude-standard", "*.py") or ""
+    n = 0
+    for rel in filter(None, listado.split("\n")):
+        p = os.path.join(RAIZ, rel)
+        if not os.path.isfile(p):
+            continue
+        try:
+            compile(open(p, "rb").read(), rel, "exec")
+            n += 1
+        except (SyntaxError, ValueError) as ex:
+            fallo(f"no compila {rel}: {ex}")
+    ok(f"compila: {n} archivos .py sin errores")
+
+
+# 3b -----------------------------------------------------------------
+def revisar_territorio(base, autor):
+    """Cada quien toca solo sus carpetas (herramientas/equipo.json). cerebro/ es de todos."""
+    if not autor or git("rev-parse", "--verify", base) is None:
+        return print("  · territorio: sin autor, lo salto")
+    try:
+        eq = json.load(open(os.path.join(RAIZ, "herramientas", "equipo.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return fallo("herramientas/equipo.json falta o no es JSON válido")
+    libres = eq.get("libres_para_todos", [])
+    mio = eq.get("miembros", {}).get(autor, {}).get("territorios", [])
+    if "*" in mio:
+        return ok(f"territorio: {autor} puede tocar todo")
+    fuera = []
+    for f in filter(None, (git("diff", "--name-only", f"{base}...HEAD") or "").split("\n")):
+        if not any(f == x or f.startswith(x.rstrip("/") + "/") for x in mio + libres):
+            fuera.append(f)
+    if fuera:
+        fallo(f"{autor} tocó archivos fuera de su territorio: {', '.join(fuera[:8])}. "
+              "Pide ese cambio a su dueño (cerebro/ideas.md) o que te asignen esa carpeta en herramientas/equipo.json.")
+    else:
+        ok(f"territorio: {autor} solo tocó lo suyo")
 
 
 # 4 ------------------------------------------------------------------
@@ -201,6 +257,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rapido", action="store_true", help="no corre los tests")
     ap.add_argument("--base", default="origin/main", help="rama con la que comparar")
+    ap.add_argument("--autor", default=os.environ.get("AUTOR_PR", ""), help="usuario de GitHub que hace el cambio")
     a = ap.parse_args()
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -208,8 +265,10 @@ def main():
         pass
     mods = modulos()
     print("== Candados"); [revisar_candados(m) for m in mods]
+    print("== Compila"); revisar_compila()
     print("== Secretos"); revisar_secretos()
     print("== Versionado"); revisar_versionado(a.base)
+    print("== Territorio"); revisar_territorio(a.base, a.autor)
     print("== Log"); revisar_log()
     if not a.rapido:
         print("== Tests"); [correr_tests(m) for m in mods]

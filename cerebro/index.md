@@ -16,7 +16,7 @@ Memoria compartida de los 3 devs y sus IAs. **Las IAs leen esto primero.** Una l
 - [[Dashboard]] — panel general (por empezar)
 
 ## Conceptos
-- [[Flujo de trabajo]] — rama → test → verificar → PR → CI → merge
+- [[Flujo de trabajo]] — empezar → cambio + test → publicar (equipo.py se turna solo)
 - [[Candados]] — AVISOS.md + CANDADOS.json + verificar.py
 - [[Contrato de eventos]] — cómo los bots le hablan al dashboard
 - [[Value betting]] — la matemática del analista (EV, quitar margen, Kelly)

@@ -1,0 +1,27 @@
+{
+  "nota": "Quién trabaja en el proyecto (usuario de GitHub → nombre). Los 3 pueden tocar todo; el orden lo pone el turno de equipo.py y cada versión dice quién la hizo.",
+  "libres_para_todos": [
+    "cerebro/",
+    "herramientas/equipo.json"
+  ],
+  "miembros": {
+    "mementovivire0-sys": {
+      "nombre": "Rafa",
+      "territorios": [
+        "*"
+      ]
+    },
+    "vazquezitalo401-spec": {
+      "nombre": "Italo",
+      "territorios": [
+        "*"
+      ]
+    },
+    "samuelbastidasia": {
+      "nombre": "Samuel",
+      "territorios": [
+        "*"
+      ]
+    }
+  }
+}

@@ -4,5 +4,5 @@
 
 Extra para Claude Code:
 - Respuestas cortas y en español. Gasta pocos tokens: `cerebro/index.md` primero, luego solo lo necesario.
-- Antes de cerrar una tarea con cambios: `python herramientas/verificar.py` y deja la entrada en `cerebro/log.md`.
-- No hagas `git push` a `main` ni merges: abre el PR y deja que lo apruebe un humano.
+- Empieza cada tarea con `python herramientas/equipo.py empezar "tema"` y termínala con `python herramientas/equipo.py publicar "qué cambió"`.
+- El humano no sabe git: no le pidas comandos ni le hables de ramas o PRs. Explica con palabras simples.

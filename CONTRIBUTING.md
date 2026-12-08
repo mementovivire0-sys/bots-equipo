@@ -1,15 +1,18 @@
-# Cómo trabajar sin romper nada
+# Cómo trabajar (sin saber git)
 
-1. `git switch main && git pull`
-2. `git switch -c <tu-nombre>/<modulo>/<tema>` — **nunca** trabajes en `main` (el gancho lo impide).
-3. Pide a tu IA el cambio. Ella lee `AGENTS.md` sola (Claude: `CLAUDE.md`; Gemini: `GEMINI.md`; Cursor: `.cursorrules`; Copilot: `.github/copilot-instructions.md`).
-4. Revisa que añadió/actualizó tests.
-5. `python herramientas/verificar.py` → **TODO OK**.
-6. Sube `VERSION`, escribe en `CHANGELOG.md` del módulo y añade la entrada al final de `cerebro/log.md`.
-7. `git add -A && git commit -m "<modulo> x.y.z: qué cambió"` y `git push -u origin HEAD`.
-8. Abre el PR. El CI corre solo. Si sale rojo, se arregla en la misma rama.
-9. Otro dev lo aprueba (obligatorio si toca su carpeta o `compartido/`). Merge = publicado.
-10. En la PC donde corre el bot: `herramientas\actualizar.ps1`.
+Tú le hablas a tu IA. Tu IA hace lo técnico con 3 comandos (ya los conoce por `AGENTS.md`):
 
-**Ideas que chocan:** se escriben en `cerebro/ideas.md` con autor. Si tocan más de un módulo → ADR en `cerebro/decisiones/` y se decide entre los 3.
-**Algo se rompió en main:** se revierte el PR (`git revert`) primero y se arregla después. Añade un aviso a `AVISOS.md` y un test.
+| Momento | Lo que hace tu IA | Para qué |
+|---|---|---|
+| Al empezar | `python herramientas/equipo.py empezar "tema"` | Relee lo nuevo de los demás y ve quién trabaja en qué |
+| Cuando quieras | `python herramientas/equipo.py estado` | Ver quién está trabajando o publicando |
+| Al terminar | `python herramientas/equipo.py publicar "qué cambió"` | Espera turno, relee, prueba todo y publica |
+
+**Qué te puede decir tu IA:**
+- *"Rafa está publicando, espero mi turno"* → normal, espera sola.
+- *"Samuel también está tocando X"* → hablen entre ustedes antes de seguir.
+- *"CHOQUE"* → ella junta los dos cambios; si duda, te pregunta.
+- *"No publico: fallan las pruebas"* → algo se rompería; ella lo arregla y vuelve a intentar.
+
+**Ideas que chocan:** van a `cerebro/ideas.md` con autor. Si tocan más de una carpeta, se decide entre los 3.
+**Algo se rompió en los bots:** dile a tu IA "lo último rompió X, vuelve atrás ese cambio y publica".
