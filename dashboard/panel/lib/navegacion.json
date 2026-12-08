@@ -31,7 +31,8 @@
     {"id": "analitica", "titulo": "Analítica", "icono": "analitica", "href": "/analitica", "shopify": "Analytics",
      "hijos": [
        {"titulo": "Informes", "href": "/analitica/informes", "shopify": "Reports"},
-       {"titulo": "En vivo", "href": "/analitica/en-vivo", "shopify": "Live View"}
+       {"titulo": "En vivo", "href": "/analitica/en-vivo", "shopify": "Live View"},
+       {"titulo": "Jugada del día", "href": "/analitica/jugada-del-dia", "shopify": "Live View (partido)"}
      ]}
   ],
   "canales_titulo": "Casas y exchanges",

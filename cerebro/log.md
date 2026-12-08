@@ -136,11 +136,7 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Actualizado `dashboard/tests/test_panel.py` y desplegado en producción en `https://headquarters-hq.vercel.app`.
 - versión: 0.6.0
 
-
-
-
-
-
-
-
-
+## [2026-12-08] rafa | dashboard | cambio | Jugada del día: partido en vivo (ESPN), estadísticas y mini navegador
+- Nueva página `/analitica/jugada-del-dia` traída de la central de ASIGNADORbot (v1.7.244–v1.7.260): tarjeta del partido con cuenta atrás y marcador en vivo, ficha de 4 pestañas, botones Flashscore/WhoScored y mini navegador por partido.
+- Datos solo de la API pública de ESPN (gratis, sin clave) vía `app/api/partido`. Lo navegado en el mini navegador no sale del navegador (AVISOS A002).
+- versión: 0.7.0
