@@ -1,5 +1,11 @@
 # Cambios — dashboard
 
+## 0.5.8 · 2026-12-08 · Samuel
+- Mejora profunda del campo de partículas en `/login` (`dashboard/panel/components/FondoParticulas.jsx`):
+  - Reemplazada la rejilla cuadrada por una distribución polar orgánica en anillos con ángulo áureo + capa de polvo espacial con paralaje 3D sutil.
+  - Añadida física real de resorte-amortiguador por partícula (`vx, vy`), estela magnética con la velocidad del cursor, membrana orgánica con armónicos suaves y ondas expansivas al hacer clic en el fondo.
+- Probado con `pytest`, `herramientas/verificar.py` y despliegue en producción en `https://headquarters-hq.vercel.app`.
+
 ## 0.5.7 · 2026-12-08 · Samuel
 - Añadido **favicon oficial de HeadQuarters (HQ)** (`dashboard/panel/app/icon.svg`, icono esmeralda con rayo blanco) para las pestañas y marcadores del navegador.
 - Añadido fondo interactivo de campo de partículas radiales (`dashboard/panel/components/FondoParticulas.jsx`) en `/login`: cápsulas orientadas en anillo que siguen suavemente el cursor del ratón con degradado esmeralda/cian/azul/violeta y respetan `prefers-reduced-motion`.
