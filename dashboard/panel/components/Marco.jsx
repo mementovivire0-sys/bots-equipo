@@ -89,7 +89,7 @@ export default function Marco({ children }) {
             <span className="logo-marca">
               <Icono nombre="rayo" tam={14} />
             </span>
-            Bots Equipo
+            HeadQuarters
           </Link>
           <button className="boton-oscuro" aria-label="Menú" onClick={() => setMenuAbierto(false)}>
             <Icono nombre="sidebar" tam={16} />
