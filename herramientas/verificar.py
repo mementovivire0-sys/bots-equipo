@@ -104,6 +104,9 @@ def revisar_secretos():
         if rel.startswith("herramientas/verificar.py"):
             continue
         ext = os.path.splitext(rel)[1].lower()
+        if ext in (".zip", ".rar", ".7z", ".tar", ".gz"):
+            fallo(f"{rel}: no se suben comprimidos (pueden llevar claves dentro). Descomprime y sube el código sin config.json")
+            continue
         if ext not in EXT_TEXTO:
             continue
         p = os.path.join(RAIZ, rel)
