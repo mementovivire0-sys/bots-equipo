@@ -58,3 +58,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Rediseñado `dashboard/panel/` al estilo del nuevo admin de Shopify 2026: sidebar negro puro con buscador `⌘K` y cuenta abajo, lienzo blanco redondeado, botones píldora, barra flotante del asistente IA e Inicio centrado y limpio.
 - Añadidas las secciones **Mercados** (`/mercados`) y **Finanzas** (`/finanzas`), completando las 13 secciones del menú.
 - versión: 0.3.0
+
+## [2026-12-08] samuel | dashboard | cambio | Nombre oficial del panel: HeadQuarters (HQ)
+- El panel pasa a llamarse oficialmente **HeadQuarters** (abreviado **HQ** en el equipo y en el cerebro compartido).
+- Actualizados menú lateral, título, Configuración y `cerebro/bots/Dashboard.md`.
+- versión: 0.3.1

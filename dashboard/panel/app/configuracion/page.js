@@ -120,7 +120,7 @@ function Contenido({ seccion }) {
       return (
         <Tarjeta titulo="Detalles del panel">
           <div className="pila">
-            <Campo id="cfg-nombre" etiqueta="Nombre" valor="Bots Equipo" />
+            <Campo id="cfg-nombre" etiqueta="Nombre" valor="HeadQuarters" />
             <div className="rejilla-3">
               <Campo id="cfg-moneda" etiqueta="Moneda" valor={MONEDA} />
               <Campo id="cfg-idioma" etiqueta="Idioma" valor={IDIOMA} />

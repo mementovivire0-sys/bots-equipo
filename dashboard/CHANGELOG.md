@@ -1,5 +1,8 @@
 # Cambios — dashboard
 
+## 0.3.1 · 2026-12-08 · Samuel
+- Nombre oficial del panel actualizado a **HeadQuarters** (abreviado **HQ**) en el menú lateral, título de la web, Configuración y documentación del cerebro compartido. Probado con `verificar.py` (pytest).
+
 ## 0.3.0 · 2026-12-08 · Samuel
 - Rediseño visual completo calcado del nuevo admin de Shopify 2026: menú lateral negro puro (`#0b0b0b`) con buscador `⌘K` y cuenta abajo, lienzo principal blanco redondeado, bordes ultrafinos, botones píldora, barra flotante del asistente IA y mucho más aire.
 - Inicio rediseñado con tira superior de 4 mini-KPIs con sparklines, saludo + caja del asistente IA centrada y tarjetas limpias.
