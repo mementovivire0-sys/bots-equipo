@@ -104,5 +104,11 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Creadas plantillas HTML con marca HeadQuarters en español (`dashboard/supabase/plantillas_correo/`) y añadido test en `dashboard/tests/test_panel.py`.
 - versión: 0.5.5
 
+## [2026-12-08] samuel | dashboard | cambio | Rediseño de pantalla /login al estilo Shopify
+- Rediseñada `dashboard/panel/app/login/page.js` y añadidos estilos `.auth-*` en `globals.css`: fondo oscuro con resplandor sutil, logo arriba a la izquierda, tarjeta blanca espaciada sin pestañas apretadas, separador `o` con botón secundario para código OTP y enlace limpio a Crear cuenta.
+- Re-desplegado en producción en `https://headquarters-hq.vercel.app`.
+- versión: 0.5.6
+
+
 
 
