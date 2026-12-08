@@ -63,14 +63,27 @@ export function SesionProvider({ children }) {
 
   const cargarDatosSupabase = useCallback(async (user) => {
     if (!SUPABASE_ACTIVO || !supabase || !user) return;
-    const [{ data: perf }, { data: parts }] = await Promise.all([
-      supabase.from("perfiles").select("id, nombre, bankroll_inicial, moneda"),
-      supabase.from("participaciones").select("*").order("creado_en", { ascending: false }).limit(200),
-    ]);
-    const listaPerfiles = perf || [];
+    let { data: perf } = await supabase.from("perfiles").select("id, nombre, bankroll_inicial, moneda");
+    let listaPerfiles = perf || [];
+    let miPerfil = listaPerfiles.find((p) => p.id === user.id);
+    if (!miPerfil) {
+      const { data: creado } = await supabase
+        .from("perfiles")
+        .upsert({ id: user.id, nombre: user.nombre || "Socio" }, { onConflict: "id" })
+        .select("id, nombre, bankroll_inicial, moneda")
+        .maybeSingle();
+      if (creado) {
+        miPerfil = creado;
+        listaPerfiles = [...listaPerfiles, creado];
+      }
+    }
+    const { data: parts } = await supabase
+      .from("participaciones")
+      .select("*")
+      .order("creado_en", { ascending: false })
+      .limit(200);
     setPerfilesEquipo(listaPerfiles);
     const nombres = Object.fromEntries(listaPerfiles.map((p) => [p.id, p.nombre]));
-    const miPerfil = listaPerfiles.find((p) => p.id === user.id);
     if (miPerfil) {
       setUsuario((prev) => (prev ? { ...prev, nombre: miPerfil.nombre, bankroll: Number(miPerfil.bankroll_inicial) } : prev));
     }
@@ -126,45 +139,61 @@ export function SesionProvider({ children }) {
   };
 
   const iniciarSesion = async ({ correo, password, cuentaDemoId }) => {
+    const emailLimpio = String(correo || "").trim();
     if (SUPABASE_ACTIVO && supabase && !cuentaDemoId) {
-      const { error } = await supabase.auth.signInWithPassword({ email: correo, password });
+      const { error } = await supabase.auth.signInWithPassword({ email: emailLimpio, password });
       if (error) return { ok: false, error: error.message };
       return { ok: true };
     }
     const elegida =
       CUENTAS_DEMO.find((c) => c.id === cuentaDemoId) ||
-      CUENTAS_DEMO.find((c) => c.correo.toLowerCase() === String(correo || "").trim().toLowerCase()) ||
-      { id: "personal", nombre: (correo || "Usuario").split("@")[0], correo: correo || "usuario@hq.equipo", rol: "Socio", bankroll: 3500, factorStake: 1, filtroModulo: 1 };
+      CUENTAS_DEMO.find((c) => c.correo.toLowerCase() === emailLimpio.toLowerCase()) ||
+      { id: "personal", nombre: (emailLimpio || "Usuario").split("@")[0], correo: emailLimpio || "usuario@hq.equipo", rol: "Socio", bankroll: 3500, factorStake: 1, filtroModulo: 1 };
     setUsuario(elegida);
     if (typeof window !== "undefined") localStorage.setItem(STORAGE_SESION, JSON.stringify(elegida));
     return { ok: true };
   };
 
   const enviarCodigoCorreo = async (correo) => {
+    const emailLimpio = String(correo || "").trim();
     if (!SUPABASE_ACTIVO || !supabase) {
       return { ok: true, aviso: "Modo demo: usa cualquier código de 6 dígitos (ej. 123456) para entrar." };
     }
-    const { error } = await supabase.auth.signInWithOtp({ email: correo });
+    const { error } = await supabase.auth.signInWithOtp({
+      email: emailLimpio,
+      options: typeof window !== "undefined" ? { emailRedirectTo: `${window.location.origin}/login` } : undefined,
+    });
     if (error) return { ok: false, error: error.message };
-    return { ok: true, aviso: `Enviamos un código de verificación a ${correo}.` };
+    return { ok: true, aviso: `Enviamos un código de verificación a ${emailLimpio}.` };
   };
 
   const verificarCodigoCorreo = async ({ correo, codigo }) => {
+    const emailLimpio = String(correo || "").trim();
+    const tokenLimpio = String(codigo || "").trim();
     if (!SUPABASE_ACTIVO || !supabase) {
-      return iniciarSesion({ correo });
+      return iniciarSesion({ correo: emailLimpio });
     }
-    const { error } = await supabase.auth.verifyOtp({ email: correo, token: codigo, type: "email" });
+    const { error } = await supabase.auth.verifyOtp({ email: emailLimpio, token: tokenLimpio, type: "email" });
     if (error) return { ok: false, error: error.message };
     return { ok: true };
   };
 
   const registrar = async ({ nombre, correo, password }) => {
+    const emailLimpio = String(correo || "").trim();
+    const nombreLimpio = String(nombre || "").trim();
     if (SUPABASE_ACTIVO && supabase) {
-      const { error } = await supabase.auth.signUp({ email: correo, password, options: { data: { nombre } } });
+      const { error } = await supabase.auth.signUp({
+        email: emailLimpio,
+        password,
+        options: {
+          data: { nombre: nombreLimpio || emailLimpio.split("@")[0] },
+          ...(typeof window !== "undefined" ? { emailRedirectTo: `${window.location.origin}/login` } : {}),
+        },
+      });
       if (error) return { ok: false, error: error.message };
       return { ok: true, aviso: "Cuenta creada. Revisa tu correo para verificar tu cuenta y entrar." };
     }
-    const nueva = { id: "u-" + Date.now(), nombre: nombre || correo.split("@")[0], correo, rol: "Socio", bankroll: 2500, factorStake: 1, filtroModulo: 1 };
+    const nueva = { id: "u-" + Date.now(), nombre: nombreLimpio || emailLimpio.split("@")[0], correo: emailLimpio, rol: "Socio", bankroll: 2500, factorStake: 1, filtroModulo: 1 };
     setUsuario(nueva);
     if (typeof window !== "undefined") localStorage.setItem(STORAGE_SESION, JSON.stringify(nueva));
     return { ok: true };

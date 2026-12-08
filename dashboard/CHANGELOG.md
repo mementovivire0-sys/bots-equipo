@@ -1,5 +1,13 @@
 # Cambios — dashboard
 
+## 0.5.1 · 2026-12-08 · Samuel
+- Revisión completa de **HeadQuarters (HQ)** con Supabase antes de subir a Vercel:
+  - Auto-creación de perfil (`upsert` en `public.perfiles`) si un socio se registró antes de ejecutar `schema.sql`, evitando errores al guardar entradas o bankroll.
+  - Limpieza de espacios (`.trim()`) en correo y código OTP, y `emailRedirectTo` apuntando al dominio real (Vercel) en registro y OTP.
+  - Conectadas las páginas `/apuestas/pendientes` y `/apuestas/[id]` (incluidos botones `Marcar ganada` / `Marcar perdida`) a la sesión real de Supabase, más aviso de error en Finanzas al guardar bankroll.
+  - Actualizada `dashboard/CONECTAR_SUPABASE_VERCEL.md` con el Paso 4 (configurar Site URL y Redirect URLs de Vercel en Supabase).
+- Añadido test `test_paginas_conectadas_a_supabase_y_vercel` en `dashboard/tests/test_panel.py`. Probado con `next build`, `pytest` y `herramientas/verificar.py`.
+
 ## 0.5.0 · 2026-12-08 · Samuel
 - Guardado y lectura reales en **Supabase** (`SesionContext.jsx`, `dashboard/supabase/schema.sql`): registrar entradas personales (monto, cuota, casa, fuente), liquidarlas en 1 clic (`Ganada` / `Perdida`) y editar el bankroll personal en Finanzas.
 - En modo demo (sin claves de Supabase todavía), las entradas y el bankroll se guardan en `localStorage` separados por socio.

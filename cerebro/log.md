@@ -75,3 +75,9 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - `/login` añade inicio de sesión con código de verificación al correo (OTP) además de contraseña y creación de cuenta.
 - Creada guía `dashboard/CONECTAR_SUPABASE_VERCEL.md` para activar HQ en Supabase + Vercel en 5 minutos.
 - versión: 0.5.0
+
+## [2026-12-08] samuel | dashboard | arreglo | Revisión de HeadQuarters para Supabase + preparación Vercel
+- Auto-creación de perfil (`upsert`) en `SesionContext.jsx`, `.trim()` en correo/OTP y `emailRedirectTo` dinámico para el dominio de Vercel.
+- Conectadas `/apuestas/pendientes` y `/apuestas/[id]` a los datos reales de `useSesion()` (incluyendo liquidación desde el detalle) y aviso de error al guardar bankroll en Finanzas.
+- Añadido Paso 4 en `dashboard/CONECTAR_SUPABASE_VERCEL.md` (configurar URL de Vercel en Supabase Auth) y test en `dashboard/tests/test_panel.py`.
+- versión: 0.5.1

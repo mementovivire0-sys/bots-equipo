@@ -25,6 +25,12 @@ Todo el código de **HeadQuarters (HQ)** ya está listo para funcionar con cuent
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 5. Haz clic en **Deploy**.
 
-¡Listo! En ~1 minuto tendrán su enlace fijo en internet, con registro real, correos de verificación, sesiones separadas para Rafa, Italo y Samuel, y guardado real de apuestas y bankroll.
+## Paso 4 — Conectar el dominio de Vercel en Supabase (10 segundos)
+Cuando Vercel termine y te dé tu enlace (por ejemplo `https://headquarters-xxx.vercel.app`):
+1. Vuelve a Supabase → **Authentication → URL Configuration**.
+2. En **Site URL** pega tu enlace de Vercel.
+3. En **Redirect URLs** agrega `https://tu-enlace.vercel.app/**` y guarda.
+
+¡Listo! Con eso los correos de verificación y códigos OTP redirigen a tu HeadQuarters real en internet, con sesiones separadas para Rafa, Italo y Samuel, y guardado real de apuestas y bankroll.
 
 > **Importante:** Nunca pegues esas claves en el código ni en un commit. Solo van en Vercel (para producción) o en `dashboard/panel/.env.local` (ignorado por git, para pruebas en tu PC).

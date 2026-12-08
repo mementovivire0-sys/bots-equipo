@@ -13,14 +13,17 @@ export default function Finanzas() {
   const [editando, setEditando] = useState(false);
   const [nuevoBankroll, setNuevoBankroll] = useState(String(datosVista.bankrollInicial || 1000));
   const [guardando, setGuardando] = useState(false);
+  const [errorBankroll, setErrorBankroll] = useState("");
 
   const enJuego = datosVista.pendientes.reduce((a, m) => a + m.stake, 0);
 
   const guardarBankroll = async (e) => {
     e.preventDefault();
+    setErrorBankroll("");
     setGuardando(true);
-    await actualizarBankroll(nuevoBankroll);
+    const res = await actualizarBankroll(nuevoBankroll);
     setGuardando(false);
+    if (!res?.ok) return setErrorBankroll(res?.error || "No se pudo guardar el bankroll.");
     setEditando(false);
   };
 
@@ -35,6 +38,7 @@ export default function Finanzas() {
               tipo="primario"
               onClick={() => {
                 setNuevoBankroll(String(datosVista.bankrollInicial || 1000));
+                setErrorBankroll("");
                 setEditando((v) => !v);
               }}
             >
@@ -54,14 +58,17 @@ export default function Finanzas() {
 
           {editando ? (
             <Tarjeta titulo="Actualizar tu bankroll inicial ($)">
-              <form className="fila" onSubmit={guardarBankroll}>
-                <div className="campo">
-                  <input type="number" step="0.01" min="0" required value={nuevoBankroll} onChange={(e) => setNuevoBankroll(e.target.value)} />
-                </div>
-                <Boton tipo="primario" type="submit" disabled={guardando}>
-                  {guardando ? "Guardando…" : "Guardar"}
-                </Boton>
-              </form>
+              <div className="pila" style={{ gap: 10 }}>
+                {errorBankroll ? <Banner tono="critico">{errorBankroll}</Banner> : null}
+                <form className="fila" onSubmit={guardarBankroll}>
+                  <div className="campo">
+                    <input type="number" step="0.01" min="0" required value={nuevoBankroll} onChange={(e) => setNuevoBankroll(e.target.value)} />
+                  </div>
+                  <Boton tipo="primario" type="submit" disabled={guardando}>
+                    {guardando ? "Guardando…" : "Guardar"}
+                  </Boton>
+                </form>
+              </div>
             </Tarjeta>
           ) : null}
 

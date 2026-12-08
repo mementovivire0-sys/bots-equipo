@@ -6,12 +6,17 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import Icono from "@/components/Icono";
 import { Boton, Datos, Insignia, Miniatura, Pagina, Tarjeta, Vacio } from "@/components/ui";
+import { useSesion } from "@/components/SesionContext";
 import { FUENTES, MOVIMIENTOS } from "@/lib/demo";
 import { dinero, fecha, pct, unidades } from "@/lib/formato";
 
 export default function DetalleApuesta() {
   const { id } = useParams();
-  const m = MOVIMIENTOS.find((x) => String(x.numero) === String(id));
+  const { usuario, datosVista, marcarResultado } = useSesion();
+  const lista = datosVista.movimientos.length ? datosVista.movimientos : MOVIMIENTOS;
+  const m =
+    lista.find((x) => String(x.numero) === String(id) || String(x.dbId) === String(id)) ||
+    MOVIMIENTOS.find((x) => String(x.numero) === String(id));
   const [nota, setNota] = useState("");
   const [notas, setNotas] = useState([]);
 
@@ -25,10 +30,11 @@ export default function DetalleApuesta() {
     );
 
   const fuente = FUENTES.find((f) => f.id === m.fuenteId);
-  const i = MOVIMIENTOS.indexOf(m);
-  const anterior = MOVIMIENTOS[i + 1];
-  const siguiente = MOVIMIENTOS[i - 1];
+  const i = lista.indexOf(m);
+  const anterior = i >= 0 ? lista[i + 1] : null;
+  const siguiente = i > 0 ? lista[i - 1] : null;
   const abierta = ["Pendiente", "Abierta"].includes(m.estado);
+  const puedeLiquidar = abierta && (m.esReal ? m.usuarioId === usuario?.id : m.esPropiaDemo);
   const pasos = [
     { t: "Mensaje recibido de " + m.fuente, h: m.fecha, icono: "telegram" },
     { t: `IA: veredicto ${m.veredicto}${m.ev != null ? ` (EV ${pct(m.ev, true)})` : ""}`, h: m.fecha, icono: "ia" },
@@ -70,10 +76,10 @@ export default function DetalleApuesta() {
                 <div className="suave chico">{m.stakeU ? unidades(m.stakeU) : dinero(m.stake)}</div>
               </div>
             </div>
-            {abierta ? (
+            {puedeLiquidar ? (
               <div className="fila" style={{ marginTop: 16, justifyContent: "flex-end" }}>
-                <Boton>Marcar perdida</Boton>
-                <Boton tipo="primario">Marcar ganada</Boton>
+                <Boton onClick={() => marcarResultado(m, m.tipo === "Operación" ? "Cerrada en pérdida" : "Perdida")}>Marcar perdida</Boton>
+                <Boton tipo="primario" onClick={() => marcarResultado(m, m.tipo === "Operación" ? "Cerrada en ganancia" : "Ganada")}>Marcar ganada</Boton>
               </div>
             ) : null}
           </Tarjeta>
