@@ -125,6 +125,13 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Desplegado en producción en `https://headquarters-hq.vercel.app`.
 - versión: 0.5.9
 
+## [2026-12-08] samuel | dashboard | cambio | Plantillas de correo con branding completo HQ y logo PNG para Gmail
+- Creado `dashboard/panel/public/logo-hq.png` (256×256px) para que el logo oficial "Tres Espadas al Alza" se vea nítido en Gmail y otros clientes de correo.
+- Rediseñadas `dashboard/supabase/plantillas_correo/codigo_acceso.html` (con código OTP `{{ .Token }}` destacado) y `confirmar_cuenta.html` con hero verde esmeralda, botones píldora oscuros y footer verde oscuro.
+- Desplegado en producción en `https://headquarters-hq.vercel.app`.
+- versión: 0.5.10
+
+
 
 
 

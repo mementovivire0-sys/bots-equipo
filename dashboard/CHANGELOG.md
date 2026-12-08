@@ -1,5 +1,10 @@
 # Cambios — dashboard
 
+## 0.5.10 · 2026-12-08 · Samuel
+- Generado `dashboard/panel/public/logo-hq.png` (256×256px) desde el logo oficial "Tres Espadas al Alza" para compatibilidad total con Gmail, Apple Mail y Outlook (que bloquean SVG en correos).
+- Rediseñadas las plantillas HTML oficiales de correo de HeadQuarters (`codigo_acceso.html` y `confirmar_cuenta.html`) en español con cabecera verde esmeralda degradada, logo oficial HQ, caja destacada para el código OTP de 6 dígitos (`{{ .Token }}`), botón píldora oscuro con acento verde y pie verde oscuro.
+- Probado con `pytest`, `herramientas/verificar.py` y despliegue en producción en `https://headquarters-hq.vercel.app`.
+
 ## 0.5.9 · 2026-12-08 · Samuel
 - Aplicado el logo oficial de **HeadQuarters (HQ)** **"Tres Espadas al Alza"** (los 3 socios unidos + tendencia alcista) en toda la plataforma:
   - Favicon oficial actualizado (`dashboard/panel/app/icon.svg`).
