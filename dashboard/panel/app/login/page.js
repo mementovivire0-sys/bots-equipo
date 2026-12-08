@@ -101,12 +101,12 @@ export default function Login() {
           {error ? <div className="banner critico">{error}</div> : null}
           {aviso ? <div className="banner exito">{aviso}</div> : null}
 
-          <form className="pila" style={{ gap: 12 }} onSubmit={enviar}>
+          <form key={modo} className="pila" style={{ gap: 12 }} onSubmit={enviar} autoComplete="on">
             {modo === "registro" ? (
               <div>
                 <label className="etiqueta" htmlFor="login-nombre">Tu nombre</label>
                 <div className="campo">
-                  <input id="login-nombre" required placeholder="Ej. Samuel" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+                  <input id="login-nombre" name="name" autoComplete="name" required placeholder="Ej. Samuel" value={nombre} onChange={(e) => setNombre(e.target.value)} />
                 </div>
               </div>
             ) : null}
@@ -114,7 +114,16 @@ export default function Login() {
             <div>
               <label className="etiqueta" htmlFor="login-correo">Correo electrónico</label>
               <div className="campo">
-                <input id="login-correo" type="email" required placeholder="tu@correo.com" value={correo} onChange={(e) => setCorreo(e.target.value)} />
+                <input
+                  id="login-correo"
+                  name="email"
+                  type="email"
+                  autoComplete={modo === "registro" ? "email" : "username"}
+                  required
+                  placeholder="tu@correo.com"
+                  value={correo}
+                  onChange={(e) => setCorreo(e.target.value)}
+                />
               </div>
             </div>
 
@@ -122,14 +131,34 @@ export default function Login() {
               <div>
                 <label className="etiqueta" htmlFor="login-pass">Contraseña</label>
                 <div className="campo">
-                  <input id="login-pass" type="password" required minLength={6} placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <input
+                    id="login-pass"
+                    name={modo === "registro" ? "new-password" : "password"}
+                    type="password"
+                    autoComplete={modo === "registro" ? "new-password" : "current-password"}
+                    required
+                    minLength={6}
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
                 </div>
               </div>
             ) : codigoEnviado ? (
               <div>
                 <label className="etiqueta" htmlFor="login-codigo">Código de verificación (6 dígitos)</label>
                 <div className="campo">
-                  <input id="login-codigo" required maxLength={8} placeholder="123456" value={codigo} onChange={(e) => setCodigo(e.target.value)} />
+                  <input
+                    id="login-codigo"
+                    name="one-time-code"
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    required
+                    maxLength={8}
+                    placeholder="123456"
+                    value={codigo}
+                    onChange={(e) => setCodigo(e.target.value)}
+                  />
                 </div>
               </div>
             ) : null}
