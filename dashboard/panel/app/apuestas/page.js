@@ -1,33 +1,174 @@
 "use client";
 
-// APUESTAS Y OPERACIONES — muestra las apuestas y montos del usuario activo ("Mi cuenta") o del equipo ("Todo el equipo").
+// APUESTAS Y OPERACIONES — permite registrar tus propias entradas (monto, cuota, casa) y liquidarlas en 1 clic.
+// Guarda en Supabase cuando está conectado, o en localStorage separado por usuario en modo demo.
+import { useState } from "react";
 import Tabla from "@/components/Tabla";
-import { Boton, Metricas, Pagina } from "@/components/ui";
+import { Banner, Boton, Insignia, Metricas, Pagina, Tarjeta } from "@/components/ui";
 import { useSesion } from "@/components/SesionContext";
-import { dinero, pct } from "@/lib/formato";
-import { COLUMNAS_MOVIMIENTOS } from "@/components/columnas";
+import { dinero, fecha, pct } from "@/lib/formato";
 
 export default function Apuestas() {
-  const { usuario, alcance, datosVista } = useSesion();
+  const { usuario, alcance, datosVista, registrarEntrada, marcarResultado, supabaseActivo } = useSesion();
+  const [abierto, setAbierto] = useState(false);
+  const [tipo, setTipo] = useState("Apuesta");
+  const [titulo, setTitulo] = useState("");
+  const [detalle, setDetalle] = useState("");
+  const [fuente, setFuente] = useState("Tipster Pro Fútbol");
+  const [casa, setCasa] = useState("Bet365");
+  const [monto, setMonto] = useState("25");
+  const [cuota, setCuota] = useState("2.10");
+  const [msg, setMsg] = useState("");
+  const [guardando, setGuardando] = useState(false);
+
   const lista = datosVista.movimientos;
+
+  const guardar = async (e) => {
+    e.preventDefault();
+    setMsg("");
+    setGuardando(true);
+    const res = await registrarEntrada({ tipo, titulo, detalle, fuente, casa, monto, cuota });
+    setGuardando(false);
+    if (!res.ok) return setMsg(res.error || "No se pudo guardar.");
+    setTitulo("");
+    setDetalle("");
+    setAbierto(false);
+  };
+
+  const columnas = [
+    { clave: "id", titulo: "Nº", render: (m) => <span className="fuerte">{m.id}</span> },
+    { clave: "fecha", titulo: "Fecha", render: (m) => <span className="suave chico">{fecha(m.fecha)}</span> },
+    {
+      clave: "titulo",
+      titulo: "Evento / símbolo",
+      render: (m) => (
+        <div>
+          <div className="fuerte">{m.titulo}</div>
+          <div className="chico suave">
+            {m.tipo} · {m.detalle || m.casa}
+            {m.cuota ? ` · @${m.cuota}` : ""}
+          </div>
+        </div>
+      ),
+    },
+    ...(alcance === "equipo" ? [{ clave: "socio", titulo: "Socio", render: (m) => <Insignia>{m.socio || "Equipo"}</Insignia> }] : []),
+    { clave: "fuente", titulo: "Fuente" },
+    { clave: "estado", titulo: "Estado", render: (m) => <Insignia punto={["Pendiente", "Abierta"].includes(m.estado) ? "vacio" : "lleno"}>{m.estado}</Insignia> },
+    { clave: "stake", titulo: "Metido", derecha: true, render: (m) => dinero(m.stake) },
+    {
+      clave: "resultado",
+      titulo: "Resultado",
+      derecha: true,
+      render: (m) => {
+        const esPendiente = ["Pendiente", "Abierta"].includes(m.estado);
+        const puedeLiquidar = esPendiente && (m.esReal ? m.usuarioId === usuario?.id : m.esPropiaDemo);
+        if (puedeLiquidar) {
+          return (
+            <div className="fila" style={{ justifyContent: "flex-end", gap: 4 }}>
+              <button
+                type="button"
+                className="boton"
+                style={{ height: 24, padding: "0 8px", fontSize: 11, color: "var(--sube)" }}
+                onClick={() => marcarResultado(m, m.tipo === "Operación" ? "Cerrada en ganancia" : "Ganada")}
+              >
+                ✓ Ganada
+              </button>
+              <button
+                type="button"
+                className="boton"
+                style={{ height: 24, padding: "0 8px", fontSize: 11, color: "var(--baja)" }}
+                onClick={() => marcarResultado(m, m.tipo === "Operación" ? "Cerrada en pérdida" : "Perdida")}
+              >
+                ✕ Perdida
+              </button>
+            </div>
+          );
+        }
+        if (esPendiente) return <span className="tenue">—</span>;
+        return <span className={m.resultado >= 0 ? "sube fuerte" : "baja fuerte"}>{dinero(m.resultado, true)}</span>;
+      },
+    },
+  ];
 
   return (
     <Pagina
       titulo={alcance === "personal" ? `Mis apuestas y operaciones (${usuario?.nombre})` : "Apuestas y operaciones (Equipo)"}
       subtitulo={
-        alcance === "personal"
-          ? "Solo aparecen las entradas en las que participaste y el monto exacto que decidiste meter."
-          : "Vista consolidada de todo el equipo."
+        supabaseActivo
+          ? "Guardado en tiempo real en Supabase. Cada socio controla cuánto mete y su resultado."
+          : "Modo prueba: tus entradas se guardan en este navegador por socio. Conecta Supabase para sincronizar entre dispositivos."
       }
       ancho="ancha"
       acciones={
-        <>
-          <Boton icono="exportar">Exportar</Boton>
-          <Boton tipo="primario" icono="mas">Registrar mi entrada</Boton>
-        </>
+        <Boton tipo="primario" icono="mas" id="btn-registrar-entrada" onClick={() => setAbierto((v) => !v)}>
+          {abierto ? "Cerrar formulario" : "Registrar mi entrada"}
+        </Boton>
       }
     >
       <div className="pila">
+        {abierto ? (
+          <Tarjeta titulo={`Nueva entrada para ${usuario?.nombre}`}>
+            <form className="pila" onSubmit={guardar}>
+              {msg ? <Banner tono="critico">{msg}</Banner> : null}
+              <div className="rejilla-3">
+                <div>
+                  <label className="etiqueta">Tipo</label>
+                  <div className="campo">
+                    <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
+                      <option>Apuesta</option>
+                      <option>Operación</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="etiqueta">{tipo === "Apuesta" ? "Partido / evento" : "Símbolo / par"}</label>
+                  <div className="campo">
+                    <input required placeholder={tipo === "Apuesta" ? "Ej. Real Madrid vs Barça" : "Ej. BTCUSDT"} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+                  </div>
+                </div>
+                <div>
+                  <label className="etiqueta">{tipo === "Apuesta" ? "Mercado / pick" : "Lado y lote"}</label>
+                  <div className="campo">
+                    <input placeholder={tipo === "Apuesta" ? "Ej. Más de 2,5 goles" : "Ej. Compra · 0.05 lotes"} value={detalle} onChange={(e) => setDetalle(e.target.value)} />
+                  </div>
+                </div>
+              </div>
+              <div className="rejilla-4">
+                <div>
+                  <label className="etiqueta">¿Cuánto metiste? ($)</label>
+                  <div className="campo">
+                    <input type="number" step="0.01" min="0.01" required value={monto} onChange={(e) => setMonto(e.target.value)} />
+                  </div>
+                </div>
+                <div>
+                  <label className="etiqueta">Cuota (opcional)</label>
+                  <div className="campo">
+                    <input type="number" step="0.01" min="1.01" value={cuota} onChange={(e) => setCuota(e.target.value)} />
+                  </div>
+                </div>
+                <div>
+                  <label className="etiqueta">Fuente</label>
+                  <div className="campo">
+                    <input value={fuente} onChange={(e) => setFuente(e.target.value)} />
+                  </div>
+                </div>
+                <div>
+                  <label className="etiqueta">Casa / exchange</label>
+                  <div className="campo">
+                    <input value={casa} onChange={(e) => setCasa(e.target.value)} />
+                  </div>
+                </div>
+              </div>
+              <div className="fila" style={{ justifyContent: "flex-end" }}>
+                <Boton type="button" onClick={() => setAbierto(false)}>Cancelar</Boton>
+                <Boton tipo="primario" type="submit" disabled={guardando}>
+                  {guardando ? "Guardando…" : "Guardar entrada"}
+                </Boton>
+              </div>
+            </form>
+          </Tarjeta>
+        ) : null}
+
         <Metricas
           elementos={[
             { titulo: alcance === "personal" ? "Mis entradas" : "Entradas equipo", valor: lista.length },
@@ -39,10 +180,10 @@ export default function Apuestas() {
         <Tabla
           id="tabla-apuestas"
           filas={lista}
-          columnas={COLUMNAS_MOVIMIENTOS}
+          columnas={columnas}
           buscarEn={["id", "titulo", "fuente", "detalle", "casa", "estado"]}
-          enlace={(m) => `/apuestas/${m.numero}`}
-          accionesMasivas={["Marcar resultado", "Exportar", "Archivar"]}
+          accionesMasivas={["Exportar"]}
+          textoVacio="Todavía no tienes entradas registradas. Haz clic en “Registrar mi entrada” arriba."
           pestanas={[
             { titulo: "Todas" },
             { titulo: "Apuestas", filtro: (m) => m.tipo === "Apuesta" },

@@ -69,3 +69,9 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Creado `dashboard/supabase/schema.sql` (`perfiles`, `participaciones` y políticas RLS) para guardar cuánto apuesta y gana cada usuario por separado.
 - Selector `Mi cuenta` | `Todo el equipo` en el menú lateral (por defecto `Mi cuenta`) y cierre de sesión.
 - versión: 0.4.0
+
+## [2026-12-08] samuel | dashboard | cambio | Guardado real en Supabase (apuestas, resultados, bankroll) y login por código OTP
+- `SesionContext.jsx` y `schema.sql` ahora leen y guardan entradas reales por socio (`registrarEntrada`, `marcarResultado`, `actualizarBankroll`) respetando RLS y la vista `Mi cuenta` | `Todo el equipo`.
+- `/login` añade inicio de sesión con código de verificación al correo (OTP) además de contraseña y creación de cuenta.
+- Creada guía `dashboard/CONECTAR_SUPABASE_VERCEL.md` para activar HQ en Supabase + Vercel en 5 minutos.
+- versión: 0.5.0

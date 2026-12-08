@@ -1,44 +1,87 @@
 "use client";
 
-// FINANZAS (Shopify: Finances) — saldo total, movimientos recientes, cuentas y gastos de IA/APIs.
+// FINANZAS (Shopify: Finances) — bankroll real del socio activo (editable y guardado en Supabase) + resumen del equipo.
 import Link from "next/link";
+import { useState } from "react";
 import { Banner, Boton, Insignia, Pagina, Tarjeta } from "@/components/ui";
+import { useSesion } from "@/components/SesionContext";
 import { BANKROLL, RESUMEN, TRANSACCIONES } from "@/lib/demo";
 import { dinero, fecha } from "@/lib/formato";
 
 export default function Finanzas() {
-  const saldoTotal = BANKROLL.reduce((a, c) => a + c.saldo, 0);
-  const enJuego = BANKROLL.reduce((a, c) => a + c.enJuego, 0);
+  const { usuario, alcance, datosVista, actualizarBankroll, supabaseActivo } = useSesion();
+  const [editando, setEditando] = useState(false);
+  const [nuevoBankroll, setNuevoBankroll] = useState(String(datosVista.bankrollInicial || 1000));
+  const [guardando, setGuardando] = useState(false);
+
+  const enJuego = datosVista.pendientes.reduce((a, m) => a + m.stake, 0);
+
+  const guardarBankroll = async (e) => {
+    e.preventDefault();
+    setGuardando(true);
+    await actualizarBankroll(nuevoBankroll);
+    setGuardando(false);
+    setEditando(false);
+  };
 
   return (
     <Pagina
-      titulo="Finanzas"
+      titulo={alcance === "personal" ? `Mis finanzas (${usuario?.nombre})` : "Finanzas del equipo"}
       acciones={
         <>
           <Boton href="/bots/bankroll">Bankroll por cuenta</Boton>
-          <Boton tipo="primario">Registrar movimiento</Boton>
+          {alcance === "personal" ? (
+            <Boton
+              tipo="primario"
+              onClick={() => {
+                setNuevoBankroll(String(datosVista.bankrollInicial || 1000));
+                setEditando((v) => !v);
+              }}
+            >
+              {editando ? "Cancelar" : "Editar mi bankroll"}
+            </Boton>
+          ) : null}
         </>
       }
     >
       <div className="dos-columnas">
         <div className="pila">
-          <Banner tono="aviso" titulo="Datos de ejemplo activos">
-            Cuando conectemos los bots y las cuentas reales, aquí verás los saldos y movimientos reales en tiempo real.
-          </Banner>
+          {!supabaseActivo ? (
+            <Banner tono="aviso" titulo="Modo demo activo">
+              Tus cambios de bankroll se guardan en este navegador. Al conectar Supabase en Vercel, se sincronizan en tu cuenta real.
+            </Banner>
+          ) : null}
 
-          <Tarjeta titulo="Saldo consolidado">
+          {editando ? (
+            <Tarjeta titulo="Actualizar tu bankroll inicial ($)">
+              <form className="fila" onSubmit={guardarBankroll}>
+                <div className="campo">
+                  <input type="number" step="0.01" min="0" required value={nuevoBankroll} onChange={(e) => setNuevoBankroll(e.target.value)} />
+                </div>
+                <Boton tipo="primario" type="submit" disabled={guardando}>
+                  {guardando ? "Guardando…" : "Guardar"}
+                </Boton>
+              </form>
+            </Tarjeta>
+          ) : null}
+
+          <Tarjeta titulo={alcance === "personal" ? `Saldo actual de ${usuario?.nombre}` : "Saldo consolidado del equipo"}>
             <div className="fila entre envolver" style={{ gap: 16 }}>
               <div>
                 <div style={{ fontSize: 26, fontWeight: 650, letterSpacing: "-0.02em" }} className="num">
-                  {dinero(saldoTotal)}
+                  {dinero(datosVista.bankroll)}
                 </div>
                 <div className="chico suave" style={{ marginTop: 4 }}>
-                  Disponible: {dinero(saldoTotal - enJuego)} · En juego: {dinero(enJuego)}
+                  Inicial: {dinero(datosVista.bankrollInicial)} · Ganancia acumulada:{" "}
+                  <span className={datosVista.beneficio >= 0 ? "sube fuerte" : "baja fuerte"}>
+                    {dinero(datosVista.beneficio, true)}
+                  </span>{" "}
+                  · En juego: {dinero(enJuego)}
                 </div>
               </div>
               <div style={{ background: "var(--superficie-hundida)", padding: "10px 14px", borderRadius: 10, minWidth: 160 }}>
-                <div className="chico suave">USD</div>
-                <div className="fuerte num">{dinero(saldoTotal)}</div>
+                <div className="chico suave">Disponible</div>
+                <div className="fuerte num">{dinero(datosVista.bankroll - enJuego)}</div>
               </div>
             </div>
           </Tarjeta>
@@ -72,7 +115,7 @@ export default function Finanzas() {
         </div>
 
         <div className="pila">
-          <Tarjeta titulo="Cuentas">
+          <Tarjeta titulo="Cuentas conectadas">
             <div className="pila" style={{ gap: 10 }}>
               {BANKROLL.map((c) => (
                 <div key={c.id} className="fila entre">
@@ -86,7 +129,7 @@ export default function Finanzas() {
             </div>
           </Tarjeta>
 
-          <Tarjeta titulo="Costes de IA y APIs">
+          <Tarjeta titulo="Costes de IA y APIs (compartido)">
             <div className="pila" style={{ gap: 8 }}>
               <div className="fila entre">
                 <span className="suave">IA hoy</span>

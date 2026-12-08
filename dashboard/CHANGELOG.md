@@ -1,5 +1,11 @@
 # Cambios — dashboard
 
+## 0.5.0 · 2026-12-08 · Samuel
+- Guardado y lectura reales en **Supabase** (`SesionContext.jsx`, `dashboard/supabase/schema.sql`): registrar entradas personales (monto, cuota, casa, fuente), liquidarlas en 1 clic (`Ganada` / `Perdida`) y editar el bankroll personal en Finanzas.
+- En modo demo (sin claves de Supabase todavía), las entradas y el bankroll se guardan en `localStorage` separados por socio.
+- Añadido inicio de sesión con **código de verificación al correo (OTP)** en `/login` además de contraseña y creación de cuenta.
+- Añadida guía paso a paso `dashboard/CONECTAR_SUPABASE_VERCEL.md` para activar HQ en internet en 5 minutos. Probado con `next build`, `pytest` y `herramientas/verificar.py`.
+
 ## 0.4.0 · 2026-12-08 · Samuel
 - Nueva pantalla de **Inicio de sesión y registro** (`/login`) conectada a **Supabase Auth** (`@supabase/supabase-js`, `lib/supabase.js`, `.env.local.example`), con modo demo automático para probar las sesiones independientes de Rafa, Italo y Samuel mientras se configura Supabase.
 - Nuevo esquema SQL en `dashboard/supabase/schema.sql` (`perfiles` + `participaciones` con Row Level Security) para separar lo compartido del equipo de los montos, ganancias y bankroll personal de cada socio.
