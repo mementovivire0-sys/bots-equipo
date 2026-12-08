@@ -115,6 +115,12 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Añadido test en `dashboard/tests/test_panel.py` y desplegado en producción en `https://headquarters-hq.vercel.app`.
 - versión: 0.5.7
 
+## [2026-12-08] samuel | dashboard | cambio | Física real de resortes, distribución polar orgánica y ondas en partículas de /login
+- Reescrito `dashboard/panel/components/FondoParticulas.jsx` con distribución en anillos polares orgánicos (sin rejilla), polvo espacial con paralaje 3D, física de resorte-amortiguador que sigue la estela del cursor y ondas expansivas al clic.
+- Desplegado en producción en `https://headquarters-hq.vercel.app`.
+- versión: 0.5.8
+
+
 
 
 
