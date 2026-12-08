@@ -1,0 +1,36 @@
+name: verificar
+# Corre en cada PR y en cada push a main. Si falla, el PR NO se puede unir (protección de rama).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # historial completo: para comparar VERSION y log con main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias de cada módulo
+        run: |
+          python -m pip install --upgrade pip pytest
+          for r in $(git ls-files '*requirements.txt'); do pip install -r "$r"; done
+      - name: Verificador (candados, secretos, versión, log, tests)
+        run: |
+          BASE=origin/main
+          if [ "${{ github.event_name }}" = "push" ]; then BASE=HEAD~1; fi
+          python herramientas/verificar.py --base "$BASE"
+
+  secretos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

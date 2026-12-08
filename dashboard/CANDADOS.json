@@ -1,0 +1,5 @@
+{
+  "modulo": "dashboard",
+  "archivos_obligatorios": ["README.md", "AVISOS.md", "VERSION", "CHANGELOG.md"],
+  "protegidos": {}
+}

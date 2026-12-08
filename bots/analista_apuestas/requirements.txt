@@ -1,0 +1,5 @@
+telethon
+anthropic
+httpx
+tzdata
+qrcode[pil]

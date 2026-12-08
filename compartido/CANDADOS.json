@@ -1,0 +1,5 @@
+{
+  "modulo": "compartido",
+  "archivos_obligatorios": ["contratos/evento.schema.json", "eventos.py", "AVISOS.md", "VERSION", "CHANGELOG.md"],
+  "protegidos": {"eventos.py": ["crear_evento", "validar", "publicar", "leer"]}
+}

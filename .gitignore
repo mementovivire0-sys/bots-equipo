@@ -1,0 +1,38 @@
+# --- Secretos (NUNCA al repo) ---
+config.json
+.env
+*.env
+!*.env.example
+secretos*
+*.session
+*.session-journal
+mis_chats.txt
+credentials*.json
+token*.json
+
+# --- Datos y estado local ---
+*.db
+*.sqlite*
+*.log
+logs/
+datos/
+instalado.txt
+python_cmd.txt
+*.usado
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# --- Obsidian: config personal de cada dev ---
+cerebro/.obsidian/workspace*.json
+cerebro/.obsidian/cache
+cerebro/.trash/
+
+# --- Sistema ---
+.DS_Store
+Thumbs.db
+*.zip

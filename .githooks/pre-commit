@@ -1,0 +1,14 @@
+#!/bin/sh
+# Se activa con:  git config core.hooksPath .githooks
+rama=$(git rev-parse --abbrev-ref HEAD)
+if [ "$rama" = "main" ]; then
+  echo "✗ No se hace commit en main. Crea una rama:  git switch -c <tu-nombre>/<modulo>/<tema>"
+  exit 1
+fi
+# Usa el primer Python que tenga pytest instalado
+PY=""
+for c in "py -3.12" "python" "python3" "py"; do
+  if $c -c "import pytest" >/dev/null 2>&1; then PY="$c"; break; fi
+done
+[ -z "$PY" ] && { echo "✗ No encuentro Python con pytest. Corre herramientas/instalar_dev.ps1"; exit 1; }
+$PY herramientas/verificar.py --rapido || { echo "✗ Arregla lo de arriba antes de hacer commit."; exit 1; }

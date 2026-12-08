@@ -1,0 +1,32 @@
+# Cerebro del proyecto — índice
+
+Memoria compartida de los 3 devs y sus IAs. **Las IAs leen esto primero.** Una línea por página.
+Ábrelo en Obsidian: *Abrir carpeta como bóveda* → `cerebro/`.
+
+## General
+- [[proyecto]] — qué construimos, los 3 módulos y cómo encajan
+- [[equipo]] — quién es quién, territorios, qué IA usa cada uno
+- [[log]] — registro de todo lo que se hace (solo se añade)
+- [[ideas]] — ideas de cada dev, con autor (conviven aunque choquen)
+
+## Módulos
+- [[Analista de apuestas]] — bot que lee picks de grupos de Telegram y los analiza con IA (v1.0.0)
+- [[Copytrading]] — bot de copytrading (esperando código)
+- [[Dashboard]] — panel general (por empezar)
+
+## Conceptos
+- [[Flujo de trabajo]] — rama → test → verificar → PR → CI → merge
+- [[Candados]] — AVISOS.md + CANDADOS.json + verificar.py
+- [[Contrato de eventos]] — cómo los bots le hablan al dashboard
+- [[Value betting]] — la matemática del analista (EV, quitar margen, Kelly)
+
+## Decisiones (ADR)
+- [[0001 Monorepo con territorios]] — un repo, una carpeta por dueño, main protegido
+- [[0002 Contrato de eventos]] — bots ↔ dashboard solo por eventos JSON v1
+- [[0003 Transporte entre PCs]] — ❓ abierta: cómo llegan los eventos si cada bot corre en otra PC
+
+## Lecciones
+- [[Lecciones de bots anteriores]] — lo que aprendimos con ASIGNADORbot y Luna
+
+## Plantillas
+- [[plantilla ADR]] · [[plantilla módulo]]

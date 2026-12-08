@@ -1,0 +1,61 @@
+﻿=====================================================================
+   ANALISTA DE APUESTAS  —  Telegram + IA
+=====================================================================
+
+QUE HACE
+--------
+Escucha con TU cuenta de Telegram todos tus grupos y canales que tengan
+"APUESTA" en el nombre (se puede cambiar en config.json).
+Cada pronostico NUEVO que pasen (texto o captura del boleto):
+  1. La IA lo lee y saca partido, mercado, linea y cuota.
+  2. Si pusiste la clave gratis de the-odds-api.com, compara con las cuotas
+     reales de las casas y calcula la probabilidad justa (sin el margen de
+     la casa, tomando Pinnacle como referencia).
+  3. La IA busca bajas, alineaciones y noticias, y estima la probabilidad real.
+  4. Calcula el VALOR = probabilidad x cuota - 1, y publica en tu canal
+     privado "🎯 Analista de Picks IA":
+        🟢 BUENA APUESTA   tiene valor (+3% o mas) -> con stake sugerido
+        🟡 SIN VALOR CLARO la cuota es justa, no hay ventaja
+        🔴 NO APOSTAR      la cuota paga menos de lo que deberia
+        🔵 FALTA LA CUOTA  te dice la cuota minima para que valga la pena
+  - Si el mismo pick lo pasan en varios grupos, no lo repite: lo marca 🔁.
+  - A las 09:00 y 15:00 manda un resumen: los mas probables y los de mas valor.
+
+COMANDOS (escribelos en tu canal "🎯 Analista de Picks IA")
+------------------------------------------------------------
+   /top       picks pendientes: los mas probables y los mejores para apostar
+   /estado    como va el bot
+   /grupos    que grupos esta escuchando
+   /pausa     deja de analizar
+   /reanuda   vuelve a analizar
+
+PRIMERA VEZ
+-----------
+Abre "Iniciar_Bot.bat". La primera vez:
+  - Te pide la clave GRATIS de la IA (Google Gemini). Se abre Google AI
+    Studio: entra con tu Gmail, pulsa "Create API key", copiala (empieza
+    con AIza) y pegala en la ventana negra. No pide tarjeta.
+  - Te ofrece la clave GRATIS de the-odds-api.com (opcional, Enter para saltar).
+  - Telegram NO pide codigo: usa la sesion que ya tiene tu copiador.
+Despues se abre solo al prender la PC.
+
+STAKE
+-----
+1u = 1% de tu banca. El stake sale de 1/4 de Kelly, con tope de 3u, y se
+reduce a la mitad si la confianza es baja. Ninguna estimacion es segura:
+el valor se ve en muchas apuestas, no en una.
+
+AJUSTES (Editar_Config.bat)
+---------------------------
+   palabras_grupos        ["APUESTA"]  palabras del nombre de los grupos
+   excluir_grupos         grupos que no quieres escuchar
+   busquedas_web_por_pick 3   (0 = no busca en internet, mas barato)
+   max_analisis_por_dia   120 (tope de gasto)
+   ev_minimo_buena        0.03 = 3% de ventaja minima
+   resumen_horas          ["09:00", "15:00"]
+Despues de cambiar algo, cierra la ventana negra y abre Iniciar_Bot.bat.
+
+ARCHIVOS
+--------
+   Todos los picks quedan guardados en  C:\Users\<tu usuario>\.analista_apuestas\picks.db
+   Registro del bot: analista.log

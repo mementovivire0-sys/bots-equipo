@@ -1,0 +1,10 @@
+#!/bin/sh
+# Antes de subir, corre TODO (incluidos los tests).
+# Usa el primer Python que tenga pytest instalado
+PY=""
+for c in "py -3.12" "python" "python3" "py"; do
+  if $c -c "import pytest" >/dev/null 2>&1; then PY="$c"; break; fi
+done
+[ -z "$PY" ] && { echo "✗ No encuentro Python con pytest. Corre herramientas/instalar_dev.ps1"; exit 1; }
+git fetch -q origin main 2>/dev/null
+$PY herramientas/verificar.py || { echo "✗ Los tests o el verificador fallan: no subo."; exit 1; }

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evento de un bot (contrato v1)",
+  "description": "Lo único que un bot le dice al dashboard. Solo crece: ver compartido/AVISOS.md A001.",
+  "type": "object",
+  "required": ["version_contrato", "id", "bot", "version_bot", "tipo", "ts", "datos"],
+  "properties": {
+    "version_contrato": {"const": 1},
+    "id": {"type": "string", "description": "único: <bot>-<timestamp>-<aleatorio>"},
+    "bot": {"type": "string", "enum": ["analista_apuestas", "copytrading", "dashboard", "otro"]},
+    "version_bot": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "tipo": {"type": "string", "enum": ["estado", "error", "pick", "resultado", "operacion", "resumen"]},
+    "ts": {"type": "string", "description": "ISO 8601 en UTC, ej. 2026-12-07T20:30:00+00:00"},
+    "datos": {"type": "object", "description": "Campos según tipo; ver TIPOS en compartido/eventos.py"}
+  },
+  "additionalProperties": false
+}

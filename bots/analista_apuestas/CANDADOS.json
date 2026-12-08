@@ -1,0 +1,19 @@
+{
+  "modulo": "analista_apuestas",
+  "nota": "Lo que aparece aquí no se borra ni se renombra sin explicarlo en el PR. verificar.py lo comprueba.",
+  "archivos_obligatorios": ["bot.py", "requirements.txt", "config.example.json", "Iniciar_Bot.bat", "Instalar.bat", "AVISOS.md", "VERSION", "CHANGELOG.md"],
+  "protegidos": {
+    "cuotas.py": ["norm", "sim", "devig_power", "emparejar", "prob_justa", "Cuotas"],
+    "formato.py": ["clave_pick", "calcular_stake", "_anclar", "calcular", "mensaje", "resumen"],
+    "db.py": ["DB"],
+    "ia.py": ["IA", "SinCredito"],
+    "estadisticas.py": ["Estadisticas"],
+    "bot.py": ["api_telegram", "login_con_qr"]
+  },
+  "config_archivo": "config.example.json",
+  "config_claves": ["gemini_api_key", "odds_api_key", "openrouter_api_key", "anthropic_api_key",
+                    "palabras_grupos", "excluir_grupos", "nombre_canal", "max_analisis_por_dia",
+                    "busquedas_web_por_pick", "ev_minimo_buena", "ev_minimo_sin_mercado",
+                    "confianza_minima_buena", "stake_max_unidades", "stake_max_cuota_alta",
+                    "picks_propios", "odds_reserva_creditos", "zona_horaria", "resumen_horas"]
+}

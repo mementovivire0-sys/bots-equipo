@@ -1,0 +1,107 @@
+// =====================================================================
+//  CONFIGURACION DEL ANALISTA DE APUESTAS (Telegram + IA)
+//  Las lineas que empiezan con // son explicaciones, no se leen.
+//  Despues de cambiar algo, cierra la ventana del bot y abrelo otra vez.
+// =====================================================================
+{
+  // --- Claves --------------------------------------------------------
+  // Clave GRATIS de Google Gemini (aistudio.google.com/apikey). Empieza con AIza.
+  // Si esta vacia, el bot te la pide al abrir.
+  "gemini_api_key": "",
+  // (De pago, sin verificacion de identidad) Clave de openrouter.ai (empieza con sk-or-).
+  // Si la pones, se usa en vez de Gemini: analiza con Claude y busca en internet.
+  "openrouter_api_key": "",
+  // (Opcional) Clave de Anthropic/Claude. Si la pones, se usa en vez de Gemini.
+  "anthropic_api_key": "",
+  // Clave GRATIS de the-odds-api.com (cuotas reales de las casas). Opcional,
+  // pero hace el analisis mucho mejor. Si esta vacia el bot funciona igual.
+  "odds_api_key": "",
+
+  // --- Grupos que escucha ------------------------------------------------
+  // Escucha TODOS tus grupos y canales cuyo nombre contenga alguna de estas palabras.
+  "palabras_grupos": ["APUESTA"],
+  // Al encender, revisa los mensajes de estas ultimas horas que no alcanzo a ver (cortes, PC apagada).
+  "recuperar_horas": 12,
+  // Grupos que NO quieres escuchar aunque tengan la palabra (parte del nombre).
+  "excluir_grupos": [],
+
+  // --- Donde publica ----------------------------------------------------
+  // Un grupo con temas: Apuestas IA, Apuestas Grupos, Ganadas IA, Ganadas Grupos y General.
+  "usar_grupo_con_temas": true,
+  "nombre_grupo_temas": "📊 Apuestas IA",
+  "nombre_canal": "🎯 Analista de Picks IA",
+
+  // --- IA ---------------------------------------------------------------
+  "modelo_extraer_gemini": "gemini-3.1-flash-lite",
+  "modelo_analizar_gemini": "gemini-3.5-flash",
+  "modelo_buscar_gemini": "gemini-2.5-flash",
+  "modelo_extraer_openrouter": "anthropic/claude-haiku-5.5",
+  "modelo_analizar_openrouter": "anthropic/claude-sonnet-5.5",
+  "modelo_extraer": "claude-haiku-5-5",
+  "modelo_analizar": "claude-sonnet-5-5",
+  // Busquedas en internet por pick (lesiones, alineaciones, noticias). 0 = no busca.
+  "busquedas_web_por_pick": 3,
+  // Tope de analisis por dia (para controlar el gasto).
+  "max_analisis_por_dia": 120,
+
+  // --- Criterios (Value Betting Puro) ----------------------------------
+  // Valor minimo para marcar una apuesta como BUENA (0.03 = 3% de ventaja con referencia de mercado).
+  "ev_minimo_buena": 0.03,
+  // Valor minimo exigido cuando NO hay cuota de Pinnacle/mercado (mas estricto para evitar falsos positivos).
+  "ev_minimo_sin_mercado": 0.05,
+  // Confianza minima (1-10) para marcar BUENA.
+  "confianza_minima_buena": 5,
+  // Anclaje al mercado: desvio maximo permitido de la IA respecto a Pinnacle segun fuerza de las noticias.
+  "desvio_max_ninguno": 0.02,
+  "desvio_max_menor": 0.035,
+  "desvio_max_fuerte": 0.065,
+  "desvio_max_sin_web": 0.015,
+  // Stake maximo sugerido, en unidades (1 unidad = 1% de tu banca).
+  "stake_max_unidades": 3,
+  // Tope de stake para cuotas altas (> 4.00) para controlar la varianza.
+  "stake_max_cuota_alta": 1.5,
+  // Region de casas de apuestas para comparar cuotas: eu, uk, us, au
+  "region_cuotas": "eu",
+
+  // --- Picks propios (el bot elige sus propias apuestas, canal aparte) ---
+  "picks_propios": true,
+  "nombre_canal_propios": "🧠 Picks Propios IA",
+  // Horas en que busca partidos y publica sus picks.
+  "propios_horas": ["10:00", "17:00"],
+  // Ligas que revisa (claves de the-odds-api), en orden de prioridad.
+  "propios_ligas_odds": ["soccer_uefa_champs_league", "soccer_spain_la_liga", "soccer_italy_serie_a",
+                         "soccer_germany_bundesliga", "soccer_france_ligue_one", "soccer_epl",
+                         "soccer_spain_segunda_division", "soccer_italy_serie_b", "soccer_germany_bundesliga2",
+                         "soccer_france_ligue_two", "soccer_efl_champ", "soccer_uefa_europa_league",
+                         "soccer_portugal_primeira_liga", "soccer_netherlands_eredivisie", "soccer_belgium_first_div",
+                         "soccer_turkey_super_league", "basketball_nba", "soccer_mexico_ligamx"],
+  // Horas hacia adelante que mira cada tanda, y maximo de ligas por tanda (cada liga gasta 2 consultas;
+  // el bot reparte solo las consultas del mes y puede revisar menos si hace falta).
+  "propios_ventana_horas": 30,
+  "propios_max_ligas_por_tanda": 8,
+  // Mercados a escanear en picks propios: "h2h,totals" (2 creditos/liga) o "h2h,totals,spreads" (3 creditos/liga).
+  "propios_mercados": "h2h,totals",
+  // Rango de cuotas para value betting puro en picks propios.
+  "propios_cuota_min": 1.25,
+  "propios_cuota_max": 8.0,
+  // Valor minimo para que el escaner lo considere (0.025 = 2.5%).
+  "propios_ev_scan": 0.025,
+  // No gasta mas consultas si quedan menos de estas en el mes.
+  "odds_reserva_creditos": 40,
+  // Partidos que analiza en cada tanda y maximo de picks que publica.
+  "propios_candidatos_por_tanda": 8,
+  "propios_max_por_tanda": 3,
+  "propios_max_por_dia": 6,
+  // Filtros de calidad: confianza minima (1-10) y valor minimo despues de revisar con la IA.
+  "propios_confianza_min": 6,
+  "propios_ev_min": 0.025,
+  // Picks de alta probabilidad sin valor claro: 0 = solo value betting puro (pon 2 si quieres activarlos).
+  "propios_probables_por_dia": 0,
+  "propios_prob_alta": 0.70,
+  // Hora del resumen diario del record.
+  "propios_record_hora": "23:30",
+
+  // --- Resumenes automaticos ----------------------------------------------
+  "zona_horaria": "America/Caracas",
+  "resumen_horas": ["09:00", "15:00"]
+}
