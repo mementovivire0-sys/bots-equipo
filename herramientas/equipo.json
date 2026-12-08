@@ -1,8 +1,27 @@
 {
-  "nota": "Quién puede tocar qué. Clave = usuario de GitHub. '*' = todo (solo mientras se reparten las carpetas). El CI lo revisa en cada publicación.",
-  "libres_para_todos": ["cerebro/", "herramientas/equipo.json"],
+  "nota": "Quién trabaja en el proyecto (usuario de GitHub → nombre). Los 3 pueden tocar todo; el orden lo pone el turno de equipo.py y cada versión dice quién la hizo.",
+  "libres_para_todos": [
+    "cerebro/",
+    "herramientas/equipo.json"
+  ],
   "miembros": {
-    "mementovivire0-sys": {"nombre": "Rafa", "territorios": ["*"]}
-  },
-  "ejemplo_de_miembro": {"usuario-github": {"nombre": "Nombre", "territorios": ["bots/copytrading/"]}}
+    "mementovivire0-sys": {
+      "nombre": "Rafa",
+      "territorios": [
+        "*"
+      ]
+    },
+    "vazquezitalo401-spec": {
+      "nombre": "Italo",
+      "territorios": [
+        "*"
+      ]
+    },
+    "samuelbastidasia": {
+      "nombre": "Samuel",
+      "territorios": [
+        "*"
+      ]
+    }
+  }
 }

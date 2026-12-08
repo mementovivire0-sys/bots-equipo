@@ -292,6 +292,8 @@ def esperar_publicacion(numero):
             raise Fallo("Las pruebas en GitHub fallaron (%s). Mira el detalle: %s\n"
                         "IA: corre `gh pr checks %s` y `gh run view --log-failed`, arregla y vuelve a publicar."
                         % (", ".join(malos), pr["url"], numero))
+        if pr["mergeStateStatus"] in ("CLEAN", "UNSTABLE", "HAS_HOOKS"):
+            gh("pr", "merge", str(numero), "--squash", "--delete-branch", check=False)
         if pr["mergeStateStatus"] == "BEHIND":
             gh("pr", "update-branch", str(numero), "--rebase", check=False)
         estado_txt = pr["mergeStateStatus"]

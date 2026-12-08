@@ -19,20 +19,22 @@ Idioma: **español** en código nuevo, comentarios, commits, PRs y en el cerebro
 3. Lee el `AVISOS.md` y el `CANDADOS.json` del módulo que vas a tocar.
 4. Abre solo los archivos que necesitas. Busca con grep; no leas carpetas enteras "por si acaso".
 
-## 1. Territorios (quién es dueño de qué)
+## 1. Los 3 trabajan en todo (con orden)
 
-| Carpeta | Qué es | Dueño |
-|---|---|---|
-| `bots/analista_apuestas/` | Bot que copia y analiza picks de apuestas deportivas | ver `cerebro/equipo.md` |
-| `bots/copytrading/` | Bot de copytrading | ver `cerebro/equipo.md` |
-| `dashboard/` | Panel general para ver todo | ver `cerebro/equipo.md` |
-| `compartido/` | Contratos y código común | solo con acuerdo de los 3 (ADR) |
-| `herramientas/`, `.github/`, `AGENTS.md` | Reglas, CI, verificador | solo con acuerdo de los 3 |
-| `cerebro/` | Memoria compartida (bóveda de Obsidian) | todos |
+| Carpeta | Qué es |
+|---|---|
+| `bots/analista_apuestas/` | Bot que copia y analiza picks de apuestas deportivas |
+| `bots/copytrading/` | Bot de copytrading |
+| `dashboard/` | Panel general para ver todo |
+| `compartido/` | Contratos y código común (cambios grandes aquí: acuerdo de los 3, ADR) |
+| `herramientas/`, `.github/`, `AGENTS.md` | Reglas, CI, verificador (no los debilites nunca) |
+| `cerebro/` | Memoria compartida (bóveda de Obsidian) |
 
-- Quién tiene qué carpeta está en `herramientas/equipo.json` (el CI lo hace cumplir).
-- Trabaja **solo dentro del territorio de tu humano**. Si necesitas algo de otro módulo, **no lo edites**:
-  abre un issue o deja una nota en `cerebro/log.md` con `@pide-a:<módulo>`.
+- **Cualquiera puede mejorar cualquier bot.** El orden lo ponen el turno de `equipo.py` y la **nota de versión**:
+  cada versión dice quién la hizo (`## 3.1.1 · 2026-12-08 · Rafa`, luego `## 3.1.2 · 2026-12-08 · Italo`).
+- Antes de tocar un bot, lee las últimas notas de su `CHANGELOG.md`: así sabes qué hizo el último y no lo deshaces.
+- Respeta lo que hizo el otro: no borres ni cambies su trabajo sin que tu humano lo pida explícitamente.
+- Quién es quién: `herramientas/equipo.json` (usuario de GitHub → nombre).
 - Un módulo **nunca importa código de otro módulo**. Lo común va a `compartido/`.
 - Los bots y el dashboard se hablan **solo** a través del contrato `compartido/contratos/evento.schema.json`.
 
@@ -47,7 +49,7 @@ empezar  →  cambio pequeño + test  →  VERSION + CHANGELOG + cerebro/log.md 
 - **`python herramientas/equipo.py publicar "qué cambió"`** — al terminar. Él solo:
   1. **espera su turno** si otro está publicando (solo uno publica a la vez);
   2. **relee** lo que publicaron los demás y pone tu trabajo encima;
-  3. **prueba todo** (candados, secretos, versión, territorio, tests);
+  3. **prueba todo**: que compile, candados, secretos, nota de versión con autor, tests;
   4. lo sube, GitHub lo **vuelve a probar en limpio** y lo publica solo en `main`.
   Si algo falla, **no publica** y dice por qué: arréglalo y vuelve a correr `publicar`.
   Si dice **CHOQUE**, junta los dos cambios respetando lo del otro; si no estás seguro, pregunta al humano.
@@ -58,7 +60,8 @@ Reglas:
 3. **Todo cambio de comportamiento lleva test** en `<modulo>/tests/`. Si arreglas un fallo, primero el test que lo reproduce.
 4. Antes de `publicar` actualiza:
    - `<modulo>/VERSION` (`1.4.2` → `1.4.3` arreglo, `1.5.0` función nueva, `2.0.0` rompe algo).
-   - `<modulo>/CHANGELOG.md` (entrada nueva arriba: versión, fecha, qué cambió, cómo se probó).
+   - `<modulo>/CHANGELOG.md`: nota nueva **arriba** con este título exacto: `## <versión> · AAAA-MM-DD · <tu nombre>`
+     y debajo qué cambió y cómo se probó. El verificador rechaza la publicación si falta o no coincide con VERSION.
    - `cerebro/log.md` (una entrada al final; formato en §6). Así las IAs de los demás se enteran.
 5. **Publicar = queda en `main`.** Las PCs donde corren los bots bajan `main` con `herramientas/actualizar.ps1`
    (vuelve atrás solo si los tests fallan). Nada se prueba en producción.

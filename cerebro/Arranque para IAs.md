@@ -6,8 +6,8 @@ Cada persona pega el prompt de abajo en su Claude Code, abierto en una **carpeta
 Vamos a trabajar en equipo en el proyecto "bots-equipo". Somos 3 amigos, cada uno con su propia IA.
 NO somos programadores: tú haces todo lo técnico (git, GitHub, pruebas, publicar) y a mí me hablas simple, sin jerga.
 
-Yo soy <TU NOMBRE>. Me toca: <el bot de copytrading | el dashboard | el analista de apuestas>.
-Mi idea para mi parte: <cuéntala en 1–3 líneas>.
+Yo soy <TU NOMBRE>. Los 3 podemos tocar todo; yo voy a empezar por: <el copytrading | el dashboard | el analista>.
+Mi idea: <cuéntala en 1–3 líneas>.
 
 1) PREPÁRATE (solo la primera vez)
 - Si no está, instala git y GitHub CLI (winget install Git.Git y winget install GitHub.cli).
@@ -19,13 +19,14 @@ Mi idea para mi parte: <cuéntala en 1–3 líneas>.
 
 2) DAME DE ALTA (primera publicación)
 - python herramientas/equipo.py empezar "alta de <mi nombre>"
-- Apúntame en herramientas/equipo.json (mi usuario de GitHub → mi nombre y mi carpeta) y en cerebro/equipo.md.
+- Revisa que estoy en herramientas/equipo.json (mi usuario de GitHub → mi nombre) y apúntame en cerebro/equipo.md.
 - Escribe mi idea en cerebro/ideas.md con fecha y autor, y una entrada al final de cerebro/log.md.
 - python herramientas/equipo.py publicar "alta de <mi nombre>"
 
 3) MI PARTE
 - Siempre empieza con: python herramientas/equipo.py empezar "<tema>"   y termina con   publicar "<qué cambió>".
-- Trabaja SOLO en mi carpeta. Si necesitas algo de otra, apúntalo en cerebro/ideas.md y avísame.
+- Antes de tocar un bot, lee las últimas notas de su CHANGELOG.md (quién hizo qué) y respeta ese trabajo.
+- Cada publicación sube la versión y deja la nota arriba del CHANGELOG: "## x.y.z · fecha · <mi nombre>" + qué cambió.
 - Copytrading: te pasaré mi código. Ponlo en bots/copytrading/ SIN claves, sesiones ni IDs privados
   (crea config.example.json vacío), sigue la lista de bots/copytrading/README.md (AVISOS, CANDADOS, tests,
   VERSION 1.0.0, CHANGELOG y cerebro/bots/Copytrading.md). Si mueve dinero real, el modo demo va por defecto.
