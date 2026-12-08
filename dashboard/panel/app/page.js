@@ -1,157 +1,207 @@
 "use client";
 
-// INICIO (Shopify: Home) — cómo va el día de un vistazo y qué hay que atender.
+// INICIO — calcado del layout limpio de Shopify 2026:
+// tira superior ultrafina con 4 mini-KPIs, saludo + caja del asistente IA centrada y tarjetas aireadas debajo.
 import Link from "next/link";
 import { useState } from "react";
 import Icono from "@/components/Icono";
-import Actividad from "@/components/Actividad";
-import { GraficoLineas } from "@/components/Graficos";
-import { Boton, Insignia, Metricas, Progreso, Tarjeta, Miniatura } from "@/components/ui";
-import { BOTS, DESCARTADAS, EVENTOS, FUENTES, LIMITES, PENDIENTES, RESUMEN, SERIE_30D, AHORA } from "@/lib/demo";
-import { dinero, hace, pct } from "@/lib/formato";
-
-const PERIODOS = [
-  { titulo: "Últimos 7 días", dias: 7 },
-  { titulo: "Últimos 30 días", dias: 30 },
-];
+import { MiniLinea } from "@/components/Graficos";
+import { Boton, Insignia, Progreso } from "@/components/ui";
+import { BOTS, DESCARTADAS, FUENTES, LIMITES, PENDIENTES, RESUMEN, SERIE_30D } from "@/lib/demo";
+import { dinero, pct } from "@/lib/formato";
 
 export default function Inicio() {
-  const [periodo, setPeriodo] = useState(1);
-  const [area, setArea] = useState("Todo");
-  const serie = SERIE_30D.slice(-PERIODOS[periodo].dias);
+  const [periodo, setPeriodo] = useState(30);
+  const [consulta, setConsulta] = useState("");
+  const [respuesta, setRespuesta] = useState("");
+
+  const serie = SERIE_30D.slice(-periodo);
   const beneficio = serie.reduce((a, d) => a + d.beneficio, 0);
-  const previo = serie.reduce((a, d) => a + d.previo, 0);
   const picks = serie.reduce((a, d) => a + d.picks, 0);
-  const ops = serie.reduce((a, d) => a + d.operaciones, 0);
-  const sinApostar = DESCARTADAS.filter((d) => d.recuperable).length;
-  const caidos = BOTS.filter((b) => b.estado !== "Archivado" && !b.vivo);
+  const curvaBen = serie.map((d) => d.acumulado);
+  const curvaPicks = serie.map((d) => d.picks);
+  const vivos = BOTS.filter((b) => b.vivo).length;
+  const top = [...FUENTES].sort((a, b) => b.roi - a.roi).slice(0, 3);
   const cercaTope = LIMITES.filter((l) => l.usado / l.tope >= 0.75);
-  const top = [...FUENTES].sort((a, b) => b.roi - a.roi).slice(0, 4);
+
+  const preguntar = (e) => {
+    e.preventDefault();
+    if (!consulta.trim()) return;
+    setRespuesta(`Resumen rápido: tienes ${PENDIENTES.length} apuestas/operaciones pendientes, beneficio de ${dinero(beneficio)} en los últimos ${periodo} días (ROI ${pct(RESUMEN.roi)}) y ${vivos} bot en vivo.`);
+    setConsulta("");
+  };
 
   return (
-    <div className="pagina aparecer">
-      <div className="cabecera">
-        <div className="selector-fecha">
-          {PERIODOS.map((p, i) => (
-            <button key={p.titulo} className={`boton ${i === periodo ? "" : "plano"}`} onClick={() => setPeriodo(i)} id={`periodo-${p.dias}`}>
-              <Icono nombre="calendario" tam={16} /> {p.titulo}
-            </button>
-          ))}
-          {["Todo", "Apuestas", "Trading"].map((a) => (
-            <button key={a} className={`boton ${a === area ? "" : "plano"}`} onClick={() => setArea(a)}>
-              {a}
-            </button>
-          ))}
+    <div className="aparecer">
+      {/* Franja superior ultrafina (igual que Shopify 2026) */}
+      <div className="inicio-top">
+        <button className="boton plano" onClick={() => setPeriodo(periodo === 30 ? 7 : 30)} style={{ padding: "0 8px" }}>
+          Últimos {periodo} días · Todos los canales
+        </button>
+
+        <div className="inicio-kpis">
+          <div className="inicio-kpi">
+            <span className="inicio-kpi-label">Picks analizados</span>
+            <span className="inicio-kpi-val num">
+              {picks} <span className="sube chico">+12 %</span>
+              <MiniLinea valores={curvaPicks} ancho={42} alto={14} color="#18a0fb" />
+            </span>
+          </div>
+          <div className="inicio-kpi">
+            <span className="inicio-kpi-label">Beneficio total</span>
+            <span className="inicio-kpi-val num">
+              {dinero(beneficio)}
+              <MiniLinea valores={curvaBen} ancho={42} alto={14} color="#18a0fb" />
+            </span>
+          </div>
+          <div className="inicio-kpi">
+            <span className="inicio-kpi-label">ROI</span>
+            <span className="inicio-kpi-val num">{pct(RESUMEN.roi)}</span>
+          </div>
+          <div className="inicio-kpi">
+            <span className="inicio-kpi-label">Acierto</span>
+            <span className="inicio-kpi-val num">{pct(RESUMEN.acierto)}</span>
+          </div>
         </div>
-        <span className="fila chico suave">
-          <span className="latido" /> {BOTS.filter((b) => b.vivo).length} bot(s) en vivo
-        </span>
+
+        <Link href="/analitica/en-vivo" className="fila chico suave">
+          Bots en vivo <span className="latido" />
+        </Link>
       </div>
 
-      <div className="pila">
-        <section className="tarjeta">
-          <Metricas
-            elementos={[
-              { titulo: "Beneficio", valor: dinero(beneficio), cambio: previo ? (beneficio - previo) / Math.abs(previo) : null, ayuda: "Ganancia neta cerrada en el periodo" },
-              { titulo: area === "Trading" ? "Operaciones" : "Picks analizados", valor: area === "Trading" ? ops : picks, cambio: 0.12 },
-              { titulo: "ROI", valor: pct(RESUMEN.roi), cambio: 0.04, ayuda: "Beneficio ÷ dinero arriesgado" },
-              { titulo: "Acierto", valor: pct(RESUMEN.acierto), cambio: -0.02 },
-            ]}
+      {/* Centro limpio con saludo + asistente IA + píldoras de acción */}
+      <div className="inicio-hero">
+        <h1>
+          ¡Hola, Samuel!
+          <br />
+          Sigamos haciendo crecer tu ecosistema.
+        </h1>
+
+        <form className="caja-ia" onSubmit={preguntar}>
+          <input
+            id="asistente-input"
+            placeholder="Pregunta sobre tus picks, fuentes o rendimiento…"
+            value={consulta}
+            onChange={(e) => setConsulta(e.target.value)}
           />
-          <div className="tarjeta-seccion">
-            <GraficoLineas
-              datos={serie}
-              clave="acumulado"
-              clavePrevia="acumuladoPrevio"
-              etiqueta="Beneficio acumulado"
-              formato={(v) => dinero(v)}
-              rotulos={periodo ? 6 : 7}
-            />
-            <div className="leyenda" style={{ marginTop: 8 }}>
-              <span><i style={{ background: "#4b9bf5" }} />Beneficio acumulado</span>
-              <span><i style={{ background: "#b3d4fb" }} />Periodo anterior</span>
+          <div className="caja-ia-pie">
+            <span className="asistente-icono">
+              <Icono nombre="ia" tam={13} />
+            </span>
+            <div className="fila">
+              <span className="chico tenue">Datos de ejemplo</span>
+              <button type="submit" className="boton primario" style={{ height: 26, padding: "0 12px" }}>
+                Preguntar
+              </button>
             </div>
           </div>
-        </section>
+        </form>
 
-        {/* Tareas pendientes (Shopify: "X pedidos por preparar") */}
-        <section className="tarjeta">
-          <div className="lista">
-            <Link href="/apuestas/pendientes" className="lista-item" id="tarea-pendientes">
-              <Icono nombre="pedidos" />
-              <span className="crece fuerte">{PENDIENTES.length} apuestas u operaciones esperando resultado</span>
-              <Icono nombre="flecha_der" tam={16} className="tenue" />
-            </Link>
-            <Link href="/apuestas/descartadas" className="lista-item">
-              <Icono nombre="senales" />
-              <span className="crece fuerte">{sinApostar} señales descartadas que aún se pueden recuperar</span>
-              <Icono nombre="flecha_der" tam={16} className="tenue" />
-            </Link>
-            {caidos.length ? (
-              <Link href="/bots" className="lista-item">
-                <Icono nombre="alerta" />
-                <span className="crece fuerte">{caidos.length} bot(s) sin dar señales de vida</span>
-                <Insignia tono="critico">Revisar</Insignia>
-              </Link>
-            ) : null}
-            {cercaTope.length ? (
-              <Link href="/limites" className="lista-item">
-                <Icono nombre="limites" />
-                <span className="crece fuerte">{cercaTope.length} límite(s) por encima del 75 % de su tope hoy</span>
-                <Insignia tono="atencion">Atención</Insignia>
-              </Link>
-            ) : null}
-          </div>
-        </section>
-
-        <div className="dos-columnas">
-          <Tarjeta titulo="Actividad reciente" accion={<span className="chico suave">contrato de eventos v1</span>} sinPadding>
-            <div style={{ marginTop: 8 }}>
-              <Actividad eventos={EVENTOS.filter((e) => area === "Todo" || (area === "Trading" ? e.bot === "copytrading" : e.bot === "analista_apuestas"))} />
+        {respuesta ? (
+          <div className="banner aparecer" style={{ marginTop: 12, textAlign: "left" }}>
+            <Icono nombre="ia" tam={16} />
+            <div className="crece">
+              <p>{respuesta}</p>
             </div>
-          </Tarjeta>
+          </div>
+        ) : null}
 
-          <div className="pila">
-            <Tarjeta titulo="Bots" accion={<Link className="enlace" href="/bots">Ver todos</Link>} sinPadding>
-              <div className="lista" style={{ marginTop: 8 }}>
+        <div className="pildoras-accion">
+          <Boton href="/apuestas/pendientes">
+            Revisar pendientes <span className="codigo">{PENDIENTES.length}</span>
+          </Boton>
+          <Boton href="/apuestas/descartadas">
+            Descartadas recuperables <span className="codigo">{DESCARTADAS.filter((d) => d.recuperable).length}</span>
+          </Boton>
+          {cercaTope.length ? (
+            <Boton href="/limites">
+              Límites cerca del tope <span className="codigo">{cercaTope.length}</span>
+            </Boton>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Tarjetas centradas, limpias y con aire (2 arriba + 3 abajo como en Shopify 2026) */}
+      <div className="inicio-grilla">
+        <div className="rejilla-2">
+          <section className="tarjeta">
+            <div className="tarjeta-cuerpo pila" style={{ gap: 12 }}>
+              <div className="fila entre">
+                <span className="fuerte">Estado de los bots</span>
+                <Insignia tono="exito">{vivos} en vivo</Insignia>
+              </div>
+              <p className="suave chico">
+                El Analista de apuestas está escuchando grupos de Telegram. Copytrading sigue en borrador esperando código.
+              </p>
+              <div className="pila" style={{ gap: 8 }}>
                 {BOTS.filter((b) => b.estado !== "Archivado").map((b) => (
-                  <Link key={b.id} href={`/bots/${b.id}`} className="lista-item">
-                    <Miniatura texto={b.nombre} />
-                    <div className="crece">
-                      <div className="fuerte">{b.nombre}</div>
-                      <div className="chico suave">v{b.version} · {b.latido ? hace(b.latido, AHORA) : "nunca encendido"}</div>
-                    </div>
+                  <div key={b.id} className="fila entre chico">
+                    <span className="fuerte">{b.nombre}</span>
                     <Insignia punto={b.vivo ? "lleno" : "vacio"}>{b.vivo ? "Vivo" : b.estado}</Insignia>
-                  </Link>
+                  </div>
                 ))}
               </div>
-            </Tarjeta>
+              <div>
+                <Boton href="/bots">Abrir bots</Boton>
+              </div>
+            </div>
+          </section>
 
-            <Tarjeta titulo="Mejores fuentes" accion={<Link className="enlace" href="/fuentes">Ver todas</Link>}>
-              <div className="pila" style={{ gap: 12 }}>
+          <section className="tarjeta">
+            <div className="tarjeta-cuerpo pila" style={{ gap: 12 }}>
+              <div className="fila entre">
+                <span className="fuerte">Mejores fuentes del mes</span>
+                <Link href="/fuentes" className="enlace chico">Ver todas</Link>
+              </div>
+              <p className="suave chico">
+                Tipsters y traders ordenados por ROI real sobre picks cerrados.
+              </p>
+              <div className="pila" style={{ gap: 10 }}>
                 {top.map((f) => (
                   <div key={f.id}>
-                    <div className="fila entre">
+                    <div className="fila entre chico" style={{ marginBottom: 4 }}>
                       <Link href={`/fuentes/${f.id}`} className="fuerte">{f.nombre}</Link>
-                      <span className={`num fuerte ${f.roi >= 0 ? "sube" : "baja"}`}>{pct(f.roi, true)}</span>
+                      <span className="sube num fuerte">{pct(f.roi, true)}</span>
                     </div>
                     <Progreso valor={Math.max(0, f.roi)} tope={top[0].roi} color="verde" />
                   </div>
                 ))}
               </div>
-            </Tarjeta>
+              <div>
+                <Boton href="/analitica">Explorar analítica</Boton>
+              </div>
+            </div>
+          </section>
+        </div>
 
-            <Tarjeta titulo="Gasto de IA hoy">
-              <div className="fila entre" style={{ marginBottom: 8 }}>
-                <span className="metrica-valor num" style={{ fontSize: 20 }}>{dinero(RESUMEN.gastoIA)}</span>
-                <span className="suave chico">tope {dinero(3)}</span>
-              </div>
+        <div className="rejilla-3">
+          <section className="tarjeta">
+            <div className="tarjeta-cuerpo pila" style={{ gap: 10 }}>
+              <span className="fuerte">Gasto de IA hoy</span>
+              <div className="metrica-valor num">{dinero(RESUMEN.gastoIA)} <span className="chico suave">/ {dinero(3)}</span></div>
               <Progreso valor={RESUMEN.gastoIA} tope={3} />
-              <div style={{ marginTop: 12 }}>
-                <Boton href="/limites" icono="limites">Ver límites</Boton>
-              </div>
-            </Tarjeta>
-          </div>
+              <p className="chico suave">38 de 60 análisis diarios usados. Los topes evitan sorpresas.</p>
+              <div><Boton href="/limites">Ver límites</Boton></div>
+            </div>
+          </section>
+
+          <section className="tarjeta">
+            <div className="tarjeta-cuerpo pila" style={{ gap: 10 }}>
+              <span className="fuerte">Mercados activos</span>
+              <div className="metrica-valor num">3 activos <span className="chico suave">· 2 borrador</span></div>
+              <p className="chico suave">Fútbol, Cripto y Tenis operando. NBA y Forex en pruebas.</p>
+              <div><Boton href="/mercados">Ver mercados</Boton></div>
+            </div>
+          </section>
+
+          <section className="tarjeta">
+            <div className="tarjeta-cuerpo pila" style={{ gap: 10 }}>
+              <span className="fuerte">Finanzas y bankroll</span>
+              <div className="metrica-valor num">{dinero(20721.25)}</div>
+              <p className="chico suave">Repartido entre 5 cuentas conectadas (casas y exchanges).</p>
+              <div><Boton href="/finanzas">Ver finanzas</Boton></div>
+            </div>
+          </section>
         </div>
       </div>
     </div>

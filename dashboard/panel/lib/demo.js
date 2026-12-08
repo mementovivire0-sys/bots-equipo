@@ -310,3 +310,23 @@ export const RESUMEN = {
   apostado: redondear(apostado),
   gastoIA: 0.84,
 };
+
+// ---------------------------------------------------------------- Mercados (Shopify: Markets)
+export const MERCADOS_LISTA = [
+  { id: "mk1", nombre: "Fútbol (Europa y LATAM)", estado: "Activo", incluye: "LaLiga, Premier, Champions, Liga MX", bot: "Analista de apuestas", reglas: "EV ≥ 3 % · 3 estrategias" },
+  { id: "mk2", nombre: "Cripto (Perpetuos)", estado: "Activo", incluye: "BTCUSDT, ETHUSDT, SOLUSDT", bot: "Copytrading", reglas: "Apalancamiento ≤ 3x" },
+  { id: "mk3", nombre: "Tenis ATP / WTA", estado: "Activo", incluye: "Grand Slams y Masters 1000", bot: "Analista de apuestas", reglas: "Cuota 1,50–3,20" },
+  { id: "mk4", nombre: "Baloncesto (NBA)", estado: "Borrador", incluye: "NBA temporada regular y playoffs", bot: "Analista de apuestas", reglas: "En prueba · stake 0,5 u" },
+  { id: "mk5", nombre: "Forex Majors y Oro", estado: "Borrador", incluye: "EURUSD, GBPUSD, USDJPY, XAUUSD", bot: "Copytrading", reglas: "SL obligatorio" },
+];
+
+// ---------------------------------------------------------------- Finanzas (Shopify: Finances)
+export const TRANSACCIONES = [
+  { id: "tx1", fecha: menosHoras(2), descripcion: "Liquidación picks del día · Bet365", cuenta: "Apuestas", monto: 48.5 },
+  { id: "tx2", fecha: menosHoras(6), descripcion: "Cierre operación BTCUSDT · Binance", cuenta: "Trading", monto: 112.4 },
+  { id: "tx3", fecha: menosHoras(14), descripcion: "Consumo API Claude (38 análisis)", cuenta: "Gasto IA", monto: -0.84 },
+  { id: "tx4", fecha: menosHoras(26), descripcion: "Liquidación picks · Pinnacle", cuenta: "Apuestas", monto: -25.0 },
+  { id: "tx5", fecha: menosHoras(38), descripcion: "Cierre operación XAUUSD · MT5", cuenta: "Trading", monto: 64.2 },
+  { id: "tx6", fecha: menosHoras(50), descripcion: "Suscripción mensual The Odds API", cuenta: "Servicios", monto: -29.0 },
+  { id: "tx7", fecha: menosHoras(72), descripcion: "Retiro a cuenta del equipo", cuenta: "Retiro", monto: -250.0 },
+];

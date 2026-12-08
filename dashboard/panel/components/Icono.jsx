@@ -43,6 +43,9 @@ const TRAZOS = {
   pausa: "M7.5 5v10m5-10v10",
   play: "M6.5 4.5v11l9-5.5-9-5.5Z",
   copiar: "M7 7V4.5a1 1 0 0 1 1-1h7.5a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H13M4.5 7H12a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z",
+  mercados: "M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm-6.6-7h13.2M10 3c2 2 2.8 4.4 2.8 7S12 15 10 17c-2-2-2.8-4.4-2.8-7S8 5 10 3Z",
+  finanzas: "M3 7.5h14M4.5 5h11A1.5 1.5 0 0 1 17 6.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 13.5v-7A1.5 1.5 0 0 1 4.5 5Zm2.5 6h3",
+  sidebar: "M4 4.5h12a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Zm4.5 0v11",
 };
 
 export default function Icono({ nombre, tam = 20, className = "", titulo }) {
