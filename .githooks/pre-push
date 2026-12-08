@@ -1,5 +1,12 @@
 #!/bin/sh
 # Antes de subir, corre TODO (incluidos los tests).
+# El repo es privado en cuenta gratis: GitHub no protege main, así que lo bloqueamos aquí.
+while read local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "✗ No se sube directo a main. Usa:  python herramientas/equipo.py publicar \"qué cambió\""
+    exit 1
+  fi
+done
 # Usa el primer Python que tenga pytest instalado
 PY=""
 for c in "py -3.12" "python" "python3" "py"; do
