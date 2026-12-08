@@ -1,0 +1,200 @@
+{
+ "nota": "Eventos de EJEMPLO con el formato del contrato v1 (compartido/contratos/evento.schema.json). Los valida dashboard/tests/test_panel.py.",
+ "eventos": [
+  {
+   "version_contrato": 1,
+   "id": "analista_apuestas-1796696880000-demo00",
+   "bot": "analista_apuestas",
+   "version_bot": "1.0.0",
+   "tipo": "estado",
+   "ts": "2026-12-08T02:28:00+00:00",
+   "datos": {
+    "vivo": true,
+    "detalle": "Escuchando 9 grupos"
+   }
+  },
+  {
+   "version_contrato": 1,
+   "id": "analista_apuestas-1796696280000-demo01",
+   "bot": "analista_apuestas",
+   "version_bot": "1.0.0",
+   "tipo": "pick",
+   "ts": "2026-12-08T02:18:00+00:00",
+   "datos": {
+    "evento": "Real Madrid vs Atlético",
+    "mercado": "h2h",
+    "cuota": 2.1,
+    "veredicto": "BUENA",
+    "ev": 0.052,
+    "stake_u": 2,
+    "fuente": "Tipster Pro Fútbol"
+   }
+  },
+  {
+   "version_contrato": 1,
+   "id": "analista_apuestas-1796695500000-demo02",
+   "bot": "analista_apuestas",
+   "version_bot": "1.0.0",
+   "tipo": "pick",
+   "ts": "2026-12-08T02:05:00+00:00",
+   "datos": {
+    "evento": "Man City vs Arsenal",
+    "mercado": "totals",
+    "cuota": 1.85,
+    "veredicto": "REGULAR",
+    "ev": 0.008,
+    "stake_u": 0,
+    "fuente": "Grupo Value Bets"
+   }
+  },
+  {
+   "version_contrato": 1,
+   "id": "copytrading-1796694720000-demo03",
+   "bot": "copytrading",
+   "version_bot": "0.1.0",
+   "tipo": "operacion",
+   "ts": "2026-12-08T01:52:00+00:00",
+   "datos": {
+    "simbolo": "BTCUSDT",
+    "lado": "compra",
+    "lote": 0.05,
+    "precio": 97400,
+    "fuente": "BTC Scalper"
+   }
+  },
+  {
+   "version_contrato": 1,
+   "id": "analista_apuestas-1796693940000-demo04",
+   "bot": "analista_apuestas",
+   "version_bot": "1.0.0",
+   "tipo": "resultado",
+   "ts": "2026-12-08T01:39:00+00:00",
+   "datos": {
+    "pick_id": "analista_apuestas-1765155000000-a1b2c3",
+    "ganado": true,
+    "beneficio": 11.0
+   }
+  },
+  {
+   "version_contrato": 1,
+   "id": "analista_apuestas-1796693160000-demo05",
+   "bot": "analista_apuestas",
+   "version_bot": "1.0.0",
+   "tipo": "pick",
+   "ts": "2026-12-08T01:26:00+00:00",
+   "datos": {
+    "evento": "Lakers vs Celtics",
+    "mercado": "spreads",
+    "cuota": 1.91,
+    "veredicto": "MALA",
+    "ev": -0.031,
+    "stake_u": 0,
+    "fuente": "NBA Picks Diarios"
+   }
+  },
+  {
+   "version_contrato": 1,
+   "id": "copytrading-1796692200000-demo06",
+   "bot": "copytrading",
+   "version_bot": "0.1.0",
+   "tipo": "error",
+   "ts": "2026-12-08T01:10:00+00:00",
+   "datos": {
+    "mensaje": "Binance: falta la clave de API (modo solo lectura)"
+   }
+  },
+  {
+   "version_contrato": 1,
+   "id": "analista_apuestas-1796691300000-demo07",
+   "bot": "analista_apuestas",
+   "version_bot": "1.0.0",
+   "tipo": "resultado",
+   "ts": "2026-12-08T00:55:00+00:00",
+   "datos": {
+    "pick_id": "analista_apuestas-1765150000000-d4e5f6",
+    "ganado": false,
+    "beneficio": -10.0
+   }
+  },
+  {
+   "version_contrato": 1,
+   "id": "analista_apuestas-1796689800000-demo08",
+   "bot": "analista_apuestas",
+   "version_bot": "1.0.0",
+   "tipo": "pick",
+   "ts": "2026-12-08T00:30:00+00:00",
+   "datos": {
+    "evento": "Alcaraz vs Sinner",
+    "mercado": "h2h",
+    "cuota": 1.7,
+    "veredicto": "BUENA",
+    "ev": 0.034,
+    "stake_u": 1,
+    "fuente": "Tenis Insider"
+   }
+  },
+  {
+   "version_contrato": 1,
+   "id": "copytrading-1796688000000-demo09",
+   "bot": "copytrading",
+   "version_bot": "0.1.0",
+   "tipo": "operacion",
+   "ts": "2026-12-08T00:00:00+00:00",
+   "datos": {
+    "simbolo": "XAUUSD",
+    "lado": "venta",
+    "lote": 0.1,
+    "precio": 2650,
+    "fuente": "Gold Signals"
+   }
+  },
+  {
+   "version_contrato": 1,
+   "id": "analista_apuestas-1796686200000-demo10",
+   "bot": "analista_apuestas",
+   "version_bot": "1.0.0",
+   "tipo": "resumen",
+   "ts": "2026-12-07T23:30:00+00:00",
+   "datos": {
+    "texto": "Ayer: 9 picks, 6 ganados, +38,40 $ (ROI 7,1 %)"
+   }
+  },
+  {
+   "version_contrato": 1,
+   "id": "copytrading-1796682600000-demo11",
+   "bot": "copytrading",
+   "version_bot": "0.1.0",
+   "tipo": "estado",
+   "ts": "2026-12-07T22:30:00+00:00",
+   "datos": {
+    "vivo": false,
+    "detalle": "Apagado para mantenimiento"
+   }
+  },
+  {
+   "version_contrato": 1,
+   "id": "analista_apuestas-1796679000000-demo12",
+   "bot": "analista_apuestas",
+   "version_bot": "1.0.0",
+   "tipo": "resultado",
+   "ts": "2026-12-07T21:30:00+00:00",
+   "datos": {
+    "pick_id": "analista_apuestas-1765140000000-0a9b8c",
+    "ganado": true,
+    "beneficio": 8.5
+   }
+  },
+  {
+   "version_contrato": 1,
+   "id": "analista_apuestas-1796671800000-demo13",
+   "bot": "analista_apuestas",
+   "version_bot": "1.0.0",
+   "tipo": "estado",
+   "ts": "2026-12-07T19:30:00+00:00",
+   "datos": {
+    "vivo": true,
+    "detalle": "Reiniciado tras actualizar a 1.0.0"
+   }
+  }
+ ]
+}

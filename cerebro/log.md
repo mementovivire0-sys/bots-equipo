@@ -43,3 +43,9 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 ## [2026-12-08] rafa | herramientas | arreglo | publicar ya no une antes de que terminen las pruebas
 - Se quitó `gh pr merge --auto`: en un repo privado sin protección unía al instante (pasó en el PR #6, que igual salió bien).
 - El CI da permiso de lectura de PRs a gitleaks (en privado fallaba al leer los commits).
+
+## [2026-12-08] samuel | dashboard | cambio | Primer panel web estilo Shopify con todas las secciones (datos de ejemplo)
+- Creada la app Next.js en `dashboard/panel/` con estética Polaris/Shopify (CSS propio, sin librerías pesadas) y las 11 secciones adaptadas a apuestas y trading: Inicio, Apuestas y operaciones, Bots, Fuentes, Señales, Analítica, Difusión, Límites, Casas y exchanges, Integraciones y Configuración.
+- Eventos de ejemplo (`eventos_demo.json`) validados contra el contrato v1 (`compartido/contratos/evento.schema.json`).
+- Añadidos 7 tests en `dashboard/tests/test_panel.py` (menú ↔ páginas, contrato, aislamiento de bots y cero secretos).
+- versión: 0.2.0

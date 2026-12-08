@@ -1,0 +1,46 @@
+{
+  "nota": "Menú lateral del panel (copia la estructura del admin de Shopify). Cada 'href' debe tener su página en app/. Lo revisa dashboard/tests/test_panel.py.",
+  "principal": [
+    {"id": "inicio", "titulo": "Inicio", "icono": "inicio", "href": "/", "shopify": "Home"},
+    {"id": "apuestas", "titulo": "Apuestas y operaciones", "icono": "pedidos", "href": "/apuestas", "shopify": "Orders", "insignia": "pendientes",
+     "hijos": [
+       {"titulo": "Pendientes", "href": "/apuestas/pendientes", "shopify": "Drafts"},
+       {"titulo": "Descartadas", "href": "/apuestas/descartadas", "shopify": "Abandoned checkouts"}
+     ]},
+    {"id": "bots", "titulo": "Bots", "icono": "bots", "href": "/bots", "shopify": "Products",
+     "hijos": [
+       {"titulo": "Estrategias", "href": "/bots/estrategias", "shopify": "Collections"},
+       {"titulo": "Bankroll", "href": "/bots/bankroll", "shopify": "Inventory"}
+     ]},
+    {"id": "fuentes", "titulo": "Fuentes", "icono": "fuentes", "href": "/fuentes", "shopify": "Customers",
+     "hijos": [
+       {"titulo": "Segmentos", "href": "/fuentes/segmentos", "shopify": "Segments"}
+     ]},
+    {"id": "senales", "titulo": "Señales", "icono": "senales", "href": "/senales", "shopify": "Content",
+     "hijos": [
+       {"titulo": "Plantillas", "href": "/senales/plantillas", "shopify": "Metaobjects"},
+       {"titulo": "Archivos", "href": "/senales/archivos", "shopify": "Files"}
+     ]},
+    {"id": "analitica", "titulo": "Analítica", "icono": "analitica", "href": "/analitica", "shopify": "Analytics",
+     "hijos": [
+       {"titulo": "Informes", "href": "/analitica/informes", "shopify": "Reports"},
+       {"titulo": "En vivo", "href": "/analitica/en-vivo", "shopify": "Live View"}
+     ]},
+    {"id": "difusion", "titulo": "Difusión", "icono": "difusion", "href": "/difusion", "shopify": "Marketing",
+     "hijos": [
+       {"titulo": "Automatizaciones", "href": "/difusion/automatizaciones", "shopify": "Automations"}
+     ]},
+    {"id": "limites", "titulo": "Límites", "icono": "limites", "href": "/limites", "shopify": "Discounts"}
+  ],
+  "canales_titulo": "Casas y exchanges",
+  "canales": [
+    {"id": "casas", "titulo": "Todas las conexiones", "icono": "casas", "href": "/casas", "shopify": "Sales channels"}
+  ],
+  "apps_titulo": "Integraciones",
+  "apps": [
+    {"id": "integraciones", "titulo": "Integraciones", "icono": "integraciones", "href": "/integraciones", "shopify": "Apps"}
+  ],
+  "final": [
+    {"id": "configuracion", "titulo": "Configuración", "icono": "configuracion", "href": "/configuracion", "shopify": "Settings"}
+  ]
+}
