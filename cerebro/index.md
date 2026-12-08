@@ -7,6 +7,7 @@ Memoria compartida de los 3 devs y sus IAs. **Las IAs leen esto primero.** Una l
 - [[proyecto]] — qué construimos, los 3 módulos y cómo encajan
 - [[equipo]] — quién es quién, territorios, qué IA usa cada uno
 - [[log]] — registro de todo lo que se hace (solo se añade)
+- [[Arranque para IAs]] — prompt que cada dev le da a su IA para empezar (alta + su parte)
 - [[ideas]] — ideas de cada dev, con autor (conviven aunque choquen)
 
 ## Módulos

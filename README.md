@@ -19,7 +19,7 @@ git clone https://github.com/mementovivire0-sys/bots-equipo.git
 cd bots-equipo
 powershell -ExecutionPolicy Bypass -File herramientas\instalar_dev.ps1
 ```
-Luego abre `cerebro/` en Obsidian (*Abrir carpeta como bóveda*) y abre tu IA en la carpeta del repo.
+Luego dale a tu IA el prompt de [`cerebro/Arranque para IAs.md`](cerebro/Arranque%20para%20IAs.md) y abre `cerebro/` en Obsidian (*Abrir carpeta como bóveda*) y abre tu IA en la carpeta del repo.
 
 ## Día a día
 Ver [`CONTRIBUTING.md`](CONTRIBUTING.md). Resumen: rama → cambio pequeño + test → `python herramientas/verificar.py` → VERSION + CHANGELOG + `cerebro/log.md` → PR.
