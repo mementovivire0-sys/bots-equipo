@@ -1,5 +1,11 @@
 # Cambios — dashboard
 
+## 0.7.1 · 2026-12-08 · Samuel
+- Creada la 3ª plantilla oficial de correo con branding HeadQuarters: `dashboard/supabase/plantillas_correo/restablecer_clave.html` (para **Reset password** en Supabase).
+- Rediseñado el flujo de **Crear cuenta** en `/login` en 2 pasos al estilo Shopify: título blanco fuera de la tarjeta, paso de correo + paso con Nombre y Apellidos, contraseña con ojo, barra animada de fuerza (mín. 8 caracteres) y botón píldora.
+- Quitado el subrayado de los enlaces azules (`Empezar →`, etc.) dejando solo el efecto negrita + deslizamiento de flecha, y retirado el botón biométrico falso dejando solo los métodos 100% reales (Contraseña, Código al correo y Google OAuth).
+- Probado con `pytest`, `herramientas/verificar.py` y despliegue en producción en `https://headquarters-hq.vercel.app` (que ahora incluye también la **Jugada del día** v0.7.0 de Rafa).
+
 ## 0.7.0 · 2026-12-08 · Rafa
 - Nueva página **Jugada del día** (`/analitica/jugada-del-dia`, en el menú bajo Analítica), traída de la central de ASIGNADORbot y adaptada al estilo HQ:
   - Tarjeta del partido con datos de **ESPN (gratis, sin clave)**: liga, estadio, escudos, cuenta atrás «Faltan HH:MM:SS» cada 1 s, marcador en vivo, goles y rojas, «cómo va nuestra jugada» y refresco cada 30 s.

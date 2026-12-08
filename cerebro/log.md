@@ -140,3 +140,10 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Nueva página `/analitica/jugada-del-dia` traída de la central de ASIGNADORbot (v1.7.244–v1.7.260): tarjeta del partido con cuenta atrás y marcador en vivo, ficha de 4 pestañas, botones Flashscore/WhoScored y mini navegador por partido.
 - Datos solo de la API pública de ESPN (gratis, sin clave) vía `app/api/partido`. Lo navegado en el mini navegador no sale del navegador (AVISOS A002).
 - versión: 0.7.0
+
+## [2026-12-08] samuel | dashboard | cambio | Registro en 2 pasos estilo Shopify, plantilla Reset password y pulido /login
+- Creada `dashboard/supabase/plantillas_correo/restablecer_clave.html` con el mismo branding verde esmeralda HQ + logo PNG.
+- Actualizado `dashboard/panel/app/login/page.js` y `globals.css`: registro en 2 pasos (correo → Nombre/Apellidos + contraseña con barra de fuerza), enlaces azules sin subrayado y limpieza del botón biométrico para dejar solo métodos reales.
+- Desplegado en producción en `https://headquarters-hq.vercel.app` (incluyendo Jugada del día v0.7.0 de Rafa).
+- versión: 0.7.1
+

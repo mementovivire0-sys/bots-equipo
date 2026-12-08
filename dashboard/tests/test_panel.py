@@ -168,6 +168,7 @@ def test_plantillas_correo_headquarters():
     for nombre, variable in (
         ("confirmar_cuenta.html", "{{ .ConfirmationURL }}"),
         ("codigo_acceso.html", "{{ .Token }}"),
+        ("restablecer_clave.html", "{{ .ConfirmationURL }}"),
     ):
         ruta = os.path.join(carpeta, nombre)
         assert os.path.isfile(ruta), f"Falta plantilla de correo {nombre}"
