@@ -1,26 +1,28 @@
 "use client";
 
-// Marco estilo Shopify 2026: sidebar negro puro a la izquierda (con buscador, menú, Configuración y cuenta)
-// y lienzo blanco redondeado a la derecha con la barra flotante del asistente IA abajo.
+// Marco estilo Shopify 2026 con sesiones independientes (Supabase Auth o modo demo):
+// - En /login renderiza a pantalla completa sin sidebar.
+// - Sin sesión redirige automáticamente a /login.
+// - En el sidebar abajo muestra el usuario activo con menú para cambiar de cuenta o cerrar sesión.
+// - Incluye el selector "Mi cuenta" | "Todo el equipo".
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Icono from "./Icono";
 import nav from "@/lib/navegacion.json";
-import { PENDIENTES, EVENTOS, AHORA } from "@/lib/demo";
-import { colorDe, hace } from "@/lib/formato";
-
-const CONTADORES = { pendientes: PENDIENTES.length };
+import { EVENTOS, AHORA } from "@/lib/demo";
+import { colorDe, hace, iniciales } from "@/lib/formato";
+import { useSesion } from "./SesionContext";
 
 function estaActivo(ruta, href) {
   if (href === "/") return ruta === "/";
   return ruta === href || ruta.startsWith(href + "/");
 }
 
-function ItemNav({ item, ruta, alNavegar }) {
+function ItemNav({ item, ruta, alNavegar, contadores }) {
   const activo = estaActivo(ruta, item.href);
   const hijoActivo = item.hijos?.some((h) => estaActivo(ruta, h.href));
-  const contador = item.insignia ? CONTADORES[item.insignia] : null;
+  const contador = item.insignia ? contadores[item.insignia] : null;
   return (
     <>
       <Link
@@ -51,10 +53,13 @@ const TODAS = [...nav.principal, ...nav.canales, ...nav.apps, ...nav.final].flat
 
 export default function Marco({ children }) {
   const ruta = usePathname() || "/";
+  const router = useRouter();
+  const { usuario, cargando, alcance, setAlcance, cerrarSesion, datosVista } = useSesion();
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [busq, setBusq] = useState("");
   const [busqAbierta, setBusqAbierta] = useState(false);
   const [notiAbierta, setNotiAbierta] = useState(false);
+  const [cuentaAbierta, setCuentaAbierta] = useState(false);
   const refBusq = useRef(null);
 
   const resultados = useMemo(() => {
@@ -65,6 +70,12 @@ export default function Marco({ children }) {
   const avisos = EVENTOS.filter((e) => e.tipo === "error" || (e.tipo === "estado" && !e.datos.vivo)).slice(0, 4);
 
   useEffect(() => {
+    if (!cargando && !usuario && ruta !== "/login") {
+      router.replace("/login");
+    }
+  }, [cargando, usuario, ruta, router]);
+
+  useEffect(() => {
     const tecla = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -73,13 +84,24 @@ export default function Marco({ children }) {
       if (e.key === "Escape") {
         setBusqAbierta(false);
         setNotiAbierta(false);
+        setCuentaAbierta(false);
       }
     };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, []);
 
+  if (ruta === "/login") return children;
+  if (cargando || !usuario) {
+    return (
+      <div style={{ minHeight: "100vh", background: "#0b0b0b", color: "#9a9a9a", display: "grid", placeItems: "center" }}>
+        Cargando HeadQuarters…
+      </div>
+    );
+  }
+
   const cerrar = () => setMenuAbierto(false);
+  const contadores = { pendientes: datosVista.pendientes.length };
 
   return (
     <div className="marco">
@@ -93,6 +115,55 @@ export default function Marco({ children }) {
           </Link>
           <button className="boton-oscuro" aria-label="Menú" onClick={() => setMenuAbierto(false)}>
             <Icono nombre="sidebar" tam={16} />
+          </button>
+        </div>
+
+        {/* Selector rápido de alcance en el sidebar: Mi cuenta vs Todo el equipo */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: 2,
+            padding: 2,
+            marginBottom: 8,
+            borderRadius: 8,
+            background: "#161616",
+            border: "1px solid #262626",
+          }}
+        >
+          <button
+            id="alcance-personal"
+            type="button"
+            onClick={() => setAlcance("personal")}
+            style={{
+              border: 0,
+              borderRadius: 6,
+              height: 24,
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: "pointer",
+              background: alcance === "personal" ? "#2e2e2e" : "transparent",
+              color: alcance === "personal" ? "#ffffff" : "#8c8c8c",
+            }}
+          >
+            Mi cuenta
+          </button>
+          <button
+            id="alcance-equipo"
+            type="button"
+            onClick={() => setAlcance("equipo")}
+            style={{
+              border: 0,
+              borderRadius: 6,
+              height: 24,
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: "pointer",
+              background: alcance === "equipo" ? "#2e2e2e" : "transparent",
+              color: alcance === "equipo" ? "#ffffff" : "#8c8c8c",
+            }}
+          >
+            Todo el equipo
           </button>
         </div>
 
@@ -126,7 +197,7 @@ export default function Marco({ children }) {
 
         <div className="nav-grupo">
           {nav.principal.map((item) => (
-            <ItemNav key={item.id} item={item} ruta={ruta} alNavegar={cerrar} />
+            <ItemNav key={item.id} item={item} ruta={ruta} alNavegar={cerrar} contadores={contadores} />
           ))}
         </div>
 
@@ -135,7 +206,7 @@ export default function Marco({ children }) {
         </div>
         <div className="nav-grupo">
           {nav.canales.map((item) => (
-            <ItemNav key={item.id} item={item} ruta={ruta} alNavegar={cerrar} />
+            <ItemNav key={item.id} item={item} ruta={ruta} alNavegar={cerrar} contadores={contadores} />
           ))}
         </div>
 
@@ -144,17 +215,25 @@ export default function Marco({ children }) {
         </div>
         <div className="nav-grupo">
           {nav.apps.map((item) => (
-            <ItemNav key={item.id} item={item} ruta={ruta} alNavegar={cerrar} />
+            <ItemNav key={item.id} item={item} ruta={ruta} alNavegar={cerrar} contadores={contadores} />
           ))}
         </div>
 
         <div className="lateral-pie">
           {nav.final.map((item) => (
-            <ItemNav key={item.id} item={item} ruta={ruta} alNavegar={cerrar} />
+            <ItemNav key={item.id} item={item} ruta={ruta} alNavegar={cerrar} contadores={contadores} />
           ))}
           <div className="cuenta-lateral" style={{ position: "relative" }}>
-            <span className="avatar" style={{ background: colorDe("Samuel") }}>SB</span>
-            <span>Samuel</span>
+            <button
+              type="button"
+              id="boton-cuenta"
+              onClick={() => setCuentaAbierta((v) => !v)}
+              className="fila"
+              style={{ flex: 1, border: 0, background: "transparent", cursor: "pointer", padding: 0, textAlign: "left", color: "inherit", minWidth: 0 }}
+            >
+              <span className="avatar" style={{ background: colorDe(usuario.nombre) }}>{iniciales(usuario.nombre)}</span>
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{usuario.nombre}</span>
+            </button>
             <button
               id="boton-notificaciones"
               className="campana-lateral"
@@ -164,6 +243,33 @@ export default function Marco({ children }) {
               <Icono nombre="campana" tam={16} />
               {avisos.length ? <span className="punto" /> : null}
             </button>
+
+            {cuentaAbierta ? (
+              <div className="tarjeta aparecer" style={{ position: "fixed", left: 232, bottom: 16, width: 250, color: "var(--texto)", boxShadow: "var(--sombra-flotante)", zIndex: 50 }}>
+                <div className="tarjeta-cuerpo pila" style={{ gap: 10, padding: 14 }}>
+                  <div>
+                    <div className="fuerte">{usuario.nombre}</div>
+                    <div className="chico suave">{usuario.correo}</div>
+                  </div>
+                  <div style={{ borderTop: "1px solid var(--borde)", paddingTop: 10 }} className="pila">
+                    <button
+                      type="button"
+                      id="boton-cerrar-sesion"
+                      className="boton"
+                      style={{ width: "100%" }}
+                      onClick={async () => {
+                        setCuentaAbierta(false);
+                        await cerrarSesion();
+                        router.replace("/login");
+                      }}
+                    >
+                      Cerrar sesión / cambiar cuenta
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
             {notiAbierta ? (
               <div className="tarjeta aparecer" style={{ position: "fixed", left: 232, bottom: 16, width: 320, color: "var(--texto)", boxShadow: "var(--sombra-flotante)", zIndex: 50 }}>
                 <div className="tarjeta-cabeza" style={{ paddingBottom: 10 }}>
@@ -194,7 +300,7 @@ export default function Marco({ children }) {
           <button className="boton icono" aria-label="Abrir menú" onClick={() => setMenuAbierto(true)}>
             <Icono nombre="menu" tam={16} />
           </button>
-          <span className="fuerte">Bots Equipo</span>
+          <span className="fuerte">HeadQuarters</span>
         </div>
         {children}
         {ruta !== "/" ? (

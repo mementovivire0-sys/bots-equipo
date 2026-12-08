@@ -1,6 +1,7 @@
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Marco from "@/components/Marco";
+import { SesionProvider } from "@/components/SesionContext";
 
 const inter = Inter({ subsets: ["latin"], variable: "--fuente-inter", display: "swap" });
 
@@ -13,7 +14,9 @@ export default function RootLayout({ children }) {
   return (
     <html lang="es" className={inter.variable}>
       <body>
-        <Marco>{children}</Marco>
+        <SesionProvider>
+          <Marco>{children}</Marco>
+        </SesionProvider>
       </body>
     </html>
   );

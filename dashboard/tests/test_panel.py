@@ -104,3 +104,21 @@ def test_next_no_genera_su_propio_agents_md():
         cfg = f.read()
     assert "agentRules: false" in cfg
     assert not os.path.exists(os.path.join(PANEL, "AGENTS.md"))
+
+
+def test_existe_login_y_esquema_de_sesiones():
+    assert os.path.isfile(os.path.join(PANEL, "app", "login", "page.js")), "Falta la página /login"
+    env_example = os.path.join(PANEL, ".env.local.example")
+    assert os.path.isfile(env_example), "Falta .env.local.example para Supabase"
+    with open(env_example, encoding="utf-8") as f:
+        env_txt = f.read()
+    assert "NEXT_PUBLIC_SUPABASE_URL=" in env_txt
+    assert "NEXT_PUBLIC_SUPABASE_ANON_KEY=" in env_txt
+    assert "https://" not in env_txt, ".env.local.example no debe contener URLs ni claves reales"
+
+    schema = os.path.join(os.path.dirname(PANEL), "supabase", "schema.sql")
+    assert os.path.isfile(schema), "Falta dashboard/supabase/schema.sql"
+    with open(schema, encoding="utf-8") as f:
+        sql = f.read().lower()
+    assert "create table" in sql and "public.perfiles" in sql and "public.participaciones" in sql
+    assert "enable row level security" in sql

@@ -1,37 +1,44 @@
 "use client";
 
-// APUESTAS Y OPERACIONES (Shopify: Orders) — cada pick apostado y cada operación copiada.
+// APUESTAS Y OPERACIONES — muestra las apuestas y montos del usuario activo ("Mi cuenta") o del equipo ("Todo el equipo").
 import Tabla from "@/components/Tabla";
-import { Boton, Insignia, Metricas, Pagina } from "@/components/ui";
-import { MOVIMIENTOS, RESUMEN } from "@/lib/demo";
+import { Boton, Metricas, Pagina } from "@/components/ui";
+import { useSesion } from "@/components/SesionContext";
 import { dinero, pct } from "@/lib/formato";
 import { COLUMNAS_MOVIMIENTOS } from "@/components/columnas";
 
 export default function Apuestas() {
-  const hoy = MOVIMIENTOS.filter((m) => new Date(m.fecha) > new Date(Date.parse(MOVIMIENTOS[0].fecha) - 86400e3));
+  const { usuario, alcance, datosVista } = useSesion();
+  const lista = datosVista.movimientos;
+
   return (
     <Pagina
-      titulo="Apuestas y operaciones"
+      titulo={alcance === "personal" ? `Mis apuestas y operaciones (${usuario?.nombre})` : "Apuestas y operaciones (Equipo)"}
+      subtitulo={
+        alcance === "personal"
+          ? "Solo aparecen las entradas en las que participaste y el monto exacto que decidiste meter."
+          : "Vista consolidada de todo el equipo."
+      }
       ancho="ancha"
       acciones={
         <>
           <Boton icono="exportar">Exportar</Boton>
-          <Boton tipo="primario" icono="mas">Registrar manual</Boton>
+          <Boton tipo="primario" icono="mas">Registrar mi entrada</Boton>
         </>
       }
     >
       <div className="pila">
         <Metricas
           elementos={[
-            { titulo: "Hoy", valor: hoy.length, extra: <span className="chico suave">movimientos</span> },
-            { titulo: "Pendientes", valor: RESUMEN.pendientes, extra: <span className="chico suave">esperando resultado</span> },
-            { titulo: "Arriesgado (cerradas)", valor: dinero(RESUMEN.apostado) },
-            { titulo: "ROI", valor: pct(RESUMEN.roi), cambio: 0.04 },
+            { titulo: alcance === "personal" ? "Mis entradas" : "Entradas equipo", valor: lista.length },
+            { titulo: "Pendientes", valor: datosVista.pendientes.length, extra: <span className="chico suave">esperando resultado</span> },
+            { titulo: alcance === "personal" ? "Mi arriesgado" : "Arriesgado equipo", valor: dinero(datosVista.apostado) },
+            { titulo: alcance === "personal" ? "Mi ganancia / ROI" : "Ganancia / ROI", valor: `${dinero(datosVista.beneficio, true)} · ${pct(datosVista.roi, true)}` },
           ]}
         />
         <Tabla
           id="tabla-apuestas"
-          filas={MOVIMIENTOS}
+          filas={lista}
           columnas={COLUMNAS_MOVIMIENTOS}
           buscarEn={["id", "titulo", "fuente", "detalle", "casa", "estado"]}
           enlace={(m) => `/apuestas/${m.numero}`}

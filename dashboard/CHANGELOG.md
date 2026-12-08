@@ -1,5 +1,11 @@
 # Cambios — dashboard
 
+## 0.4.0 · 2026-12-08 · Samuel
+- Nueva pantalla de **Inicio de sesión y registro** (`/login`) conectada a **Supabase Auth** (`@supabase/supabase-js`, `lib/supabase.js`, `.env.local.example`), con modo demo automático para probar las sesiones independientes de Rafa, Italo y Samuel mientras se configura Supabase.
+- Nuevo esquema SQL en `dashboard/supabase/schema.sql` (`perfiles` + `participaciones` con Row Level Security) para separar lo compartido del equipo de los montos, ganancias y bankroll personal de cada socio.
+- Selector rápido **`Mi cuenta` | `Todo el equipo`** en el sidebar (por defecto en `Mi cuenta`), que actualiza las métricas de Inicio y Apuestas y operaciones con los números propios del socio activo, más botón para cambiar de cuenta / cerrar sesión.
+- Añadido test en `dashboard/tests/test_panel.py` (8 tests total). Probado con `next build`, `pytest` y `herramientas/verificar.py`.
+
 ## 0.3.1 · 2026-12-08 · Samuel
 - Nombre oficial del panel actualizado a **HeadQuarters** (abreviado **HQ**) en el menú lateral, título de la web, Configuración y documentación del cerebro compartido. Probado con `verificar.py` (pytest).
 
