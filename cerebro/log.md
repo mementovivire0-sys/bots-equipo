@@ -86,3 +86,10 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Aplicada migración `blindar_funciones_security_definer` en el proyecto Supabase `HeadQuarters` y sincronizado `dashboard/supabase/schema.sql`: `set search_path = ''` en `public.crear_perfil_nuevo_usuario()` y revocado `EXECUTE` a `public`, `anon` y `authenticated` en `crear_perfil_nuevo_usuario()` y `rls_auto_enable()`.
 - Verificado con el asesor de seguridad de Supabase (0 alertas) y añadido test en `dashboard/tests/test_panel.py`.
 - versión: 0.5.2
+
+## [2026-12-08] samuel | dashboard | cambio | Despliegue de HeadQuarters en Vercel + workflow automático
+- Creado el proyecto `headquarters` en Vercel conectado a Supabase (`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`) y publicado en producción en `https://headquarters-seven-ebon.vercel.app` (verificado HTTP 200).
+- Añadido `.github/workflows/desplegar_hq.yml` para que cualquier cambio en `dashboard/panel/` publicado en `main` por cualquiera de los 3 se despliegue solo (cuando Rafa guarde `VERCEL_TOKEN` en Secrets de GitHub).
+- Actualizada guía `dashboard/CONECTAR_SUPABASE_VERCEL.md`, `cerebro/bots/Dashboard.md` y añadido test en `dashboard/tests/test_panel.py`.
+- versión: 0.5.3
+

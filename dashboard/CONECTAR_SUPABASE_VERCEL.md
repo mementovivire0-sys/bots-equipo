@@ -26,11 +26,19 @@ Todo el código de **HeadQuarters (HQ)** ya está listo para funcionar con cuent
 5. Haz clic en **Deploy**.
 
 ## Paso 4 — Conectar el dominio de Vercel en Supabase (10 segundos)
-Cuando Vercel termine y te dé tu enlace (por ejemplo `https://headquarters-xxx.vercel.app`):
-1. Vuelve a Supabase → **Authentication → URL Configuration**.
-2. En **Site URL** pega tu enlace de Vercel.
-3. En **Redirect URLs** agrega `https://tu-enlace.vercel.app/**` y guarda.
+El enlace en producción de HeadQuarters ya está activo en:
+- `https://headquarters-seven-ebon.vercel.app`
 
-¡Listo! Con eso los correos de verificación y códigos OTP redirigen a tu HeadQuarters real en internet, con sesiones separadas para Rafa, Italo y Samuel, y guardado real de apuestas y bankroll.
+Para que los correos de registro y códigos OTP redirijan a ese enlace:
+1. Entra a Supabase → proyecto `HeadQuarters` → **Authentication → URL Configuration**.
+2. En **Site URL** pega `https://headquarters-seven-ebon.vercel.app`.
+3. En **Redirect URLs** agrega `https://headquarters-seven-ebon.vercel.app/**` y guarda.
 
-> **Importante:** Nunca pegues esas claves en el código ni en un commit. Solo van en Vercel (para producción) o en `dashboard/panel/.env.local` (ignorado por git, para pruebas en tu PC).
+## Paso 5 — Despliegue automático para todo el equipo (1 sola vez, lo hace Rafa)
+El archivo `.github/workflows/desplegar_hq.yml` ya está listo para que cualquier cambio en `dashboard/panel/` que llegue a `main` se publique solo en Vercel:
+1. En GitHub → `mementovivire0-sys/bots-equipo` → **Settings → Secrets and variables → Actions → New repository secret**.
+2. Nombre: `VERCEL_TOKEN` · Valor: el token de Vercel de Samuel.
+3. Guarda. A partir de ahí, cada cambio de Samuel, Rafa o Italo en HQ se despliega solo.
+
+> **Importante:** Nunca pegues esas claves en el código ni en un commit. Solo van en Vercel / GitHub Secrets (para producción) o en `dashboard/panel/.env.local` (ignorado por git, para pruebas en tu PC).
+

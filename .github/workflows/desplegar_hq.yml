@@ -1,0 +1,34 @@
+name: desplegar-hq
+# Despliega HeadQuarters (dashboard/panel) a Vercel automáticamente en cada cambio en main.
+# Requiere el secreto VERCEL_TOKEN en Settings -> Secrets and variables -> Actions del repo.
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "dashboard/panel/**"
+      - ".github/workflows/desplegar_hq.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Desplegar HeadQuarters a Vercel
+        working-directory: dashboard/panel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_ICqefTDIrZXaFQKDcPfYFg1v
+          VERCEL_PROJECT_ID: prj_yuaAcPvmmA0T1RdQeE8MPGRn46Z1
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "VERCEL_TOKEN no configurado todavía en GitHub Secrets; se omite el despliegue automático."
+            exit 0
+          fi
+          npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"

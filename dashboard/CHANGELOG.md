@@ -1,5 +1,10 @@
 # Cambios — dashboard
 
+## 0.5.3 · 2026-12-08 · Samuel
+- Desplegado **HeadQuarters (HQ)** a producción en Vercel (`https://headquarters-seven-ebon.vercel.app`) conectado al proyecto `HeadQuarters` de Supabase (`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
+- Añadido workflow de despliegue automático `.github/workflows/desplegar_hq.yml`: cuando cualquiera de los 3 publique cambios en `dashboard/panel/` a `main`, GitHub actualiza Vercel automáticamente (requiere guardar `VERCEL_TOKEN` una vez en Secrets del repo).
+- Actualizada la guía `dashboard/CONECTAR_SUPABASE_VERCEL.md` y añadido test `test_workflow_despliegue_automatico_hq`. Probado con despliegue real en Vercel (HTTP 200), `pytest` y `herramientas/verificar.py`.
+
 ## 0.5.2 · 2026-12-08 · Samuel
 - Blindaje de seguridad en Supabase (`dashboard/supabase/schema.sql` y migración aplicada en el proyecto `HeadQuarters`):
   - Fijado `set search_path = ''` en `public.crear_perfil_nuevo_usuario()`.
