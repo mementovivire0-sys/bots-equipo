@@ -137,3 +137,15 @@ def test_paginas_conectadas_a_supabase_y_vercel():
         ctx = f.read()
     assert "upsert(" in ctx, "SesionContext debe auto-crear el perfil si falta en Supabase"
     assert "emailRedirectTo" in ctx, "SesionContext debe incluir emailRedirectTo para correos en Vercel"
+
+
+def test_workflow_despliegue_automatico_hq():
+    raiz_repo = os.path.dirname(os.path.dirname(PANEL))
+    wf = os.path.join(raiz_repo, ".github", "workflows", "desplegar_hq.yml")
+    assert os.path.isfile(wf), "Falta el workflow de despliegue automático .github/workflows/desplegar_hq.yml"
+    with open(wf, encoding="utf-8") as f:
+        txt = f.read()
+    assert "dashboard/panel" in txt
+    assert "secrets.VERCEL_TOKEN" in txt
+    assert "vercel@latest deploy --prod" in txt
+
