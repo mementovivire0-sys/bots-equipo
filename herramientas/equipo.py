@@ -29,7 +29,8 @@ import unicodedata
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CANDADO = "candado/publicando"
 CANDADO_CADUCA_MIN = 10          # un turno abandonado se libera solo después de esto
-ESPERA_MAX_MIN = 30              # cuánto espera su turno / al CI antes de rendirse
+PRUEBAS_OBLIGATORIAS = {"verificar", "secretos"}   # nombres de los checks del CI
+ESPERA_MAX_MIN = 30             # cuánto espera su turno / al CI antes de rendirse
 
 
 class Fallo(Exception):
@@ -328,10 +329,17 @@ def esperar_publicacion(numero):
             raise Fallo("Las pruebas en GitHub fallaron (%s). Mira el detalle: %s\n"
                         "IA: corre `gh pr checks %s` y `gh run view --log-failed`, arregla y vuelve a publicar."
                         % (", ".join(malos), pr["url"], numero))
-        if pr["mergeStateStatus"] in ("CLEAN", "UNSTABLE", "HAS_HOOKS"):
-            gh("pr", "merge", str(numero), "--squash", "--delete-branch", check=False)
-        if pr["mergeStateStatus"] == "BEHIND":
+        # El repo es privado en cuenta gratis: GitHub NO protege main, así que la regla la cumple este script.
+        # Solo se une cuando 'verificar' y 'secretos' pasaron y la rama está al día con main.
+        listos = {c.get("name") for c in pr.get("statusCheckRollup") or []
+                  if (c.get("conclusion") or "").upper() == "SUCCESS"}
+        git("fetch", "origin", "--quiet")
+        cabeza = gh("pr", "view", str(numero), "--json", "headRefOid", "--jq", ".headRefOid")
+        al_dia = git("merge-base", "--is-ancestor", "origin/main", cabeza, check=False).returncode == 0
+        if not al_dia:
             gh("pr", "update-branch", str(numero), "--rebase", check=False)
+        elif PRUEBAS_OBLIGATORIAS <= listos:
+            gh("pr", "merge", str(numero), "--squash", "--delete-branch", check=False)
         estado_txt = pr["mergeStateStatus"]
         if estado_txt != ultimo:
             decir("   … GitHub probando todo (%s)" % estado_txt.lower())

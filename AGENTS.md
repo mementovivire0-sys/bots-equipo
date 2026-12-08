@@ -60,7 +60,10 @@ publicación (pull request) con tu herramienta de GitHub. Créala y únela con s
 Reglas:
 0. **Nunca subas zips ni archivos por la web de GitHub** ("Add files via upload"): se saltan las pruebas y pueden llevar claves.
    Descomprime, quita `config.json`/sesiones y publica con `equipo.py`.
-1. **Nunca** `git push` a `main`, nunca `--no-verify`, nunca `--force` sobre `main`, nunca borres el candado de otro. Usa solo `equipo.py`.
+1. **El repo es privado y GitHub (cuenta gratis) NO protege `main`: la protección eres tú.** Nunca unas una publicación
+   con `gh pr merge`, desde la web ni con otra herramienta si los checks `verificar` y `secretos` no están en verde.
+   Lo normal es dejar que `equipo.py publicar` lo haga.
+   **Nunca** `git push` a `main`, nunca `--no-verify`, nunca `--force` sobre `main`, nunca borres el candado de otro. Usa solo `equipo.py`.
 2. Cambios pequeños: publica seguido (cada cosa que funcione), así los demás ven tu trabajo pronto y hay menos choques.
 3. **Todo cambio de comportamiento lleva test** en `<modulo>/tests/`. Si arreglas un fallo, primero el test que lo reproduce.
 4. Antes de `publicar` actualiza:

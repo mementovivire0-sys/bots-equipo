@@ -34,3 +34,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 ## [2026-12-07] italo | cerebro | idea | Alta de Italo
 - Italo entra al equipo; empieza por el analista de apuestas (igual que Rafa: coordinarse antes de tocar lo mismo).
 - Su idea queda en `cerebro/ideas.md`: sacar apuestas deportivas y un bot que copie señales de trading.
+
+## [2026-12-08] rafa | herramientas | reglas | Repo privado: la protección de main la ponen equipo.py y los ganchos
+- El repo pasa a privado (solo Rafa, Italo y Samuel). En cuenta gratis GitHub apaga la protección de `main`.
+- `equipo.py publicar` ahora une solo si `verificar` y `secretos` están en verde y la rama está al día con main.
+- El gancho `pre-push` bloquea subir directo a `main`. AGENTS.md: nunca unir sin checks verdes.
