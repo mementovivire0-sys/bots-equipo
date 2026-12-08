@@ -44,7 +44,7 @@ def run(*cmd, check=True):
 
 
 def git(*a, check=True):
-    return run("git", *a, check=check)
+    return run("git", "-c", "core.quotepath=off", *a, check=check)
 
 
 def gh(*a, check=True):
@@ -167,7 +167,7 @@ def trabajos_activos():
         if r in ("main", "HEAD") or r.startswith("candado/") or nombre == "origin":
             continue
         archivos = git("diff", "--name-only", "origin/main...%s" % nombre, check=False)
-        archivos = archivos.stdout.split() if archivos.returncode == 0 else []
+        archivos = archivos.stdout.splitlines() if archivos.returncode == 0 else []
         if not archivos:
             continue
         areas = sorted({area_de(f) for f in archivos})
@@ -184,8 +184,8 @@ def area_de(f):
 
 
 def mis_areas():
-    fs = set(git("diff", "--name-only", "origin/main").split())
-    fs |= set(git("ls-files", "--others", "--exclude-standard").split())
+    fs = set(git("diff", "--name-only", "origin/main").splitlines())
+    fs |= set(git("ls-files", "--others", "--exclude-standard").splitlines())
     return {area_de(f) for f in fs}
 
 

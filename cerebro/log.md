@@ -22,3 +22,6 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Rafa, Italo y Samuel pueden tocar cualquier carpeta; el orden lo dan el turno de `equipo.py` y la nota de versión.
 - `verificar.py` exige que la nota de arriba del CHANGELOG sea `## x.y.z · fecha · quién` y coincida con VERSION, y que todo .py compile.
 - `equipo.py publicar` une solo cuando GitHub da verde, aunque el auto-merge esté apagado.
+
+## [2026-12-07] rafa | herramientas | arreglo | equipo.py muestra bien archivos con espacios y acentos
+- `estado` partía los nombres con espacios ("Arranque para IAs.md"); ahora lee línea por línea y sin comillas de git.
