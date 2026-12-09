@@ -1,5 +1,10 @@
 # Cambios — dashboard
 
+## 0.7.5 · 2026-12-08 · Samuel
+- Mejorado el icono del botón **Entrar con código al correo** en `/login`: reemplazado el icono pequeño de llave por un sobre limpio y nítido (`IconoCorreo`).
+- Rediseñado `dashboard/panel/components/FondoParticulas.jsx` (v2) más fiel a Google Antigravity: cápsulas cortas, gorditas y espaciadas con mucho aire visual, foco del anillo siguiendo 100% al cursor con resorte elástico y ondas expansivas amplias que recorren toda la pantalla al hacer clic.
+- Probado con `pytest` y `herramientas/verificar.py` (publicación automática en Vercel vía GitHub Actions).
+
 ## 0.7.4 · 2026-12-08 · Rafa
 - Jugada del día: **mini navegador general siempre visible** (debajo de «Añadir partido», abierto la primera vez), aunque no haya ningún partido añadido. Los de cada partido siguen dentro de su tarjeta.
 - Arreglo: si ESPN no respondía un momento, la tarjeta se quedaba 1 hora en «no encuentro el partido». Ahora reintenta en el siguiente refresco (y «no está» se recuerda 10 min, no 1 h).

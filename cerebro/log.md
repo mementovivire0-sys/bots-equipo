@@ -160,3 +160,9 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 ## [2026-12-08] rafa | dashboard | cambio | Jugada del día: mini navegador siempre visible
 - Rafa no veía el mini navegador porque solo salía dentro de la tarjeta de un partido. Ahora hay uno general, siempre visible, debajo de «Añadir partido».
 - versión: 0.7.4
+
+## [2026-12-08] samuel | dashboard | cambio | Icono de correo limpio y partículas v2 estilo Antigravity en /login
+- Reemplazado el icono de llave por un sobre limpio (`IconoCorreo`) en el botón "Entrar con código al correo" de `dashboard/panel/app/login/page.js`.
+- Reescrito `dashboard/panel/components/FondoParticulas.jsx` (v2) con cápsulas cortas y gorditas más espaciadas, anillo siguiendo 100% al cursor con física elástica y ondas expansivas de pantalla completa al clic.
+- versión: 0.7.5
+
