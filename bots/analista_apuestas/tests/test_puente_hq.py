@@ -42,7 +42,8 @@ def test_construir_fila_senal():
         deporte="Fútbol",
         seleccion="Menos de 2.5 goles",
     )
-    assert fila["clave_unica"] == f"{BOT_ID}:racing|burgos|total|under|2.5"
+    assert fila["clave_unica"] == "racing|burgos|total|under|2.5"
+    assert fila["bot_id"] == BOT_ID
     assert fila["veredicto"] == "BUENA"
     assert fila["cuota"] == 1.82
     assert fila["stake"] == 2.0

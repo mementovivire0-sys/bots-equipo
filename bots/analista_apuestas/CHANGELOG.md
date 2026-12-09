@@ -2,6 +2,10 @@
 
 Formato: versión · fecha · dev. Lo más nuevo arriba. Cada entrada dice **qué cambió** y **cómo se probó**.
 
+## 1.1.1 · 2026-12-09 · Samuel
+- Soporte para conectar **múltiples cuentas de Telegram a la vez** en HeadQuarters mediante variables de entorno `BOT_ID` y `BOT_NOMBRE` en `puente_hq.py`, deduplicando picks repetidos entre socios por `clave_unica`.
+- Probado con `pytest` y `herramientas/verificar.py`.
+
 ## 1.1.0 · 2026-12-09 · Samuel
 - Añadido puente opcional con **HeadQuarters vía Supabase** (`puente_hq.py`) y soporte para despliegue **24/7 en la nube** (`Dockerfile`, `generar_sesion.py`, `DESPLEGAR_NUBE.md`, variables de entorno y `TELEGRAM_SESSION_STRING`).
 - Si no hay claves de Supabase, el bot funciona 100% igual que antes en Windows sin romper ningún candado ni la matemática existente.

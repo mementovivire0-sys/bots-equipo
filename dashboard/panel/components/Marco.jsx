@@ -11,8 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Icono from "./Icono";
 import LogoHQ from "./LogoHQ";
 import nav from "@/lib/navegacion.json";
-import { EVENTOS, AHORA } from "@/lib/demo";
-import { colorDe, hace, iniciales } from "@/lib/formato";
+import { colorDe, iniciales } from "@/lib/formato";
 import { useSesion } from "./SesionContext";
 
 function estaActivo(ruta, href) {
@@ -68,7 +67,7 @@ export default function Marco({ children }) {
     return (t ? TODAS.filter((x) => x.titulo.toLowerCase().includes(t)) : TODAS).slice(0, 7);
   }, [busq]);
 
-  const avisos = EVENTOS.filter((e) => e.tipo === "error" || (e.tipo === "estado" && !e.datos.vivo)).slice(0, 4);
+  const avisos = [];
 
   const esRutaPublica = ruta === "/login" || ruta === "/privacidad" || ruta === "/terminos";
 
@@ -202,23 +201,31 @@ export default function Marco({ children }) {
           ))}
         </div>
 
-        <div className="nav-titulo">
-          {nav.canales_titulo} <Icono nombre="flecha_der" tam={12} />
-        </div>
-        <div className="nav-grupo">
-          {nav.canales.map((item) => (
-            <ItemNav key={item.id} item={item} ruta={ruta} alNavegar={cerrar} contadores={contadores} />
-          ))}
-        </div>
+        {nav.canales.length > 0 ? (
+          <>
+            <div className="nav-titulo">
+              {nav.canales_titulo} <Icono nombre="flecha_der" tam={12} />
+            </div>
+            <div className="nav-grupo">
+              {nav.canales.map((item) => (
+                <ItemNav key={item.id} item={item} ruta={ruta} alNavegar={cerrar} contadores={contadores} />
+              ))}
+            </div>
+          </>
+        ) : null}
 
-        <div className="nav-titulo">
-          {nav.apps_titulo} <Icono nombre="flecha_der" tam={12} />
-        </div>
-        <div className="nav-grupo">
-          {nav.apps.map((item) => (
-            <ItemNav key={item.id} item={item} ruta={ruta} alNavegar={cerrar} contadores={contadores} />
-          ))}
-        </div>
+        {nav.apps.length > 0 ? (
+          <>
+            <div className="nav-titulo">
+              {nav.apps_titulo} <Icono nombre="flecha_der" tam={12} />
+            </div>
+            <div className="nav-grupo">
+              {nav.apps.map((item) => (
+                <ItemNav key={item.id} item={item} ruta={ruta} alNavegar={cerrar} contadores={contadores} />
+              ))}
+            </div>
+          </>
+        ) : null}
 
         <div className="lateral-pie">
           {nav.final.map((item) => (
@@ -280,15 +287,9 @@ export default function Marco({ children }) {
                   </button>
                 </div>
                 <div className="lista" style={{ borderTop: "1px solid var(--borde)" }}>
-                  {avisos.map((e) => (
-                    <div key={e.id} className="lista-item">
-                      <span className={`insignia ${e.tipo === "error" ? "critico" : "aviso"}`}>{e.tipo === "error" ? "Error" : "Apagado"}</span>
-                      <div className="crece">
-                        <div className="chico" style={{ whiteSpace: "normal" }}>{e.datos.mensaje || e.datos.detalle}</div>
-                        <div className="chico tenue">{e.bot} · {hace(e.ts, AHORA)}</div>
-                      </div>
-                    </div>
-                  ))}
+                  {avisos.length === 0 ? (
+                    <div className="lista-item chico suave">Sin avisos pendientes.</div>
+                  ) : null}
                 </div>
               </div>
             ) : null}

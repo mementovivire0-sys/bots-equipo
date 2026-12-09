@@ -37,11 +37,12 @@ def _iso_desde_ts(ts):
 
 def construir_fila_senal(clave, pick, c, an, origen="grupo", grupo="", tipster="",
                          evento="", deporte="Fútbol", seleccion="", inicio_ts=None,
-                         fuentes=None, repeticiones=1):
+                         fuentes=None, repeticiones=1, bot_id=None):
     """Arma el diccionario listo para public.senales_hq."""
+    bid = (bot_id or os.environ.get("BOT_ID") or BOT_ID).strip()
     return {
-        "clave_unica": f"{BOT_ID}:{clave}",
-        "bot_id": BOT_ID,
+        "clave_unica": f"{clave}",
+        "bot_id": bid,
         "origen": origen,
         "grupo": (grupo or "")[:140],
         "tipster": (tipster or "")[:140],
@@ -72,10 +73,12 @@ class PuenteHQ:
         cfg = cfg or {}
         self.url = (os.environ.get("SUPABASE_URL") or cfg.get("supabase_url") or "").strip().rstrip("/")
         self.clave = (os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or cfg.get("supabase_service_key") or "").strip()
+        self.bot_id = (os.environ.get("BOT_ID") or cfg.get("bot_id") or BOT_ID).strip()
+        self.bot_nombre = (os.environ.get("BOT_NOMBRE") or cfg.get("bot_nombre") or BOT_NOMBRE).strip()
         self.version = version
         self.activo = bool(self.url and self.clave)
         if self.activo:
-            log.info("Puente HeadQuarters (Supabase) ACTIVO.")
+            log.info("Puente HeadQuarters (Supabase) ACTIVO [%s].", self.bot_id)
 
     def _pedir(self, metodo, ruta, cuerpo=None, extra=None):
         if not self.activo:
@@ -106,8 +109,8 @@ class PuenteHQ:
         if not self.activo:
             return False
         fila = {
-            "bot_id": BOT_ID,
-            "nombre": BOT_NOMBRE,
+            "bot_id": self.bot_id,
+            "nombre": self.bot_nombre,
             "version": self.version,
             "estado": estado,
             "motor_ia": motor_ia or "",
@@ -133,7 +136,7 @@ class PuenteHQ:
     def leer_comandos_pendientes(self):
         if not self.activo:
             return []
-        q = urllib.parse.quote(BOT_ID, safe="")
+        q = urllib.parse.quote(self.bot_id, safe="")
         res = self._pedir(
             "GET",
             f"/rest/v1/bots_comandos?bot_id=eq.{q}&estado=eq.pendiente&order=creado_en.asc&limit=10",

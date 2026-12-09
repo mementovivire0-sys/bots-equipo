@@ -1,14 +1,12 @@
 "use client";
 
-// BOTS (Shopify: Products) — centro de control real en la nube (Supabase) + catálogo de bots del equipo.
+// BOTS — muestra ÚNICAMENTE los bots reales conectados a Supabase (0 datos falsos de ejemplo).
+// Soporta múltiples instancias simultáneas (ej. Telegram de Samuel, Italo y Rafa a la vez).
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import Tabla from "@/components/Tabla";
 import { useSesion } from "@/components/SesionContext";
-import { Boton, Insignia, Miniatura, Pagina, Tarjeta } from "@/components/ui";
-import { BOTS, AHORA } from "@/lib/demo";
+import { Boton, Insignia, Pagina, Tarjeta } from "@/components/ui";
 import { cargarEstadoBots, enviarComandoBot, esBotVivo } from "@/lib/bots_hq";
-import { dinero, hace } from "@/lib/formato";
+import { hace } from "@/lib/formato";
 
 export default function Bots() {
   const { usuario, supabaseActivo } = useSesion();
@@ -36,16 +34,12 @@ export default function Bots() {
     return () => clearInterval(t);
   }, [refrescar, supabaseActivo]);
 
-  const analista = botsReales.find((b) => b.bot_id === "analista_apuestas");
-  const analistaVivo = esBotVivo(analista?.ultimo_latido);
-  const analistaPausado = analista?.estado === "pausado";
-
-  async function mandarComando(comando, etiqueta) {
-    setEnviandoCmd(comando);
+  async function mandarComando(botId, comando, etiqueta) {
+    setEnviandoCmd(`${botId}:${comando}`);
     setAviso("");
-    const r = await enviarComandoBot({ botId: "analista_apuestas", comando, usuario });
+    const r = await enviarComandoBot({ botId, comando, usuario });
     if (r.ok) {
-      setAviso(`Comando «${etiqueta}» enviado. El bot lo ejecutará en su próximo latido (≤30 s).`);
+      setAviso(`Comando «${etiqueta}» enviado a ${botId}. El bot lo ejecutará en ≤30 s.`);
       await refrescar();
     } else {
       setAviso(r.error || "No se pudo enviar el comando.");
@@ -56,94 +50,103 @@ export default function Bots() {
   return (
     <Pagina
       titulo="Bots"
-      subtitulo="Control remoto en tiempo real vía Supabase (Opción B · 24/7 en la nube)"
+      subtitulo="Solo bots reales conectados a HeadQuarters vía Supabase (sin datos de ejemplo)"
       ancho="ancha"
       acciones={
         <>
-          <Boton onClick={refrescar} disabled={cargando}>{cargando ? "Actualizando…" : "Actualizar estado"}</Boton>
-          <Boton tipo="primario" href="/senales">Ver señales en vivo</Boton>
+          <Boton onClick={refrescar} disabled={cargando}>{cargando ? "Actualizando…" : "Actualizar"}</Boton>
+          <Boton tipo="primario" href="/senales">Ver señales</Boton>
         </>
       }
     >
-      {/* Panel en vivo del Analista de apuestas conectado por Supabase */}
-      <Tarjeta
-        titulo="Analista de apuestas · Conexión en la nube"
-        accion={
-          analista ? (
-            <Insignia tono={analistaVivo ? (analistaPausado ? "atencion" : "exito") : "critico"}>
-              {analistaVivo ? (analistaPausado ? "En pausa" : "Vivo") : "Sin señal reciente"}
-            </Insignia>
-          ) : (
-            <Insignia tono="atencion">Esperando primer latido</Insignia>
-          )
-        }
-        style={{ marginBottom: 16 }}
-      >
-        {analista ? (
-          <div className="pila" style={{ gap: 12 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
-              <div style={{ padding: 10, borderRadius: 10, background: "var(--fondo-suave)", border: "1px solid var(--borde)" }}>
-                <div className="chico suave">Último latido</div>
-                <div className="fuerte num" style={{ marginTop: 2 }}>{hace(analista.ultimo_latido, new Date().toISOString())}</div>
-              </div>
-              <div style={{ padding: 10, borderRadius: 10, background: "var(--fondo-suave)", border: "1px solid var(--borde)" }}>
-                <div className="chico suave">Motor IA</div>
-                <div className="fuerte" style={{ marginTop: 2 }}>{analista.motor_ia || "—"}</div>
-              </div>
-              <div style={{ padding: 10, borderRadius: 10, background: "var(--fondo-suave)", border: "1px solid var(--borde)" }}>
-                <div className="chico suave">Análisis hoy</div>
-                <div className="fuerte num" style={{ marginTop: 2 }}>{analista.picks_hoy} / {analista.max_analisis_dia}</div>
-              </div>
-              <div style={{ padding: 10, borderRadius: 10, background: "var(--fondo-suave)", border: "1px solid var(--borde)" }}>
-                <div className="chico suave">Grupos escuchando</div>
-                <div className="fuerte num" style={{ marginTop: 2 }}>{(analista.grupos_escuchando || []).length}</div>
-              </div>
-            </div>
+      <div className="pila">
+        {aviso ? (
+          <div className="banner">
+            <div className="crece"><p>{aviso}</p></div>
+          </div>
+        ) : null}
 
-            <div className="fila" style={{ flexWrap: "wrap", gap: 8 }}>
-              <Boton
-                tipo="primario"
-                onClick={() => mandarComando(analistaPausado ? "reanudar" : "pausar", analistaPausado ? "Reanudar" : "Pausar")}
-                disabled={Boolean(enviandoCmd)}
-              >
-                {analistaPausado ? "Reanudar análisis" : "Pausar análisis"}
-              </Boton>
-              <Boton onClick={() => mandarComando("tanda_propios", "Lanzar Picks Propios")} disabled={Boolean(enviandoCmd)}>
-                Lanzar Picks Propios ahora
-              </Boton>
-              <Boton onClick={() => mandarComando("repasar", "Repasar últimas 6h")} disabled={Boolean(enviandoCmd)}>
-                Repasar últimas 6h
-              </Boton>
-            </div>
-          </div>
-        ) : (
-          <div className="pila" style={{ gap: 8 }}>
-            <p className="suave" style={{ margin: 0 }}>
-              HeadQuarters ya tiene las tablas en vivo en Supabase (<code className="codigo">bots_estado</code>,{" "}
-              <code className="codigo">senales_hq</code> y <code className="codigo">bots_comandos</code>). En cuanto despliegues{" "}
-              <code className="codigo">bots/analista_apuestas/</code> en Railway/Render (guía{" "}
-              <code className="codigo">DESPLEGAR_NUBE.md</code>) con tus variables de entorno, el bot aparecerá aquí como{" "}
-              <strong>Vivo</strong> en menos de 30 segundos.
+        {botsReales.length === 0 ? (
+          <Tarjeta titulo="Sin bots conectados todavía">
+            <p className="suave" style={{ margin: 0, lineHeight: 1.6 }}>
+              Todavía no hay ningún bot encendido enviando señal de vida a HeadQuarters. En cuanto despliegues{" "}
+              <code className="codigo">bots/analista_apuestas/</code> en Railway o Render con tus claves de Telegram, IA y Supabase, aparecerá aquí automáticamente en menos de 30 segundos.
             </p>
-            <div className="fila" style={{ flexWrap: "wrap", gap: 8 }}>
-              <Boton onClick={() => mandarComando("tanda_propios", "Lanzar Picks Propios")} disabled={!usuario || Boolean(enviandoCmd)}>
-                Dejar comando de prueba en cola
-              </Boton>
-              <Boton href="/senales/analista-craft">Abrir Maqueta C.R.A.F.T.</Boton>
-            </div>
-          </div>
+            <p className="chico suave" style={{ marginTop: 10, marginBottom: 0 }}>
+              Pueden conectarse varios Telegram a la vez (uno por socio) poniendo un <code className="codigo">BOT_ID</code> distinto en cada instancia (ej. <code className="codigo">analista_samuel</code>, <code className="codigo">analista_italo</code>, <code className="codigo">analista_rafa</code>).
+            </p>
+          </Tarjeta>
+        ) : (
+          botsReales.map((bot) => {
+            const vivo = esBotVivo(bot.ultimo_latido);
+            const pausado = bot.estado === "pausado";
+            return (
+              <Tarjeta
+                key={bot.bot_id}
+                titulo={bot.nombre}
+                accion={
+                  <div className="fila" style={{ gap: 8 }}>
+                    <span className="codigo chico">v{bot.version}</span>
+                    <Insignia tono={vivo ? (pausado ? "atencion" : "exito") : "critico"}>
+                      {vivo ? (pausado ? "En pausa" : "Vivo") : "Sin señal reciente"}
+                    </Insignia>
+                  </div>
+                }
+              >
+                <div className="pila" style={{ gap: 12 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10 }}>
+                    <div style={{ padding: 10, borderRadius: 10, background: "var(--fondo-suave)", border: "1px solid var(--borde)" }}>
+                      <div className="chico suave">Último latido</div>
+                      <div className="fuerte num" style={{ marginTop: 2 }}>{hace(bot.ultimo_latido, new Date().toISOString())}</div>
+                    </div>
+                    <div style={{ padding: 10, borderRadius: 10, background: "var(--fondo-suave)", border: "1px solid var(--borde)" }}>
+                      <div className="chico suave">Motor IA</div>
+                      <div className="fuerte" style={{ marginTop: 2 }}>{bot.motor_ia || "—"}</div>
+                    </div>
+                    <div style={{ padding: 10, borderRadius: 10, background: "var(--fondo-suave)", border: "1px solid var(--borde)" }}>
+                      <div className="chico suave">Análisis hoy</div>
+                      <div className="fuerte num" style={{ marginTop: 2 }}>{bot.picks_hoy} / {bot.max_analisis_dia}</div>
+                    </div>
+                    <div style={{ padding: 10, borderRadius: 10, background: "var(--fondo-suave)", border: "1px solid var(--borde)" }}>
+                      <div className="chico suave">Grupos escuchando</div>
+                      <div className="fuerte num" style={{ marginTop: 2 }}>{(bot.grupos_escuchando || []).length}</div>
+                    </div>
+                  </div>
+
+                  {(bot.grupos_escuchando || []).length > 0 ? (
+                    <div className="chico suave">
+                      <strong>Grupos activos:</strong> {(bot.grupos_escuchando || []).join(" · ")}
+                    </div>
+                  ) : null}
+
+                  <div className="fila" style={{ flexWrap: "wrap", gap: 8 }}>
+                    <Boton
+                      tipo="primario"
+                      onClick={() => mandarComando(bot.bot_id, pausado ? "reanudar" : "pausar", pausado ? "Reanudar" : "Pausar")}
+                      disabled={Boolean(enviandoCmd)}
+                    >
+                      {pausado ? "Reanudar análisis" : "Pausar análisis"}
+                    </Boton>
+                    <Boton onClick={() => mandarComando(bot.bot_id, "tanda_propios", "Lanzar Picks Propios")} disabled={Boolean(enviandoCmd)}>
+                      Lanzar Picks Propios ahora
+                    </Boton>
+                    <Boton onClick={() => mandarComando(bot.bot_id, "repasar", "Repasar últimas 6h")} disabled={Boolean(enviandoCmd)}>
+                      Repasar últimas 6h
+                    </Boton>
+                  </div>
+                </div>
+              </Tarjeta>
+            );
+          })
         )}
 
-        {aviso ? <p className="chico" style={{ marginTop: 10, marginBottom: 0 }}>{aviso}</p> : null}
-
         {comandos.length > 0 ? (
-          <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--borde)" }}>
-            <div className="chico fuerte" style={{ marginBottom: 6 }}>Últimos comandos enviados desde HQ</div>
-            <div className="pila" style={{ gap: 6 }}>
-              {comandos.slice(0, 5).map((c) => (
+          <Tarjeta titulo="Historial de comandos enviados desde HQ">
+            <div className="pila" style={{ gap: 8 }}>
+              {comandos.slice(0, 8).map((c) => (
                 <div key={c.id} className="fila entre chico" style={{ gap: 8 }}>
                   <span>
-                    <code className="codigo">{c.comando}</code> · por {c.solicitado_por_nombre || "Socio"}
+                    <code className="codigo">{c.bot_id}</code> · <code className="codigo">{c.comando}</code> · por {c.solicitado_por_nombre || "Socio"}
                     {c.respuesta ? <span className="suave"> — {c.respuesta}</span> : null}
                   </span>
                   <Insignia tono={c.estado === "ejecutado" ? "exito" : c.estado === "error" ? "critico" : "atencion"}>
@@ -152,54 +155,9 @@ export default function Bots() {
                 </div>
               ))}
             </div>
-          </div>
+          </Tarjeta>
         ) : null}
-      </Tarjeta>
-
-      <Tabla
-        id="tabla-bots"
-        filas={BOTS.map((b) =>
-          b.id === "analista_apuestas" && analista
-            ? {
-                ...b,
-                estado: analistaPausado ? "Borrador" : "Activo",
-                vivo: analistaVivo,
-                latido: analista.ultimo_latido,
-                version: analista.version || b.version,
-              }
-            : b
-        )}
-        buscarEn={["nombre", "duenio", "area"]}
-        enlace={(b) => `/bots/${b.id}`}
-        accionesMasivas={["Encender", "Apagar", "Archivar"]}
-        pestanas={[
-          { titulo: "Todos" },
-          { titulo: "Activos", filtro: (b) => b.estado === "Activo" },
-          { titulo: "Borradores", filtro: (b) => b.estado === "Borrador" },
-          { titulo: "Archivados", filtro: (b) => b.estado === "Archivado" },
-        ]}
-        columnas={[
-          { clave: "nombre", titulo: "Bot", render: (b) => (
-              <Link href={`/bots/${b.id}`} className="fila" style={{ gap: 12 }}>
-                <Miniatura texto={b.nombre} />
-                <span className="fuerte">{b.nombre}</span>
-              </Link>
-            ) },
-          { clave: "estado", titulo: "Estado", render: (b) => <Insignia>{b.estado}</Insignia> },
-          { clave: "vivo", titulo: "Señal de vida", render: (b) =>
-              b.estado === "Archivado" ? <span className="tenue">—</span> : (
-                <span className="fila">
-                  {b.vivo ? <span className="latido" /> : <span style={{ width: 8, height: 8, borderRadius: 4, background: "#b5b5b5" }} />}
-                  <span className={b.vivo ? "" : "suave"}>{b.latido ? hace(b.latido, AHORA) : "nunca"}</span>
-                </span>
-              ) },
-          { clave: "area", titulo: "Área" },
-          { clave: "version", titulo: "Versión", render: (b) => <span className="codigo">v{b.version}</span> },
-          { clave: "duenio", titulo: "Último en tocarlo" },
-          { clave: "estrategias", titulo: "Estrategias", derecha: true },
-          { clave: "beneficioMes", titulo: "Beneficio (mes)", derecha: true, render: (b) => <span className={b.beneficioMes >= 0 ? "" : "baja"}>{dinero(b.beneficioMes)}</span> },
-        ]}
-      />
+      </div>
     </Pagina>
   );
 }
