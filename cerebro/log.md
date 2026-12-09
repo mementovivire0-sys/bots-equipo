@@ -152,4 +152,10 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Añadido test `test_paginas_legales_publicas` y desplegado en producción en `https://headquarters-hq.vercel.app`.
 - versión: 0.7.2
 
+## [2026-12-08] samuel | dashboard | cambio | Rediseño editorial de /privacidad y /terminos estilo Shopify
+- Rediseñadas `dashboard/panel/app/privacidad/page.js`, `terminos/page.js` y añadidos estilos `.legal-*` en `globals.css` con barra fija, hero luminoso, índice lateral sticky, tarjetas de valores y tablas transparentes de datos y proveedores.
+- Desplegado en producción en `https://headquarters-hq.vercel.app`.
+- versión: 0.7.3
+
+
 
