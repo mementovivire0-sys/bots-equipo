@@ -1,5 +1,11 @@
 # Cambios — dashboard
 
+## 0.7.3 · 2026-12-08 · Samuel
+- Rediseño editorial completo de `/privacidad` y `/terminos` inspirado en la Política de Privacidad de Shopify:
+  - Barra superior fija con logo **HeadQuarters**, pestañas `Privacidad` / `Términos` y botón `Iniciar sesión`.
+  - Cabecera luminosa verde-blanco, tabla de contenidos lateral fija (`sticky`), 3 tarjetas de valores, tablas detalladas de categorías de datos y proveedores (Supabase, Vercel, Brevo, Google OAuth), sección de IA, seguridad, cookies y contacto.
+- Probado con `pytest`, `herramientas/verificar.py` y despliegue en producción en `https://headquarters-hq.vercel.app`.
+
 ## 0.7.2 · 2026-12-08 · Samuel
 - Creadas páginas públicas de **Política de privacidad** (`/privacidad`) y **Términos de uso** (`/terminos`) con diseño HeadQuarters y acceso abierto sin login en `Marco.jsx`, para habilitar la verificación de marca y publicación en producción de Google OAuth.
 - Añadidos enlaces discretos `Privacidad · Términos` en el pie de `/login` y test `test_paginas_legales_publicas`. Probado con `pytest`, `herramientas/verificar.py` y despliegue en producción en `https://headquarters-hq.vercel.app`.
