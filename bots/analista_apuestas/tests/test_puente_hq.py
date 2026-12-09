@@ -64,7 +64,24 @@ def test_grupos_ids_y_propios_en_hq():
     assert "self.puente.subir_senal" in p_txt
     assert PuenteHQ({}).leer_grupos_activos() == []
     assert PuenteHQ({}).actualizar_resultado("clave", "GANADA", "2-1") is False
+    assert PuenteHQ({}).subir_avatar_grupo(999, b"img") is None
     with open(os.path.join(CARPETA, "resultados.py"), encoding="utf-8") as f:
         r_txt = f.read()
     assert "actualizar_resultado" in r_txt
+
+    fila_con_avatar = construir_fila_senal(
+        clave="a|b|c",
+        pick={},
+        c={},
+        an={},
+        origen="grupo",
+        grupo="TipsAnalistas",
+        tipster="",
+        evento="A vs B",
+        deporte="Fútbol",
+        seleccion="Over 2.5",
+        avatar_url="https://ejemplo.supabase.co/storage/v1/object/public/avatares-grupos/-100123.jpg",
+    )
+    assert fila_con_avatar["avatar_url"].endswith("-100123.jpg")
+
 

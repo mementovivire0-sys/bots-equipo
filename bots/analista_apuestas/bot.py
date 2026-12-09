@@ -451,7 +451,25 @@ async def main():
             log.info("Carpetas de Telegram usadas: %s (%d chats)", ", ".join(nombres), len(ids))
         return ids
 
-    catalogo_chats = {}  # chat_id -> {"id": int, "nombre": str, "tipo": str}
+    catalogo_chats = {}  # chat_id -> {"id": int, "nombre": str, "tipo": str, "avatar_url": str|None}
+    avatares_grupos = {}  # chat_id -> url o ""
+
+    async def asegurar_avatar(chat_id, entity):
+        if not puente.activo or chat_id in avatares_grupos:
+            return avatares_grupos.get(chat_id) or None
+        avatares_grupos[chat_id] = ""
+        try:
+            foto = await cliente.download_profile_photo(entity, file=bytes)
+            if foto:
+                url = await asyncio.to_thread(puente.subir_avatar_grupo, chat_id, foto)
+                if url:
+                    avatares_grupos[chat_id] = url
+                    if chat_id in catalogo_chats:
+                        catalogo_chats[chat_id]["avatar_url"] = url
+                    return url
+        except Exception as ex:
+            log.debug("Sin avatar para %s: %s", chat_id, ex)
+        return None
 
     async def escanear(dlgs, ids_hq=None):
         env_palabras = [p.strip() for p in (os.environ.get("PALABRAS_GRUPOS") or "").split(",") if p.strip()]
@@ -490,11 +508,13 @@ async def main():
                 "id": d.id,
                 "nombre": d.name or str(d.id),
                 "tipo": "Canal" if d.is_channel and not d.is_group else "Grupo",
+                "avatar_url": avatares_grupos.get(d.id) or None,
             }
             coincide = (d.id in ids_extra) or (d.id in de_carpeta) or any(p in n for p in palabras)
             if coincide and not any(x in n for x in excluir):
                 nuevos[d.id] = d.name
                 entidades[d.id] = d.entity
+                await asegurar_avatar(d.id, d.entity)
         return nuevos
 
     with open(os.path.join(CARPETA, "mis_chats.txt"), "w", encoding="utf-8") as f:
@@ -756,6 +776,7 @@ async def main():
                     tipster=tipster, evento=evento_txt, deporte=sels[0].get("deporte") or "Fútbol",
                     seleccion=seleccion_txt, inicio_ts=inicio_min, fuentes=[fuente], repeticiones=1,
                     link_telegram=origen.get("link") or f"https://web.telegram.org/a/#{chat_id}",
+                    avatar_url=avatares_grupos.get(chat_id) or None,
                 )
                 await asyncio.to_thread(puente.subir_senal, fila_hq)
             except Exception as ex:

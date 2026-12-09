@@ -2,6 +2,10 @@
 
 Formato: versión · fecha · dev. Lo más nuevo arriba. Cada entrada dice **qué cambió** y **cómo se probó**.
 
+## 1.5.0 · 2026-12-09 · Samuel
+- Descarga y subida automática de la **foto de perfil de cada grupo activo de Telegram** al bucket `avatares-grupos` de Supabase (`puente_hq.py` + `bot.py`), enviando `avatar_url` en `senales_hq` y `bots_estado`.
+- Probado con `pytest` y `herramientas/verificar.py`.
+
 ## 1.4.1 · 2026-12-09 · Samuel
 - Arreglo: `escanear()` en `bot.py` ahora excluye siempre por nombre los canales propios del bot (`📊 Apuestas IA`, `🎯 Analista de Picks IA`, `🧠 Picks Propios IA`) para que nunca vuelva a analizar sus propias publicaciones tras un reinicio en la nube.
 - Añadido `link_telegram` en `puente_hq.py` y `bot.py` para abrir el grupo/mensaje exacto en Telegram en 1 clic desde HeadQuarters.

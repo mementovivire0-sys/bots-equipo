@@ -5,9 +5,9 @@
 // ocultado automático de partidos ya finalizados en Activas, hover en Análisis del bot y KingDeportes por defecto.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import LogoHQ from "@/components/LogoHQ";
+import AvatarGrupo from "@/components/AvatarGrupo";
 import { useSesion } from "@/components/SesionContext";
-import { Boton, Datos, Insignia, Miniatura, Pagina, Progreso, Tarjeta } from "@/components/ui";
+import { Boton, Datos, Insignia, Pagina, Progreso, Tarjeta } from "@/components/ui";
 import { cargarEstadoBots, cargarSenalesReales } from "@/lib/bots_hq";
 import { PREFS_DEFECTO, leerPreferencias } from "@/lib/preferencias";
 import { supabase, SUPABASE_ACTIVO } from "@/lib/supabase";
@@ -42,30 +42,15 @@ function esFinalizadaOCaducada(s) {
   return false;
 }
 
-function AvatarSenal({ origen, fuente }) {
-  if (origen === "propio" || String(fuente || "").toLowerCase().includes("picks propios")) {
-    return (
-      <span
-        className="miniatura"
-        title="Pick propio generado por la IA de HeadQuarters"
-        style={{
-          background: "linear-gradient(135deg, #064e3b, #10b981)",
-          borderColor: "transparent",
-          display: "inline-grid",
-          placeItems: "center",
-        }}
-      >
-        <LogoHQ tam={22} />
-      </span>
-    );
-  }
-  return <Miniatura texto={fuente} />;
+function AvatarSenal({ origen, fuente, avatarUrl }) {
+  return <AvatarGrupo origen={origen} nombre={fuente} avatarUrl={avatarUrl} />;
 }
 
 export default function Senales() {
   const { usuario, datosVista, registrarEntrada, supabaseActivo } = useSesion();
   const [senalesReales, setSenalesReales] = useState([]);
   const [mapaGrupoId, setMapaGrupoId] = useState({});
+  const [mapaGrupoAvatar, setMapaGrupoAvatar] = useState({});
   const [cargando, setCargando] = useState(false);
   const [vista, setVista] = useState("bandeja"); // "bandeja" | "ranking"
   const [filtro, setFiltro] = useState("Activas");
@@ -103,12 +88,18 @@ export default function Senales() {
     if (res.ok) setSenalesReales(res.senales);
     if (botsRes.ok) {
       const mapa = {};
+      const avatares = {};
       for (const b of botsRes.bots || []) {
         for (const g of b.grupos_disponibles || []) {
-          if (g?.nombre && g?.id) mapa[String(g.nombre).trim()] = g.id;
+          if (g?.nombre) {
+            const clave = String(g.nombre).trim();
+            if (g.id) mapa[clave] = g.id;
+            if (g.avatar_url) avatares[clave] = g.avatar_url;
+          }
         }
       }
       setMapaGrupoId(mapa);
+      setMapaGrupoAvatar(avatares);
     }
     setCargando(false);
   }, [supabaseActivo]);
@@ -154,6 +145,7 @@ export default function Senales() {
           id: s.id,
           fuente,
           origen: s.origen || "grupo",
+          avatarUrl: s.avatar_url || mapaGrupoAvatar[fuente] || null,
           botId: s.bot_id || "analista_apuestas",
           tipster: s.tipster || "",
           fecha: s.creado_en,
@@ -177,7 +169,7 @@ export default function Senales() {
           texto: `${s.evento}\n${s.seleccion}${s.cuota ? ` @${Number(s.cuota).toFixed(2)}` : ""}`,
         };
       }),
-    [senalesReales, mapaGrupoId]
+    [senalesReales, mapaGrupoId, mapaGrupoAvatar]
   );
 
   // Chips de grupos con el conteo real de señales de cada grupo
@@ -196,9 +188,10 @@ export default function Senales() {
     for (const s of items) {
       const nombre = s.fuente;
       if (!mapa[nombre]) {
-        mapa[nombre] = { grupo: nombre, origen: s.origen, total: 0, buenas: 0, ganadas: 0, perdidas: 0, nulas: 0, unidades: 0 };
+        mapa[nombre] = { grupo: nombre, origen: s.origen, avatarUrl: s.avatarUrl || null, total: 0, buenas: 0, ganadas: 0, perdidas: 0, nulas: 0, unidades: 0 };
       }
       const g = mapa[nombre];
+      if (!g.avatarUrl && s.avatarUrl) g.avatarUrl = s.avatarUrl;
       g.total += 1;
       if (s.veredicto === "BUENA") g.buenas += 1;
       if (s.resultadoPick === "ganada") {
@@ -331,7 +324,7 @@ export default function Senales() {
                 <div className="pila" style={{ gap: 12 }}>
                   <div className="fila entre" style={{ gap: 10 }}>
                     <div className="fila" style={{ gap: 10, minWidth: 0 }}>
-                      <AvatarSenal origen={g.origen} fuente={g.grupo} />
+                      <AvatarSenal origen={g.origen} fuente={g.grupo} avatarUrl={g.avatarUrl} />
                       <div style={{ minWidth: 0 }}>
                         <div className="fuerte" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           #{idx + 1} · {g.grupo}
@@ -432,7 +425,7 @@ export default function Senales() {
                       width: "100%",
                     }}
                   >
-                    <AvatarSenal origen={x.origen} fuente={x.fuente} />
+                    <AvatarSenal origen={x.origen} fuente={x.fuente} avatarUrl={x.avatarUrl} />
                     <div className="crece" style={{ minWidth: 0 }}>
                       <div className="fila entre">
                         <span className="fuerte" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.evento}</span>
@@ -462,6 +455,7 @@ export default function Senales() {
                 titulo={m.evento}
                 accion={
                   <div className="fila" style={{ gap: 8, flexWrap: "wrap" }}>
+                    <AvatarGrupo origen={m.origen} nombre={m.fuente} avatarUrl={m.avatarUrl} tamano={24} />
                     <span className="chico suave">{m.fuente} · {hace(m.fecha, new Date().toISOString())}</span>
                     {m.linkTelegram ? (
                       <a

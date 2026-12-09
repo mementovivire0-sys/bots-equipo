@@ -37,7 +37,8 @@ def _iso_desde_ts(ts):
 
 def construir_fila_senal(clave, pick, c, an, origen="grupo", grupo="", tipster="",
                          evento="", deporte="Fútbol", seleccion="", inicio_ts=None,
-                         fuentes=None, repeticiones=1, bot_id=None, link_telegram=None):
+                         fuentes=None, repeticiones=1, bot_id=None, link_telegram=None,
+                         avatar_url=None):
     """Arma el diccionario listo para public.senales_hq."""
     bid = (bot_id or os.environ.get("BOT_ID") or BOT_ID).strip()
     return {
@@ -65,6 +66,7 @@ def construir_fila_senal(clave, pick, c, an, origen="grupo", grupo="", tipster="
         "repeticiones": int(repeticiones or 1),
         "fuentes": list(fuentes or []),
         "link_telegram": (link_telegram or "")[:300] or None,
+        "avatar_url": (avatar_url or "")[:400] or None,
         "actualizado_en": _iso_ahora(),
     }
 
@@ -103,6 +105,30 @@ class PuenteHQ:
             return None
         except Exception as ex:
             log.warning("HQ Supabase error de red: %s", ex)
+            return None
+
+    def subir_avatar_grupo(self, chat_id, img_bytes):
+        """Sube la foto de perfil del grupo de Telegram al bucket público avatares-grupos."""
+        if not self.activo or not img_bytes:
+            return None
+        nombre = f"{abs(int(chat_id))}.jpg"
+        headers = {
+            "apikey": self.clave,
+            "Authorization": "Bearer " + self.clave,
+            "Content-Type": "image/jpeg",
+            "x-upsert": "true",
+        }
+        req = urllib.request.Request(
+            f"{self.url}/storage/v1/object/avatares-grupos/{nombre}",
+            data=img_bytes,
+            method="POST",
+            headers=headers,
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20):
+                return f"{self.url}/storage/v1/object/public/avatares-grupos/{nombre}"
+        except Exception as ex:
+            log.warning("HQ subir_avatar_grupo %s: %s", chat_id, ex)
             return None
 
     def latir(self, estado="activo", motor_ia="", grupos=None, grupos_disponibles=None,
