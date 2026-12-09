@@ -243,14 +243,14 @@ def test_puente_bots_supabase_en_hq():
     assert os.path.isfile(sql_path), "Falta dashboard/supabase/bots_hq.sql"
     with open(sql_path, encoding="utf-8") as f:
         sql = f.read().lower()
-    for tabla in ("public.bots_estado", "public.senales_hq", "public.bots_comandos"):
+    for tabla in ("public.bots_estado", "public.senales_hq", "public.bots_comandos", "public.bots_grupos_config"):
         assert tabla in sql, f"Falta la tabla {tabla} en bots_hq.sql"
     assert "enable row level security" in sql
 
     assert os.path.isfile(os.path.join(PANEL, "lib", "bots_hq.js"))
     with open(os.path.join(PANEL, "app", "bots", "page.js"), encoding="utf-8") as f:
         bots_txt = f.read()
-    assert "cargarEstadoBots" in bots_txt and "enviarComandoBot" in bots_txt
+    assert "cargarEstadoBots" in bots_txt and "enviarComandoBot" in bots_txt and "guardarGruposBot" in bots_txt
     with open(os.path.join(PANEL, "app", "senales", "page.js"), encoding="utf-8") as f:
         sen_txt = f.read()
     assert "cargarSenalesReales" in sen_txt and "registrarEntrada" in sen_txt

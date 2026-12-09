@@ -223,6 +223,13 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - `bot.py` añade soporte de `GRUPOS_IDS` y `PALABRAS_GRUPOS` para escuchar grupos exactos de Telegram aunque no tengan la palabra "APUESTA" en el nombre.
 - versión: 1.2.0
 
+## [2026-12-09] samuel | dashboard + analista_apuestas | cambio | Gestión visual de grupos de Telegram en 1 clic desde HeadQuarters
+- Creada tabla `public.bots_grupos_config` + columna `grupos_disponibles` en `bots_estado` (`bots_hq.sql` + migración en Supabase).
+- En **HQ → Bots** (`/bots`) ahora aparece el catálogo de todos los grupos/canales de tu Telegram con botón **Activar / Quitar** en 1 clic y caja rápida para pegar enlace de Telegram Web.
+- El bot (`analista_apuestas` v1.3.0) sincroniza los grupos activados/quitados cada 30 s en vivo y repasa automáticamente los mensajes recientes de cada grupo nuevo activado.
+- versión: dashboard 0.12.0 · analista_apuestas 1.3.0
+
+
 
 
 

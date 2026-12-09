@@ -451,11 +451,13 @@ async def main():
             log.info("Carpetas de Telegram usadas: %s (%d chats)", ", ".join(nombres), len(ids))
         return ids
 
-    async def escanear(dlgs):
+    catalogo_chats = {}  # chat_id -> {"id": int, "nombre": str, "tipo": str}
+
+    async def escanear(dlgs, ids_hq=None):
         env_palabras = [p.strip() for p in (os.environ.get("PALABRAS_GRUPOS") or "").split(",") if p.strip()]
         palabras = [norm(p) for p in (env_palabras or cfg.get("palabras_grupos", ["APUESTA"])) if p]
         excluir = [norm(p) for p in cfg.get("excluir_grupos", []) if p]
-        ids_extra = set()
+        ids_extra = set(ids_hq or [])
         for raw_id in (os.environ.get("GRUPOS_IDS") or "").split(","):
             raw_id = raw_id.strip()
             if raw_id:
@@ -473,6 +475,11 @@ async def main():
         for d in dlgs:
             if d.id in (canal_id, canal_propios_id, foro_id) or not (d.is_group or d.is_channel):
                 continue
+            catalogo_chats[d.id] = {
+                "id": d.id,
+                "nombre": d.name or str(d.id),
+                "tipo": "Canal" if d.is_channel and not d.is_group else "Grupo",
+            }
             n = norm(d.name)
             coincide = (d.id in ids_extra) or (d.id in de_carpeta) or any(p in n for p in palabras)
             if coincide and not any(x in n for x in excluir):
@@ -1010,8 +1017,26 @@ async def main():
     async def bucle_hq():
         if not puente.activo:
             return
+        ultimos_ids_hq = None
         while True:
             try:
+                ids_hq = await asyncio.to_thread(puente.leer_grupos_activos)
+                ids_hq_set = set(ids_hq)
+                if ultimos_ids_hq is None or ids_hq_set != ultimos_ids_hq:
+                    antes_fuentes = set(fuentes.keys())
+                    dlgs_now = [d async for d in cliente.iter_dialogs()]
+                    nuevos_f = await escanear(dlgs_now, ids_hq=ids_hq_set)
+                    fuentes.clear()
+                    fuentes.update(nuevos_f)
+                    agregados = set(fuentes.keys()) - antes_fuentes
+                    quitados = antes_fuentes - set(fuentes.keys())
+                    if agregados:
+                        log.info("HQ activó grupo(s): %s", ", ".join(fuentes[i] for i in agregados))
+                        asyncio.create_task(seguro(repasar(12, tope=15, forzar=False)))
+                    if quitados:
+                        log.info("HQ quitó %d grupo(s).", len(quitados))
+                    ultimos_ids_hq = ids_hq_set
+
                 e_ = leer_estado()
                 hoy_inicio = dt.datetime.now(tz).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
                 await asyncio.to_thread(
@@ -1019,6 +1044,7 @@ async def main():
                     estado="pausado" if e_.get("pausado") else "activo",
                     motor_ia=motor,
                     grupos=list(fuentes.values()),
+                    grupos_disponibles=list(catalogo_chats.values()),
                     picks_hoy=db.analizados_hoy(hoy_inicio),
                     picks_total=db.total(),
                     max_analisis_dia=int(cfg.get("max_analisis_por_dia") or 120),

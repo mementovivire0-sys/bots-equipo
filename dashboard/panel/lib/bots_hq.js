@@ -1,5 +1,5 @@
-// Cliente ligero de Supabase para el puente en tiempo real entre los bots (Opción B) y HeadQuarters.
-// Lee public.bots_estado, public.senales_hq y public.bots_comandos, y envía comandos permitidos.
+// Cliente ligero de Supabase para el puente en tiempo real entre los bots y HeadQuarters.
+// Lee public.bots_estado, public.bots_grupos_config, public.senales_hq y public.bots_comandos.
 import { supabase, SUPABASE_ACTIVO } from "@/lib/supabase";
 
 export function esBotVivo(ultimoLatidoIso, ventanaSegundos = 180) {
@@ -10,15 +10,41 @@ export function esBotVivo(ultimoLatidoIso, ventanaSegundos = 180) {
 }
 
 export async function cargarEstadoBots() {
-  if (!SUPABASE_ACTIVO || !supabase) return { ok: false, bots: [], comandos: [] };
-  const [{ data: bots, error: e1 }, { data: comandos, error: e2 }] = await Promise.all([
+  if (!SUPABASE_ACTIVO || !supabase) return { ok: false, bots: [], comandos: [], gruposConfig: {} };
+  const [{ data: bots, error: e1 }, { data: comandos, error: e2 }, { data: gCfg }] = await Promise.all([
     supabase.from("bots_estado").select("*").order("actualizado_en", { ascending: false }),
     supabase.from("bots_comandos").select("*").order("creado_en", { ascending: false }).limit(15),
+    supabase.from("bots_grupos_config").select("bot_id, grupos_ids"),
   ]);
   if (e1 || e2) {
-    return { ok: false, error: (e1 || e2)?.message || "Error leyendo bots", bots: [], comandos: [] };
+    return { ok: false, error: (e1 || e2)?.message || "Error leyendo bots", bots: [], comandos: [], gruposConfig: {} };
   }
-  return { ok: true, bots: bots || [], comandos: comandos || [] };
+  const gruposConfig = {};
+  for (const row of gCfg || []) {
+    gruposConfig[row.bot_id] = Array.isArray(row.grupos_ids) ? row.grupos_ids.map(Number).filter(Number.isFinite) : [];
+  }
+  return { ok: true, bots: bots || [], comandos: comandos || [], gruposConfig };
+}
+
+export async function guardarGruposBot({ botId, gruposIds, usuario }) {
+  if (!SUPABASE_ACTIVO || !supabase) {
+    return { ok: false, error: "Supabase no está configurado." };
+  }
+  if (!usuario?.id) {
+    return { ok: false, error: "Inicia sesión para editar los grupos del bot." };
+  }
+  const limpios = Array.from(new Set((gruposIds || []).map(Number).filter(Number.isFinite)));
+  const { error } = await supabase.from("bots_grupos_config").upsert(
+    {
+      bot_id: botId,
+      grupos_ids: limpios,
+      actualizado_por: usuario.id,
+      actualizado_en: new Date().toISOString(),
+    },
+    { onConflict: "bot_id" }
+  );
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, gruposIds: limpios };
 }
 
 export async function cargarSenalesReales(limite = 60) {

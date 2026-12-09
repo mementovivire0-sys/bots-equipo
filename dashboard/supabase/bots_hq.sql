@@ -17,6 +17,7 @@ create table if not exists public.bots_estado (
   estado text not null default 'inactivo',       -- activo | pausado | error | inactivo
   motor_ia text,
   grupos_escuchando jsonb not null default '[]'::jsonb,
+  grupos_disponibles jsonb not null default '[]'::jsonb,
   picks_hoy int not null default 0,
   picks_total int not null default 0,
   max_analisis_dia int not null default 120,
@@ -107,3 +108,33 @@ create policy "Usuarios envian comandos permitidos"
     and estado = 'pendiente'
     and comando in ('pausar', 'reanudar', 'tanda_propios', 'repasar')
   );
+
+-- 4. Configuración visual de grupos de Telegram activados/quitados desde HQ
+create table if not exists public.bots_grupos_config (
+  bot_id text primary key,
+  grupos_ids jsonb not null default '[]'::jsonb,
+  actualizado_por uuid references auth.users(id),
+  actualizado_en timestamptz not null default now()
+);
+
+alter table public.bots_grupos_config enable row level security;
+
+drop policy if exists "Usuarios ven config de grupos" on public.bots_grupos_config;
+create policy "Usuarios ven config de grupos"
+  on public.bots_grupos_config for select
+  to authenticated
+  using (true);
+
+drop policy if exists "Usuarios guardan config de grupos" on public.bots_grupos_config;
+create policy "Usuarios guardan config de grupos"
+  on public.bots_grupos_config for insert
+  to authenticated
+  with check (auth.uid() = actualizado_por);
+
+drop policy if exists "Usuarios actualizan config de grupos" on public.bots_grupos_config;
+create policy "Usuarios actualizan config de grupos"
+  on public.bots_grupos_config for update
+  to authenticated
+  using (true)
+  with check (auth.uid() = actualizado_por);
+

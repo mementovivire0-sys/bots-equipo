@@ -1,17 +1,25 @@
 "use client";
 
-// BOTS — muestra ÚNICAMENTE los bots reales conectados a Supabase (0 datos falsos de ejemplo).
-// Soporta múltiples instancias simultáneas (ej. Telegram de Samuel, Italo y Rafa a la vez).
+// BOTS — control en tiempo real de bots reales conectados a Supabase + gestión visual de grupos de Telegram en 1 clic.
 import { useCallback, useEffect, useState } from "react";
 import { useSesion } from "@/components/SesionContext";
 import { Boton, Insignia, Pagina, Tarjeta } from "@/components/ui";
-import { cargarEstadoBots, enviarComandoBot, esBotVivo } from "@/lib/bots_hq";
+import { cargarEstadoBots, enviarComandoBot, esBotVivo, guardarGruposBot } from "@/lib/bots_hq";
 import { hace } from "@/lib/formato";
+
+function extraerIdDeTexto(texto) {
+  const m = String(texto || "").match(/-?\d{6,16}/);
+  return m ? Number(m[0]) : null;
+}
 
 export default function Bots() {
   const { usuario, supabaseActivo } = useSesion();
   const [botsReales, setBotsReales] = useState([]);
   const [comandos, setComandos] = useState([]);
+  const [gruposConfig, setGruposConfig] = useState({});
+  const [busquedaGrupo, setBusquedaGrupo] = useState({});
+  const [nuevoLinkGrupo, setNuevoLinkGrupo] = useState({});
+  const [guardandoGrupos, setGuardandoGrupos] = useState("");
   const [cargando, setCargando] = useState(false);
   const [aviso, setAviso] = useState("");
   const [enviandoCmd, setEnviandoCmd] = useState("");
@@ -23,6 +31,7 @@ export default function Bots() {
     if (res.ok) {
       setBotsReales(res.bots);
       setComandos(res.comandos);
+      setGruposConfig(res.gruposConfig || {});
     }
     setCargando(false);
   }, [supabaseActivo]);
@@ -47,10 +56,56 @@ export default function Bots() {
     setEnviandoCmd("");
   }
 
+  async function toggleGrupo(botId, chatId) {
+    const actuales = gruposConfig[botId] || [];
+    const existe = actuales.includes(chatId);
+    const siguientes = existe ? actuales.filter((id) => id !== chatId) : [...actuales, chatId];
+    setGuardandoGrupos(botId);
+    setAviso("");
+    const r = await guardarGruposBot({ botId, gruposIds: siguientes, usuario });
+    if (r.ok) {
+      setGruposConfig((prev) => ({ ...prev, [botId]: r.gruposIds }));
+      setAviso(
+        existe
+          ? "Grupo quitado. En ≤30 s el bot dejará de escucharlo."
+          : "Grupo activado. En ≤30 s el bot empezará a escucharlo y analizará sus mensajes recientes."
+      );
+    } else {
+      setAviso(r.error || "No se pudo guardar la selección de grupos.");
+    }
+    setGuardandoGrupos("");
+  }
+
+  async function agregarGrupoPorLink(botId) {
+    const raw = (nuevoLinkGrupo[botId] || "").trim();
+    const id = extraerIdDeTexto(raw);
+    if (!id) {
+      setAviso("Pega un enlace de Telegram Web (ej. https://web.telegram.org/a/#-100...) o un ID numérico.");
+      return;
+    }
+    const actuales = gruposConfig[botId] || [];
+    if (actuales.includes(id)) {
+      setAviso("Ese grupo ya está activado.");
+      setNuevoLinkGrupo((prev) => ({ ...prev, [botId]: "" }));
+      return;
+    }
+    setGuardandoGrupos(botId);
+    setAviso("");
+    const r = await guardarGruposBot({ botId, gruposIds: [...actuales, id], usuario });
+    if (r.ok) {
+      setGruposConfig((prev) => ({ ...prev, [botId]: r.gruposIds }));
+      setNuevoLinkGrupo((prev) => ({ ...prev, [botId]: "" }));
+      setAviso(`Grupo ${id} activado. En ≤30 s el bot se conectará y analizará sus últimos mensajes.`);
+    } else {
+      setAviso(r.error || "No se pudo activar el grupo.");
+    }
+    setGuardandoGrupos("");
+  }
+
   return (
     <Pagina
       titulo="Bots"
-      subtitulo="Solo bots reales conectados a HeadQuarters vía Supabase (sin datos de ejemplo)"
+      subtitulo="Control en tiempo real y gestión visual de grupos de Telegram en 1 clic"
       ancho="ancha"
       acciones={
         <>
@@ -69,17 +124,28 @@ export default function Bots() {
         {botsReales.length === 0 ? (
           <Tarjeta titulo="Sin bots conectados todavía">
             <p className="suave" style={{ margin: 0, lineHeight: 1.6 }}>
-              Todavía no hay ningún bot encendido enviando señal de vida a HeadQuarters. En cuanto despliegues{" "}
-              <code className="codigo">bots/analista_apuestas/</code> en Railway o Render con tus claves de Telegram, IA y Supabase, aparecerá aquí automáticamente en menos de 30 segundos.
-            </p>
-            <p className="chico suave" style={{ marginTop: 10, marginBottom: 0 }}>
-              Pueden conectarse varios Telegram a la vez (uno por socio) poniendo un <code className="codigo">BOT_ID</code> distinto en cada instancia (ej. <code className="codigo">analista_samuel</code>, <code className="codigo">analista_italo</code>, <code className="codigo">analista_rafa</code>).
+              Todavía no hay ningún bot encendido enviando señal de vida a HeadQuarters. En cuanto enciendas{" "}
+              <code className="codigo">bots/analista_apuestas/</code> con tus claves de Telegram, IA y Supabase, aparecerá aquí automáticamente en menos de 30 segundos.
             </p>
           </Tarjeta>
         ) : (
           botsReales.map((bot) => {
             const vivo = esBotVivo(bot.ultimo_latido);
             const pausado = bot.estado === "pausado";
+            const disponibles = Array.isArray(bot.grupos_disponibles) ? bot.grupos_disponibles : [];
+            const activosIds = gruposConfig[bot.bot_id] || [];
+            const filtroTxt = (busquedaGrupo[bot.bot_id] || "").trim().toLowerCase();
+            const filtrados = disponibles.filter(
+              (g) => !filtroTxt || String(g.nombre || "").toLowerCase().includes(filtroTxt) || String(g.id).includes(filtroTxt)
+            );
+            // Ordenar: activados arriba, luego alfabético
+            const ordenados = [...filtrados].sort((a, b) => {
+              const aOn = activosIds.includes(Number(a.id)) ? 0 : 1;
+              const bOn = activosIds.includes(Number(b.id)) ? 0 : 1;
+              if (aOn !== bOn) return aOn - bOn;
+              return String(a.nombre || "").localeCompare(String(b.nombre || ""));
+            });
+
             return (
               <Tarjeta
                 key={bot.bot_id}
@@ -93,7 +159,7 @@ export default function Bots() {
                   </div>
                 }
               >
-                <div className="pila" style={{ gap: 12 }}>
+                <div className="pila" style={{ gap: 14 }}>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10 }}>
                     <div style={{ padding: 10, borderRadius: 10, background: "var(--fondo-suave)", border: "1px solid var(--borde)" }}>
                       <div className="chico suave">Último latido</div>
@@ -113,12 +179,6 @@ export default function Bots() {
                     </div>
                   </div>
 
-                  {(bot.grupos_escuchando || []).length > 0 ? (
-                    <div className="chico suave">
-                      <strong>Grupos activos:</strong> {(bot.grupos_escuchando || []).join(" · ")}
-                    </div>
-                  ) : null}
-
                   <div className="fila" style={{ flexWrap: "wrap", gap: 8 }}>
                     <Boton
                       tipo="primario"
@@ -133,6 +193,93 @@ export default function Bots() {
                     <Boton onClick={() => mandarComando(bot.bot_id, "repasar", "Repasar últimas 6h")} disabled={Boolean(enviandoCmd)}>
                       Repasar últimas 6h
                     </Boton>
+                  </div>
+
+                  {/* Gestión visual de grupos de Telegram en 1 clic */}
+                  <div style={{ paddingTop: 14, borderTop: "1px solid var(--borde)" }}>
+                    <div className="fila entre" style={{ marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
+                      <div>
+                        <div className="fuerte">Grupos y canales de Telegram</div>
+                        <div className="chico suave">
+                          Activa o quita cualquier grupo en 1 clic (sin tocar terminal). Los cambios aplican en ≤30 s.
+                        </div>
+                      </div>
+                      <Insignia tono="info">{activosIds.length} activados desde HQ</Insignia>
+                    </div>
+
+                    {/* Pegar link directo de Telegram Web */}
+                    <div className="fila" style={{ gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
+                      <input
+                        className="campo"
+                        style={{ flex: "1 1 260px" }}
+                        placeholder="Pega enlace de Telegram (https://web.telegram.org/a/#-100...) o ID del grupo"
+                        value={nuevoLinkGrupo[bot.bot_id] || ""}
+                        onChange={(e) => setNuevoLinkGrupo((prev) => ({ ...prev, [bot.bot_id]: e.target.value }))}
+                      />
+                      <Boton
+                        tipo="primario"
+                        onClick={() => agregarGrupoPorLink(bot.bot_id)}
+                        disabled={guardandoGrupos === bot.bot_id}
+                      >
+                        Añadir grupo
+                      </Boton>
+                    </div>
+
+                    {disponibles.length > 0 ? (
+                      <>
+                        <input
+                          className="campo"
+                          style={{ marginBottom: 8 }}
+                          placeholder={`Buscar entre los ${disponibles.length} grupos/canales de tu Telegram…`}
+                          value={busquedaGrupo[bot.bot_id] || ""}
+                          onChange={(e) => setBusquedaGrupo((prev) => ({ ...prev, [bot.bot_id]: e.target.value }))}
+                        />
+                        <div
+                          style={{
+                            maxHeight: 260,
+                            overflowY: "auto",
+                            border: "1px solid var(--borde)",
+                            borderRadius: 10,
+                          }}
+                        >
+                          {ordenados.map((g) => {
+                            const gid = Number(g.id);
+                            const activo = activosIds.includes(gid) || (bot.grupos_escuchando || []).includes(g.nombre);
+                            const activoPorHq = activosIds.includes(gid);
+                            return (
+                              <div
+                                key={gid}
+                                className="fila entre"
+                                style={{
+                                  padding: "9px 12px",
+                                  borderBottom: "1px solid var(--borde)",
+                                  background: activo ? "rgba(16, 185, 129, 0.05)" : "transparent",
+                                  gap: 10,
+                                }}
+                              >
+                                <div style={{ minWidth: 0 }}>
+                                  <div className="fuerte chico" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                    {g.nombre}
+                                  </div>
+                                  <div className="chico tenue num">{g.tipo || "Grupo"} · {gid}</div>
+                                </div>
+                                <Boton
+                                  tipo={activoPorHq ? undefined : "primario"}
+                                  onClick={() => toggleGrupo(bot.bot_id, gid)}
+                                  disabled={guardandoGrupos === bot.bot_id}
+                                >
+                                  {activoPorHq ? "Quitar" : "Activar"}
+                                </Boton>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </>
+                    ) : (
+                      <p className="chico suave" style={{ margin: 0 }}>
+                        Actualiza el bot (`git pull`) para ver aquí la lista completa de todos tus grupos de Telegram con botón Activar/Quitar. Mientras tanto puedes pegar el enlace del grupo arriba.
+                      </p>
+                    )}
                   </div>
                 </div>
               </Tarjeta>

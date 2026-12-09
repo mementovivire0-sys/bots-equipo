@@ -2,6 +2,10 @@
 
 Formato: versión · fecha · dev. Lo más nuevo arriba. Cada entrada dice **qué cambió** y **cómo se probó**.
 
+## 1.3.0 · 2026-12-09 · Samuel
+- Sincronización en vivo de grupos de Telegram desde **HeadQuarters → Bots**: el bot reporta todos los grupos/canales disponibles (`grupos_disponibles`) y lee cada 30 s los grupos activados o quitados desde HQ (`bots_grupos_config`), repasando automáticamente los mensajes recientes cuando se activa un grupo nuevo.
+- Probado con `pytest` y `herramientas/verificar.py`.
+
 ## 1.2.0 · 2026-12-09 · Samuel
 - `propios.py` ahora también sube cada pick propio publicado a Supabase (`senales_hq`) para que aparezca al instante en **HeadQuarters → Señales**.
 - `bot.py` añade soporte de variables `GRUPOS_IDS` (IDs exactos de grupos/canales separados por coma) y `PALABRAS_GRUPOS` para escuchar grupos aunque su nombre no contenga la palabra `"APUESTA"`.
