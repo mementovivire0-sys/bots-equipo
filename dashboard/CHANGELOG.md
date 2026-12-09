@@ -1,5 +1,12 @@
 # Cambios — dashboard
 
+## 0.11.0 · 2026-12-09 · Samuel
+- Limpieza completa de datos falsos de ejemplo (`demo.js`) en todo HeadQuarters para mostrar **solo datos reales de Supabase**:
+  - Menú lateral reducido únicamente a secciones reales y operativas: **Inicio**, **Apuestas y operaciones** (+ Pendientes), **Bots**, **Señales**, **Finanzas**, **Jugada del día** e **Historial de jugadas** (ocultadas temporalmente las secciones de relleno y la maqueta C.R.A.F.T.).
+  - **Inicio**, **Bots**, **Señales**, **Finanzas** y **Marco** (avisos) ya no importan nada de `demo.js`: muestran estados vacíos limpios hasta que el bot real envíe latidos y picks.
+  - `/bots` ahora soporta múltiples instancias de Telegram simultáneas (ej. Samuel, Italo y Rafa a la vez).
+- Actualizado `dashboard/tests/test_panel.py` verificando cero imports de `demo.js` en las pantallas principales. Probado con `next build`, `pytest` y `herramientas/verificar.py`.
+
 ## 0.10.0 · 2026-12-09 · Samuel
 - Conectado **HeadQuarters** en tiempo real con `bots/analista_apuestas/` vía Supabase (Opción B · 24/7 en la nube):
   - Nuevo esquema `dashboard/supabase/bots_hq.sql` (y migración aplicada en Supabase `HeadQuarters`): tablas `bots_estado`, `senales_hq` y `bots_comandos` con Row Level Security.

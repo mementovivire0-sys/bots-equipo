@@ -212,4 +212,11 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - `dashboard/panel/` (v0.10.0): `/bots` y `/senales` conectados en vivo a Supabase con control remoto (Pausar/Reanudar/Picks Propios/Repasar) y botón "Entrar en mi sesión" por usuario.
 - versión: dashboard 0.10.0 · analista_apuestas 1.1.0
 
+## [2026-12-09] samuel | dashboard + analista_apuestas | cambio | Limpieza total de datos de ejemplo en HQ (100% real) y soporte multi-Telegram
+- Menú lateral de HeadQuarters dejado únicamente con las secciones reales y operativas (Inicio, Apuestas, Bots, Señales, Finanzas, Jugada del día e Historial).
+- Eliminados todos los datos falsos de `demo.js` en Inicio, Bots, Señales, Finanzas y avisos de Marco (estados vacíos limpios hasta que el bot envíe datos reales).
+- `puente_hq.py` (v1.1.1) permite conectar varias cuentas de Telegram simultáneas (`BOT_ID`/`BOT_NOMBRE`) deduplicando picks repetidos entre socios.
+- versión: dashboard 0.11.0 · analista_apuestas 1.1.1
+
+
 

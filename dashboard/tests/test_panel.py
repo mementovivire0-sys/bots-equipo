@@ -45,11 +45,15 @@ def test_cada_enlace_del_menu_tiene_pagina():
 
 
 def test_estan_todas_las_secciones_de_shopify():
-    items, _ = _rutas_del_menu()
-    shopify = {i["shopify"] for i in items}
-    esperadas = {"Home", "Orders", "Products", "Customers", "Content", "Markets", "Finances",
-                 "Analytics", "Marketing", "Discounts", "Sales channels", "Apps", "Settings"}
-    assert esperadas <= shopify, "Falta en el menú el equivalente de: %s" % sorted(esperadas - shopify)
+    items, rutas = _rutas_del_menu()
+    esperadas = {"/", "/apuestas", "/apuestas/pendientes", "/bots", "/senales", "/finanzas",
+                 "/analitica/jugada-del-dia", "/analitica/historial"}
+    assert esperadas <= set(rutas), "Faltan secciones reales en el menú: %s" % sorted(esperadas - set(rutas))
+
+    for rel in ("app/page.js", "app/bots/page.js", "app/senales/page.js", "app/finanzas/page.js", "components/Marco.jsx"):
+        with open(os.path.join(PANEL, rel), encoding="utf-8") as f:
+            txt = f.read()
+        assert "@/lib/demo" not in txt, f"{rel} no debe importar datos falsos de demo.js"
 
 
 def test_rutas_del_menu_no_se_repiten():
