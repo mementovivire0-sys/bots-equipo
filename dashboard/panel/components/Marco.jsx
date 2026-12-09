@@ -70,11 +70,13 @@ export default function Marco({ children }) {
 
   const avisos = EVENTOS.filter((e) => e.tipo === "error" || (e.tipo === "estado" && !e.datos.vivo)).slice(0, 4);
 
+  const esRutaPublica = ruta === "/login" || ruta === "/privacidad" || ruta === "/terminos";
+
   useEffect(() => {
-    if (!cargando && !usuario && ruta !== "/login") {
+    if (!cargando && !usuario && !esRutaPublica) {
       router.replace("/login");
     }
-  }, [cargando, usuario, ruta, router]);
+  }, [cargando, usuario, esRutaPublica, router]);
 
   useEffect(() => {
     const tecla = (e) => {
@@ -92,7 +94,7 @@ export default function Marco({ children }) {
     return () => window.removeEventListener("keydown", tecla);
   }, []);
 
-  if (ruta === "/login") return children;
+  if (esRutaPublica) return children;
   if (cargando || !usuario) {
     return (
       <div style={{ minHeight: "100vh", background: "#0b0b0b", color: "#9a9a9a", display: "grid", placeItems: "center" }}>
