@@ -2,6 +2,10 @@
 
 Formato: versión · fecha · dev. Lo más nuevo arriba. Cada entrada dice **qué cambió** y **cómo se probó**.
 
+## 1.4.0 · 2026-12-09 · Samuel
+- `resultados.py` y `puente_hq.py` ahora sincronizan automáticamente el resultado final (`ganada` / `perdida` / `nula`) y el marcador en `public.senales_hq` de Supabase para alimentar el **Ranking real de grupos** en HeadQuarters.
+- Probado con `pytest` y `herramientas/verificar.py`.
+
 ## 1.3.0 · 2026-12-09 · Samuel
 - Sincronización en vivo de grupos de Telegram desde **HeadQuarters → Bots**: el bot reporta todos los grupos/canales disponibles (`grupos_disponibles`) y lee cada 30 s los grupos activados o quitados desde HQ (`bots_grupos_config`), repasando automáticamente los mensajes recientes cuando se activa un grupo nuevo.
 - Probado con `pytest` y `herramientas/verificar.py`.

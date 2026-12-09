@@ -779,7 +779,7 @@ async def main():
     propios = Propios(cfg, db, ia, cuotas, tz, estadisticas=stats, puente=puente) if canal_propios_id else None
     lock_propios = asyncio.Lock()
     from resultados import ResultadosGrupos
-    res_grupos = ResultadosGrupos(db, propios, cuotas)
+    res_grupos = ResultadosGrupos(db, propios, cuotas, puente=puente)
 
     async def tanda_propios(aviso_chat=None, avisar_fn=None):
         if not propios:

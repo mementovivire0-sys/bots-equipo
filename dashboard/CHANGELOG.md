@@ -1,5 +1,12 @@
 # Cambios — dashboard
 
+## 0.13.0 · 2026-12-09 · Samuel
+- **Señales Pro en tiempo real (`/senales`) y campana real (`Marco.jsx`):**
+  - Activado **Supabase Realtime** en `public.senales_hq`: los picks nuevos y resultados aparecen en **0 segundos** sin recargar, con alerta sonora opcional (`sonidoExito`) y notificaciones reales en la campana del menú cuando llega una señal **`BUENA` (EV+)**.
+  - Pestaña separada para **`Caducadas`** (ocultas por defecto en `Activas`), calculadora de cuota en vivo (ideal para señales `REVISAR` sin cuota) y monto/cuota editables antes de pulsar **Entrar en mi sesión**.
+  - Nueva vista **Ranking real de grupos de Telegram** con total de picks, buenas EV+, ganadas/perdidas, % acierto y ROI real (1u plana).
+- Actualizado `dashboard/tests/test_panel.py`. Probado con `next build`, `pytest` y `herramientas/verificar.py`.
+
 ## 0.12.0 · 2026-12-09 · Samuel
 - Gestión visual de **grupos y canales de Telegram en 1 clic** directamente desde **HeadQuarters → Bots** (`/bots`):
   - Nueva tabla `public.bots_grupos_config` + columna `grupos_disponibles` en `bots_estado` (`dashboard/supabase/bots_hq.sql` + migración aplicada en Supabase).

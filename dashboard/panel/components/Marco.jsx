@@ -11,7 +11,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Icono from "./Icono";
 import LogoHQ from "./LogoHQ";
 import nav from "@/lib/navegacion.json";
-import { colorDe, iniciales } from "@/lib/formato";
+import { colorDe, hace, iniciales } from "@/lib/formato";
+import { supabase, SUPABASE_ACTIVO } from "@/lib/supabase";
 import { useSesion } from "./SesionContext";
 
 function estaActivo(ruta, href) {
@@ -67,7 +68,37 @@ export default function Marco({ children }) {
     return (t ? TODAS.filter((x) => x.titulo.toLowerCase().includes(t)) : TODAS).slice(0, 7);
   }, [busq]);
 
-  const avisos = [];
+  const [avisos, setAvisos] = useState([]);
+
+  useEffect(() => {
+    if (!SUPABASE_ACTIVO || !supabase || !usuario) return;
+    let cancelado = false;
+    supabase
+      .from("senales_hq")
+      .select("id, evento, seleccion, grupo, ev, creado_en")
+      .eq("veredicto", "BUENA")
+      .order("creado_en", { ascending: false })
+      .limit(5)
+      .then(({ data }) => {
+        if (!cancelado && Array.isArray(data)) setAvisos(data);
+      });
+    const canal = supabase
+      .channel("campana-buenas-hq")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "senales_hq" },
+        (payload) => {
+          if (payload.new?.veredicto === "BUENA") {
+            setAvisos((prev) => [payload.new, ...prev.filter((x) => x.id !== payload.new.id)].slice(0, 5));
+          }
+        }
+      )
+      .subscribe();
+    return () => {
+      cancelado = true;
+      supabase.removeChannel(canal);
+    };
+  }, [usuario]);
 
   const esRutaPublica = ruta === "/login" || ruta === "/privacidad" || ruta === "/terminos";
 
@@ -288,8 +319,25 @@ export default function Marco({ children }) {
                 </div>
                 <div className="lista" style={{ borderTop: "1px solid var(--borde)" }}>
                   {avisos.length === 0 ? (
-                    <div className="lista-item chico suave">Sin avisos pendientes.</div>
-                  ) : null}
+                    <div className="lista-item chico suave">Sin señales BUENA (EV+) recientes.</div>
+                  ) : (
+                    avisos.map((a) => (
+                      <Link
+                        key={a.id}
+                        href="/senales"
+                        onClick={() => setNotiAbierta(false)}
+                        className="lista-item"
+                        style={{ textDecoration: "none", color: "inherit" }}
+                      >
+                        <span className="insignia exito">EV+</span>
+                        <div className="crece">
+                          <div className="chico fuerte" style={{ whiteSpace: "normal" }}>{a.evento}</div>
+                          <div className="chico suave" style={{ whiteSpace: "normal" }}>{a.seleccion}</div>
+                          <div className="chico tenue">{a.grupo || "Bot"} · {hace(a.creado_en, new Date().toISOString())}</div>
+                        </div>
+                      </Link>
+                    ))
+                  )}
                 </div>
               </div>
             ) : null}

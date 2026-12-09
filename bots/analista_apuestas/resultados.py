@@ -25,10 +25,11 @@ def _ts(iso):
 
 
 class ResultadosGrupos:
-    def __init__(self, db, propios=None, cuotas=None):
+    def __init__(self, db, propios=None, cuotas=None, puente=None):
         self.db = db
         self.propios = propios
         self.cuotas = cuotas or (propios.cuotas if propios else None)
+        self.puente = puente
 
     async def _marcador(self, sport_key, event_id):
         if self.propios:
@@ -97,6 +98,11 @@ class ResultadosGrupos:
             res = "GANADA"
         marcador = "; ".join(marcadores)
         self._guardar(f["id"], res, marcador)
+        if self.puente and self.puente.activo:
+            try:
+                self.puente.actualizar_resultado(f["clave"], res, marcador)
+            except Exception as ex:
+                log.warning("HQ actualizar_resultado: %s", ex)
         emoji = {"GANADA": "✅", "PERDIDA": "❌", "NULA": "↩️"}[res]
         acerto = ""
         if f["veredicto"] in ("BUENA", "NO") and res != "NULA":
