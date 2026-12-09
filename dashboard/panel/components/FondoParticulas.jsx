@@ -1,17 +1,18 @@
 "use client";
 
-// Campo interactivo de partículas antigravedad v2 (inspirado fielmente en Google Antigravity):
-// - Cápsulas cortas, gorditas y muy espaciadas (mucho aire visual, cero palitos amontonados).
-// - El gran anillo sigue directamente al ratón con física elástica (resorte + amortiguación).
-// - Onda expansiva amplia y gratificante al mover el ratón y al hacer clic recorriendo toda la pantalla.
+// Campo interactivo de partículas v3 — Efecto domo 3D / lente antigravedad.
+// - Distribución limpia y muy espaciada (paso ~54px) para cápsulas gorditas y nítidas (sin ruido).
+// - Proyección de domo 3D centrada en el cursor con física elástica: al mover el ratón, el lienzo
+//   entero se abomba en perspectiva radial y las cápsulas crecen, se inclinan y regresan flotando.
+// - Onda esférica 3D gigante al hacer clic recorriendo toda la pantalla.
 import { useEffect, useRef } from "react";
 
 const PALETA = [
   [52, 211, 153],  // esmeralda HQ
-  [34, 211, 238],  // turquesa
-  [59, 130, 246],  // azul vivo
-  [129, 140, 248], // índigo
-  [168, 85, 247],  // violeta
+  [34, 211, 238],  // cian
+  [59, 130, 246],  // azul eléctrico
+  [139, 92, 246],  // violeta
+  [45, 212, 191],  // turquesa menta
 ];
 
 function colorSuave(t) {
@@ -42,11 +43,11 @@ export default function FondoParticulas() {
     let rafId = 0;
     let ancho = 0;
     let alto = 0;
-    let particulas = [];
+    let puntos = [];
     let polvo = [];
     let ondas = [];
 
-    // Foco con física de resorte real que persigue 100% al cursor
+    // Foco con resorte suave (sensación de peso elástico siguiendo el cursor)
     const foco = {
       x: 0,
       y: 0,
@@ -55,9 +56,9 @@ export default function FondoParticulas() {
       tx: 0,
       ty: 0,
       activo: false,
-      rapidezMouse: 0,
-      ultimoX: 0,
-      ultimoY: 0,
+      impulso: 0,
+      ultX: 0,
+      ultY: 0,
     };
 
     const inicializar = () => {
@@ -72,46 +73,42 @@ export default function FondoParticulas() {
 
       const cx = ancho * 0.5;
       const cy = alto * 0.5;
-      const maxR = Math.hypot(ancho, alto) * 0.72;
+      const maxR = Math.hypot(ancho, alto) * 0.78;
 
-      // Espaciado generoso (mucho aire entre cápsulas, como en Antigravity)
-      const paso = ancho < 640 ? 38 : 46;
-      const nuevas = [];
-      let anilloIdx = 0;
+      // Malla polar muy limpia y espaciada (mucho aire alrededor de cada cápsula)
+      const paso = ancho < 640 ? 42 : 54;
+      const nuevos = [];
+      let anillo = 0;
 
-      for (let r = paso * 0.9; r <= maxR; r += paso) {
-        const circunferencia = 2 * Math.PI * r;
-        const cantidad = Math.max(10, Math.round(circunferencia / (paso * 1.06)));
-        const desfase = (anilloIdx * 2.3999632) % (Math.PI * 2);
+      for (let r = paso * 0.8; r <= maxR; r += paso) {
+        const circunf = 2 * Math.PI * r;
+        const n = Math.max(10, Math.round(circunf / (paso * 1.05)));
+        const offset = (anillo * 2.3999632) % (Math.PI * 2);
 
-        for (let j = 0; j < cantidad; j += 1) {
-          const ang = (j / cantidad) * Math.PI * 2 + desfase;
-          const dr = Math.sin(anilloIdx * 13.7 + j * 4.1) * (paso * 0.18);
-          const da = Math.cos(anilloIdx * 7.3 + j * 5.9) * 0.035;
+        for (let j = 0; j < n; j += 1) {
+          const ang = (j / n) * Math.PI * 2 + offset;
+          const dr = Math.sin(anillo * 11.3 + j * 3.7) * (paso * 0.14);
+          const da = Math.cos(anillo * 6.1 + j * 4.9) * 0.028;
           const rr = r + dr;
           const aa = ang + da;
           const bx = cx + Math.cos(aa) * rr;
           const by = cy + Math.sin(aa) * rr;
 
-          if (bx < -60 || bx > ancho + 60 || by < -60 || by > alto + 60) continue;
+          if (bx < -80 || bx > ancho + 80 || by < -80 || by > alto + 80) continue;
 
-          nuevas.push({
+          nuevos.push({
             bx,
             by,
-            x: bx,
-            y: by,
-            vx: 0,
-            vy: 0,
-            fase: (anilloIdx * 0.53 + j * 0.29) % (Math.PI * 2),
-            escala: 0.85 + ((anilloIdx * 11 + j * 17) % 100) / 300,
+            fase: (anillo * 0.41 + j * 0.23) % (Math.PI * 2),
+            escala: 0.88 + ((anillo * 13 + j * 19) % 100) / 360,
           });
         }
-        anilloIdx += 1;
+        anillo += 1;
       }
-      particulas = nuevas;
+      puntos = nuevos;
 
-      // Polvo muy fino y sutil en todo el fondo
-      const totalPolvo = ancho < 640 ? 90 : 180;
+      // Polvo muy sutil disperso
+      const totalPolvo = ancho < 640 ? 80 : 150;
       const nuevoPolvo = [];
       for (let i = 0; i < totalPolvo; i += 1) {
         const sx = Math.abs(Math.sin(i * 12.9898 + 1.23) * 43758.5453) % 1;
@@ -119,8 +116,8 @@ export default function FondoParticulas() {
         nuevoPolvo.push({
           x: sx * ancho,
           y: sy * alto,
-          r: 0.7 + (i % 3) * 0.25,
-          alfa: 0.10 + (i % 5) * 0.03,
+          r: 0.75 + (i % 3) * 0.25,
+          alfa: 0.09 + (i % 4) * 0.03,
         });
       }
       polvo = nuevoPolvo;
@@ -130,18 +127,18 @@ export default function FondoParticulas() {
         foco.y = cy;
         foco.tx = cx;
         foco.ty = cy;
-        foco.ultimoX = cx;
-        foco.ultimoY = cy;
+        foco.ultX = cx;
+        foco.ultY = cy;
       }
     };
 
     const alMover = (e) => {
       const nx = e.clientX;
       const ny = e.clientY;
-      const dist = Math.hypot(nx - foco.ultimoX, ny - foco.ultimoY);
-      foco.rapidezMouse = Math.min(40, foco.rapidezMouse * 0.65 + dist * 0.45);
-      foco.ultimoX = nx;
-      foco.ultimoY = ny;
+      const d = Math.hypot(nx - foco.ultX, ny - foco.ultY);
+      foco.impulso = Math.min(48, foco.impulso * 0.72 + d * 0.5);
+      foco.ultX = nx;
+      foco.ultY = ny;
       foco.tx = nx;
       foco.ty = ny;
       foco.activo = true;
@@ -156,8 +153,8 @@ export default function FondoParticulas() {
       ondas.push({
         x: e.clientX,
         y: e.clientY,
-        r: 20,
-        velocidad: 13.5,
+        r: 18,
+        velocidad: 14,
         fuerza: 1.0,
       });
       if (ondas.length > 4) ondas.shift();
@@ -170,117 +167,104 @@ export default function FondoParticulas() {
       const cx = ancho * 0.5;
       const cy = alto * 0.5;
 
-      // Si el ratón salió, vuelve suavemente a respirar en el centro
+      // En reposo flota muy suave en el centro
       if (!foco.activo) {
-        foco.tx = cx + Math.cos(t * 0.35) * Math.min(ancho * 0.05, 48);
-        foco.ty = cy + Math.sin(t * 0.28) * Math.min(alto * 0.04, 34);
+        foco.tx = cx + Math.cos(t * 0.32) * Math.min(ancho * 0.045, 42);
+        foco.ty = cy + Math.sin(t * 0.26) * Math.min(alto * 0.035, 30);
       }
 
-      // Física elástica del foco siguiendo al cursor (sensación de peso sedoso)
-      foco.vx = (foco.vx + (foco.tx - foco.x) * 0.042) * 0.80;
-      foco.vy = (foco.vy + (foco.ty - foco.y) * 0.042) * 0.80;
+      // Resorte elástico sedoso siguiendo al cursor
+      foco.vx = (foco.vx + (foco.tx - foco.x) * 0.036) * 0.82;
+      foco.vy = (foco.vy + (foco.ty - foco.y) * 0.036) * 0.82;
       foco.x += foco.vx;
       foco.y += foco.vy;
-      foco.rapidezMouse *= 0.92;
+      foco.impulso *= 0.93;
 
-      // Polvo espacial muy tenue
+      // 1) Polvo sutil de fondo
       for (let i = 0; i < polvo.length; i += 1) {
         const s = polvo[i];
-        ctx.fillStyle = `rgba(180, 210, 230, ${s.alfa})`;
+        ctx.fillStyle = `rgba(180, 210, 232, ${s.alfa})`;
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Actualizar ondas expansivas grandes (recorren toda la pantalla)
-      const maxDiag = Math.hypot(ancho, alto) * 1.05;
+      // 2) Ondas esféricas 3D al hacer clic
+      const maxDiag = Math.hypot(ancho, alto) * 1.1;
       for (let k = ondas.length - 1; k >= 0; k -= 1) {
         ondas[k].r += ondas[k].velocidad;
         ondas[k].fuerza = Math.max(0, 1 - ondas[k].r / maxDiag);
         if (ondas[k].fuerza <= 0.02) ondas.splice(k, 1);
       }
 
-      // Gran anillo majestuoso centrado en el foco del ratón
+      // 3) Proyección de domo 3D + anillo de cápsulas gorditas
       const dimRef = Math.min(ancho, alto);
-      const expansionDinamica = Math.min(75, foco.rapidezMouse * 2.4);
-      const radioAnillo = dimRef * 0.44 + Math.sin(t * 0.8) * 26 + expansionDinamica;
-      const anchoBanda = Math.max(155, dimRef * 0.28);
-      const radioEmpuje = Math.max(260, dimRef * 0.36);
+      const radioAnillo = dimRef * 0.46 + Math.sin(t * 0.72) * 28 + Math.min(80, foco.impulso * 2.2);
+      const anchoBanda = Math.max(175, dimRef * 0.30);
 
       ctx.lineCap = "round";
 
-      for (let i = 0; i < particulas.length; i += 1) {
-        const p = particulas[i];
+      for (let i = 0; i < puntos.length; i += 1) {
+        const p = puntos[i];
 
-        // Flotación suave orgánica en reposo
-        const eqX = p.bx + Math.cos(t * 0.55 + p.fase) * 4;
-        const eqY = p.by + Math.sin(t * 0.48 + p.fase) * 4;
+        // Respiración orgánica base
+        const baseX = p.bx + Math.cos(t * 0.45 + p.fase) * 3.5;
+        const baseY = p.by + Math.sin(t * 0.40 + p.fase) * 3.5;
 
-        // Resorte elástico hacia su punto de equilibrio
-        p.vx += (eqX - p.x) * 0.055;
-        p.vy += (eqY - p.y) * 0.055;
+        const dx0 = baseX - foco.x;
+        const dy0 = baseY - foco.y;
+        const dist0 = Math.hypot(dx0, dy0) || 0.001;
+        const angulo = Math.atan2(dy0, dx0);
 
-        // Onda de empuje amplia siguiendo el foco del ratón
-        const dx = p.x - foco.x;
-        const dy = p.y - foco.y;
-        const dist = Math.hypot(dx, dy) || 0.001;
-        const angulo = Math.atan2(dy, dx);
+        // Deformación orgánica de la membrana del anillo
+        const deform =
+          Math.sin(angulo * 3 + t * 0.5) * 38 +
+          Math.cos(angulo * 2 - t * 0.38) * 26;
+        const distAnillo = dist0 - (radioAnillo + deform);
+        const anillo = Math.exp(-(distAnillo * distAnillo) / (2 * anchoBanda * anchoBanda));
 
-        if (dist < radioEmpuje) {
-          const f = 1 - dist / radioEmpuje;
-          const suave = f * f;
-          p.vx += (dx / dist) * suave * (1.8 + foco.rapidezMouse * 0.08) + foco.vx * suave * 0.18;
-          p.vy += (dy / dist) * suave * (1.8 + foco.rapidezMouse * 0.08) + foco.vy * suave * 0.18;
-        }
+        // Onda viajera radial muy suave hacia afuera
+        const ola = 0.72 + 0.28 * Math.sin(dist0 * 0.011 - t * 1.45 + p.fase * 0.25);
 
-        // Onda expansiva grande al hacer clic
-        let impulsoOnda = 0;
+        // Hueco central limpio alrededor del cursor/tarjeta
+        const hueco = Math.min(1, Math.max(0, (dist0 - dimRef * 0.14) / (dimRef * 0.20)));
+
+        // Contribución de ondas de clic (esféricas 3D)
+        let elevacionOnda = 0;
+        let empujeOndaX = 0;
+        let empujeOndaY = 0;
         for (let k = 0; k < ondas.length; k += 1) {
           const w = ondas[k];
-          const wdx = p.x - w.x;
-          const wdy = p.y - w.y;
+          const wdx = baseX - w.x;
+          const wdy = baseY - w.y;
           const wdist = Math.hypot(wdx, wdy) || 0.001;
           const diff = Math.abs(wdist - w.r);
-          const grosorOla = 145;
-          if (diff < grosorOla) {
-            const coseno = Math.cos((diff / grosorOla) * (Math.PI * 0.5));
-            const wf = coseno * coseno * w.fuerza;
-            impulsoOnda = Math.max(impulsoOnda, wf);
-            p.vx += (wdx / wdist) * wf * 4.2;
-            p.vy += (wdy / wdist) * wf * 4.2;
+          const bandaOnda = 165;
+          if (diff < bandaOnda) {
+            const c = Math.cos((diff / bandaOnda) * (Math.PI * 0.5));
+            const wf = c * c * w.fuerza;
+            elevacionOnda = Math.max(elevacionOnda, wf);
+            empujeOndaX += (wdx / wdist) * wf * 28;
+            empujeOndaY += (wdy / wdist) * wf * 28;
           }
         }
 
-        // Amortiguación sedosa
-        p.vx *= 0.83;
-        p.vy *= 0.83;
-        p.x += p.vx;
-        p.y += p.vy;
+        const intensidad = Math.min(1, anillo * ola * hueco + elevacionOnda * 0.9);
+        if (intensidad < 0.035) continue;
 
-        // Forma del anillo orgánico (membrana líquida que se deforma suave con armónicos)
-        const deform =
-          Math.sin(angulo * 3 + t * 0.55) * 34 +
-          Math.cos(angulo * 2 - t * 0.42) * 24;
-        const distAnillo = dist - (radioAnillo + deform);
-        const anillo = Math.exp(-(distAnillo * distAnillo) / (2 * anchoBanda * anchoBanda));
+        // Efecto Domo 3D: las partículas en el anillo se abomban suavemente hacia afuera en perspectiva
+        const elevacionDomo = intensidad * (26 + Math.min(24, foco.impulso * 0.8));
+        const px = baseX + Math.cos(angulo) * elevacionDomo + empujeOndaX;
+        const py = baseY + Math.sin(angulo) * elevacionDomo + empujeOndaY;
 
-        // Onda radial lenta que respira hacia afuera
-        const respiracion = 0.68 + 0.32 * Math.sin(dist * 0.012 - t * 1.6 + p.fase * 0.2);
-
-        // Atenuación suave en el centro mismo del foco (para que se vea el halo hueco limpio)
-        const huecoCentro = Math.min(1, Math.max(0, (dist - dimRef * 0.12) / (dimRef * 0.18)));
-
-        const intensidad = Math.min(1, anillo * respiracion * huecoCentro + impulsoOnda * 0.85);
-        if (intensidad < 0.04) continue;
-
-        // Color vibrante y limpio rotando muy despacio alrededor del anillo
-        const colorPos = angulo / (Math.PI * 2) + 0.5 + t * 0.02;
+        // Color vibrante y limpio alrededor del anillo
+        const colorPos = angulo / (Math.PI * 2) + 0.5 + t * 0.018;
         const [r, g, b] = colorSuave(colorPos);
 
-        // Cápsulas cortas y gorditas (proporción Antigravity ~2.2x, nunca palitos flacos)
-        const grosor = (2.1 + intensidad * 3.1 + impulsoOnda * 1.4) * p.escala;
-        const largo = (2.8 + intensidad * 8.2 + impulsoOnda * 5.0) * p.escala;
-        const alfa = Math.min(0.95, 0.10 + intensidad * 0.86);
+        // Cápsulas gorditas y limpias (estilo píldora de Antigravity)
+        const grosor = (2.4 + intensidad * 3.4 + elevacionOnda * 1.6) * p.escala;
+        const largo = (2.6 + intensidad * 9.0 + elevacionOnda * 6.0) * p.escala;
+        const alfa = Math.min(0.96, 0.08 + intensidad * 0.88);
 
         const half = largo * 0.5;
         const ox = Math.cos(angulo) * half;
@@ -289,8 +273,8 @@ export default function FondoParticulas() {
         ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alfa.toFixed(3)})`;
         ctx.lineWidth = grosor;
         ctx.beginPath();
-        ctx.moveTo(p.x - ox, p.y - oy);
-        ctx.lineTo(p.x + ox, p.y + oy);
+        ctx.moveTo(px - ox, py - oy);
+        ctx.lineTo(px + ox, py + oy);
         ctx.stroke();
       }
 

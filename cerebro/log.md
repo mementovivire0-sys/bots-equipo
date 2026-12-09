@@ -166,3 +166,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Reescrito `dashboard/panel/components/FondoParticulas.jsx` (v2) con cápsulas cortas y gorditas más espaciadas, anillo siguiendo 100% al cursor con física elástica y ondas expansivas de pantalla completa al clic.
 - versión: 0.7.5
 
+## [2026-12-08] samuel | dashboard | cambio | Partículas v3 en /login con efecto domo 3D siguiendo al cursor
+- Actualizado `dashboard/panel/components/FondoParticulas.jsx` (v3): proyección de domo 3D centrada en el cursor, cápsulas más gorditas y espaciadas (`paso 54px`) y ondas esféricas 3D al hacer clic.
+- versión: 0.7.6
+
+

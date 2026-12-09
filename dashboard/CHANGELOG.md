@@ -1,5 +1,11 @@
 # Cambios — dashboard
 
+## 0.7.6 · 2026-12-08 · Samuel
+- Partículas v3 en `/login` (`dashboard/panel/components/FondoParticulas.jsx`):
+  - Añadido efecto de **domo / lente 3D** siguiendo al cursor con resorte elástico (las partículas se abomban en perspectiva radial conforme el anillo viaja contigo).
+  - Mayor aire entre partículas (`paso 54px`), cápsulas más gorditas y limpias (hasta `5.8px` de grosor) y ondas esféricas 3D amplias al hacer clic.
+- Probado con `pytest` y `herramientas/verificar.py` (despliegue automático a Vercel vía GitHub Actions).
+
 ## 0.7.5 · 2026-12-08 · Samuel
 - Mejorado el icono del botón **Entrar con código al correo** en `/login`: reemplazado el icono pequeño de llave por un sobre limpio y nítido (`IconoCorreo`).
 - Rediseñado `dashboard/panel/components/FondoParticulas.jsx` (v2) más fiel a Google Antigravity: cápsulas cortas, gorditas y espaciadas con mucho aire visual, foco del anillo siguiendo 100% al cursor con resorte elástico y ondas expansivas amplias que recorren toda la pantalla al hacer clic.
