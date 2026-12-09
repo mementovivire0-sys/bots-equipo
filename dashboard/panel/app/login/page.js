@@ -44,6 +44,15 @@ function IconoOjo({ visible }) {
   );
 }
 
+function IconoCorreo() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2.5" y="4.5" width="19" height="15" rx="3" />
+      <path d="M3.5 6.5 12 13l8.5-6.5" />
+    </svg>
+  );
+}
+
 function calcularFuerza(clave) {
   if (!clave) return { pct: 4, color: "#111111", texto: "Debe tener al menos 8 caracteres." };
   let pts = 0;
@@ -541,7 +550,7 @@ export default function Login() {
                     ) : (
                       <span className="auth-etiqueta-pill">Sin contraseña</span>
                     )}
-                    <Icono nombre="llave" tam={15} />
+                    <IconoCorreo />
                     Entrar con código al correo
                   </button>
 
