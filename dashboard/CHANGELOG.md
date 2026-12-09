@@ -1,5 +1,9 @@
 # Cambios — dashboard
 
+## 0.16.0 · 2026-12-09 · Samuel
+- **Fotos reales de perfil de cada grupo de Telegram** en `/senales`, Ranking de grupos y `/bots` (`components/AvatarGrupo.jsx` + `public/avatares/` + bucket público `avatares-grupos` y columna `avatar_url` en `senales_hq`).
+- Probado con `next build`, `pytest` y `herramientas/verificar.py`.
+
 ## 0.15.0 · 2026-12-09 · Samuel
 - **Pulido estilo Shopify 2026 en todo HeadQuarters:**
   - **Sidebar rail colapsado (64px) con animación suave:** al contraer el menú quedan visibles solo los iconos y al pulsar el logo HQ vuelve a expandirse con desplazamiento suave (`Marco.jsx` + `globals.css`).

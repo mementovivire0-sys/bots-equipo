@@ -54,6 +54,7 @@ create table if not exists public.senales_hq (
   repeticiones int not null default 1,
   fuentes jsonb not null default '[]'::jsonb,
   link_telegram text,
+  avatar_url text,
   creado_en timestamptz not null default now(),
   actualizado_en timestamptz not null default now()
 );
@@ -138,4 +139,16 @@ create policy "Usuarios actualizan config de grupos"
   to authenticated
   using (true)
   with check (auth.uid() = actualizado_por);
+
+-- 5. Bucket público de avatares de grupos de Telegram
+insert into storage.buckets (id, name, public)
+values ('avatares-grupos', 'avatares-grupos', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "Lectura publica de avatares de grupos" on storage.objects;
+create policy "Lectura publica de avatares de grupos"
+  on storage.objects for select
+  to public
+  using (bucket_id = 'avatares-grupos');
+
 

@@ -2,6 +2,7 @@
 
 // BOTS — control en tiempo real de bots reales + gestión visual de grupos de Telegram (Activar / Quitar / Ocultar).
 import { useCallback, useEffect, useState } from "react";
+import AvatarGrupo from "@/components/AvatarGrupo";
 import { useSesion } from "@/components/SesionContext";
 import { Boton, Insignia, Pagina, Tarjeta } from "@/components/ui";
 import { cargarEstadoBots, enviarComandoBot, esBotVivo, guardarGruposBot } from "@/lib/bots_hq";
@@ -276,11 +277,14 @@ export default function Bots() {
                                   gap: 10,
                                 }}
                               >
-                                <div style={{ minWidth: 0 }}>
-                                  <div className="fuerte chico" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                    {g.nombre}
+                                <div className="fila" style={{ gap: 10, minWidth: 0 }}>
+                                  <AvatarGrupo nombre={g.nombre} avatarUrl={g.avatar_url} />
+                                  <div style={{ minWidth: 0 }}>
+                                    <div className="fuerte chico" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                      {g.nombre}
+                                    </div>
+                                    <div className="chico tenue num">{g.tipo || "Grupo"} · {gid}</div>
                                   </div>
-                                  <div className="chico tenue num">{g.tipo || "Grupo"} · {gid}</div>
                                 </div>
                                 <div className="fila" style={{ gap: 6 }}>
                                   {!activoPorHq ? (

@@ -253,3 +253,9 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 
 
 
+
+## [2026-12-09] samuel | dashboard + analista_apuestas | cambio | Fotos reales de perfil de grupos de Telegram en HQ y subida automática al bucket de Supabase
+- Creado bucket público `avatares-grupos` y columna `avatar_url` en `public.senales_hq` (migración aplicada en Supabase y documentada en `dashboard/supabase/bots_hq.sql`).
+- `dashboard/panel` (v0.16.0): nuevo componente `AvatarGrupo.jsx` con fotos reales inmediatas para `TipsAnalistas ⚽️` y `GRUPO VIP DICIEMBRE💰`, respaldo automático desde Supabase Storage, y logo HQ IA para Picks Propios en `/senales`, Ranking y `/bots`.
+- `bots/analista_apuestas` (v1.5.0): descarga automática de foto de perfil de cada grupo de Telegram vía Telethon y subida a Supabase Storage (`puente_hq.py` + `bot.py`).
+- versión: dashboard 0.16.0 · analista_apuestas 1.5.0
