@@ -1473,3 +1473,52 @@ table.fzT { width: 100%; border-collapse: collapse; font-variant-numeric: tabula
   }
 }
 
+
+/* === HQ v0.14: Hover destacado en filas/tablas y sidebar colapsable real === */
+.lista-item-interactivo {
+  transition: background 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+.lista-item-interactivo:hover {
+  background: #f4f6f8 !important;
+  box-shadow: inset 3px 0 0 #059669;
+}
+.tabla tbody tr {
+  transition: background 140ms ease;
+}
+.tabla tbody tr:hover {
+  background: #f6f8fa;
+}
+.marco.colapsado {
+  grid-template-columns: 0 minmax(0, 1fr) !important;
+}
+.marco.colapsado .lateral {
+  width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  opacity: 0;
+  pointer-events: none;
+  border-right: 0 !important;
+}
+.btn-expandir-sidebar {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid #d1d5db;
+  background: #111111;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+}
+.btn-expandir-sidebar:hover {
+  background: #222222;
+}

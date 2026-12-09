@@ -37,7 +37,7 @@ def _iso_desde_ts(ts):
 
 def construir_fila_senal(clave, pick, c, an, origen="grupo", grupo="", tipster="",
                          evento="", deporte="Fútbol", seleccion="", inicio_ts=None,
-                         fuentes=None, repeticiones=1, bot_id=None):
+                         fuentes=None, repeticiones=1, bot_id=None, link_telegram=None):
     """Arma el diccionario listo para public.senales_hq."""
     bid = (bot_id or os.environ.get("BOT_ID") or BOT_ID).strip()
     return {
@@ -64,6 +64,7 @@ def construir_fila_senal(clave, pick, c, an, origen="grupo", grupo="", tipster="
         "inicio_evento": _iso_desde_ts(inicio_ts),
         "repeticiones": int(repeticiones or 1),
         "fuentes": list(fuentes or []),
+        "link_telegram": (link_telegram or "")[:300] or None,
         "actualizado_en": _iso_ahora(),
     }
 

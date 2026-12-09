@@ -1,5 +1,5 @@
 {
-  "nota": "Menú lateral limpio de HeadQuarters: solo secciones reales y operativas (sin relleno ni datos de ejemplo). Lo revisa dashboard/tests/test_panel.py.",
+  "nota": "Menú lateral limpio de HeadQuarters: solo secciones reales y operativas + Leaderboard y Configuración abajo al estilo Shopify.",
   "principal": [
     {"id": "inicio", "titulo": "Inicio", "icono": "inicio", "href": "/", "shopify": "Home"},
     {"id": "apuestas", "titulo": "Apuestas y operaciones", "icono": "pedidos", "href": "/apuestas", "shopify": "Orders", "insignia": "pendientes",
@@ -9,6 +9,7 @@
     {"id": "bots", "titulo": "Bots", "icono": "bots", "href": "/bots", "shopify": "Products"},
     {"id": "senales", "titulo": "Señales", "icono": "senales", "href": "/senales", "shopify": "Content"},
     {"id": "finanzas", "titulo": "Finanzas", "icono": "finanzas", "href": "/finanzas", "shopify": "Finances"},
+    {"id": "leaderboard", "titulo": "Leaderboard", "icono": "fuentes", "href": "/leaderboard", "shopify": "Customers"},
     {"id": "jugada", "titulo": "Jugada del día", "icono": "analitica", "href": "/analitica/jugada-del-dia", "shopify": "Live View (partido)"},
     {"id": "historial", "titulo": "Historial de jugadas", "icono": "analitica", "href": "/analitica/historial", "shopify": "Reports (jugadas)"}
   ],
@@ -16,5 +17,7 @@
   "canales": [],
   "apps_titulo": "",
   "apps": [],
-  "final": []
+  "final": [
+    {"id": "configuracion", "titulo": "Configuración", "icono": "configuracion", "href": "/configuracion", "shopify": "Settings"}
+  ]
 }

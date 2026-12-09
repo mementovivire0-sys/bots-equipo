@@ -2,6 +2,11 @@
 
 Formato: versión · fecha · dev. Lo más nuevo arriba. Cada entrada dice **qué cambió** y **cómo se probó**.
 
+## 1.4.1 · 2026-12-09 · Samuel
+- Arreglo: `escanear()` en `bot.py` ahora excluye siempre por nombre los canales propios del bot (`📊 Apuestas IA`, `🎯 Analista de Picks IA`, `🧠 Picks Propios IA`) para que nunca vuelva a analizar sus propias publicaciones tras un reinicio en la nube.
+- Añadido `link_telegram` en `puente_hq.py` y `bot.py` para abrir el grupo/mensaje exacto en Telegram en 1 clic desde HeadQuarters.
+- Probado con `pytest` y `herramientas/verificar.py`.
+
 ## 1.4.0 · 2026-12-09 · Samuel
 - `resultados.py` y `puente_hq.py` ahora sincronizan automáticamente el resultado final (`ganada` / `perdida` / `nula`) y el marcador en `public.senales_hq` de Supabase para alimentar el **Ranking real de grupos** en HeadQuarters.
 - Probado con `pytest` y `herramientas/verificar.py`.

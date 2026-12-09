@@ -53,6 +53,7 @@ create table if not exists public.senales_hq (
   inicio_evento timestamptz,
   repeticiones int not null default 1,
   fuentes jsonb not null default '[]'::jsonb,
+  link_telegram text,
   creado_en timestamptz not null default now(),
   actualizado_en timestamptz not null default now()
 );

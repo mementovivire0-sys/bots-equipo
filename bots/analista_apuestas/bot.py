@@ -470,17 +470,27 @@ async def main():
                 ids_extra.add(int(raw_id))
             except (TypeError, ValueError):
                 pass
+        propios_nombres = {
+            norm(cfg.get("nombre_grupo_temas") or "📊 Apuestas IA"),
+            norm(cfg.get("nombre_canal") or "🎯 Analista de Picks IA"),
+            norm(cfg.get("nombre_canal_propios") or "🧠 Picks Propios IA"),
+            norm("Apuestas IA"),
+            norm("Analista de Picks IA"),
+            norm("Picks Propios IA"),
+        }
         de_carpeta = await ids_de_carpetas()
         nuevos = {}
         for d in dlgs:
             if d.id in (canal_id, canal_propios_id, foro_id) or not (d.is_group or d.is_channel):
+                continue
+            n = norm(d.name)
+            if any(pn and pn in n for pn in propios_nombres):
                 continue
             catalogo_chats[d.id] = {
                 "id": d.id,
                 "nombre": d.name or str(d.id),
                 "tipo": "Canal" if d.is_channel and not d.is_group else "Grupo",
             }
-            n = norm(d.name)
             coincide = (d.id in ids_extra) or (d.id in de_carpeta) or any(p in n for p in palabras)
             if coincide and not any(x in n for x in excluir):
                 nuevos[d.id] = d.name
@@ -745,6 +755,7 @@ async def main():
                     clave=clave, pick=pick, c=c, an=an, origen="grupo", grupo=grupo,
                     tipster=tipster, evento=evento_txt, deporte=sels[0].get("deporte") or "Fútbol",
                     seleccion=seleccion_txt, inicio_ts=inicio_min, fuentes=[fuente], repeticiones=1,
+                    link_telegram=origen.get("link") or f"https://web.telegram.org/a/#{chat_id}",
                 )
                 await asyncio.to_thread(puente.subir_senal, fila_hq)
             except Exception as ex:

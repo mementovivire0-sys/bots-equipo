@@ -235,6 +235,12 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - `bots/analista_apuestas` (v1.4.0): `resultados.py` sincroniza automáticamente `ganada`/`perdida`/`nula` y marcador en `senales_hq`.
 - versión: dashboard 0.13.0 · analista_apuestas 1.4.0
 
+## [2026-12-09] samuel | dashboard + analista_apuestas | cambio | Pulido UX HQ (sidebar colapsable, Configuración, Leaderboard, Ranking claro) y fix auto-escucha del bot
+- `bots/analista_apuestas` (v1.4.1): excluidos por nombre los canales propios del bot en `escanear()` para no re-analizar sus propias publicaciones, y añadido `link_telegram` en `senales_hq`.
+- `dashboard/panel` (v0.14.0): sidebar colapsable real en desktop, nuevo `/leaderboard` en reemplazo del selector Mi cuenta/Equipo, `/configuracion` estilo Shopify con preferencias reales (`lib/preferencias.js`), logo IA + filtro por grupo + hover + Ranking en tarjetas claras en `/senales`, y botón Ocultar grupos en `/bots`.
+- versión: dashboard 0.14.0 · analista_apuestas 1.4.1
+
+
 
 
 
