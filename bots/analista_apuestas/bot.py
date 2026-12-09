@@ -452,15 +452,30 @@ async def main():
         return ids
 
     async def escanear(dlgs):
-        palabras = [norm(p) for p in cfg.get("palabras_grupos", ["APUESTA"]) if p]
+        env_palabras = [p.strip() for p in (os.environ.get("PALABRAS_GRUPOS") or "").split(",") if p.strip()]
+        palabras = [norm(p) for p in (env_palabras or cfg.get("palabras_grupos", ["APUESTA"])) if p]
         excluir = [norm(p) for p in cfg.get("excluir_grupos", []) if p]
+        ids_extra = set()
+        for raw_id in (os.environ.get("GRUPOS_IDS") or "").split(","):
+            raw_id = raw_id.strip()
+            if raw_id:
+                try:
+                    ids_extra.add(int(raw_id))
+                except ValueError:
+                    pass
+        for raw_id in cfg.get("grupos_ids", []) or []:
+            try:
+                ids_extra.add(int(raw_id))
+            except (TypeError, ValueError):
+                pass
         de_carpeta = await ids_de_carpetas()
         nuevos = {}
         for d in dlgs:
             if d.id in (canal_id, canal_propios_id, foro_id) or not (d.is_group or d.is_channel):
                 continue
             n = norm(d.name)
-            if (d.id in de_carpeta or any(p in n for p in palabras)) and not any(x in n for x in excluir):
+            coincide = (d.id in ids_extra) or (d.id in de_carpeta) or any(p in n for p in palabras)
+            if coincide and not any(x in n for x in excluir):
                 nuevos[d.id] = d.name
                 entidades[d.id] = d.entity
         return nuevos
@@ -754,7 +769,7 @@ async def main():
     # --- comandos en el canal
     # --- picks propios
     from propios import Propios
-    propios = Propios(cfg, db, ia, cuotas, tz, estadisticas=stats) if canal_propios_id else None
+    propios = Propios(cfg, db, ia, cuotas, tz, estadisticas=stats, puente=puente) if canal_propios_id else None
     lock_propios = asyncio.Lock()
     from resultados import ResultadosGrupos
     res_grupos = ResultadosGrupos(db, propios, cuotas)
