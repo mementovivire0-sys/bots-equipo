@@ -14,8 +14,8 @@ export default function Apuestas() {
   const [tipo, setTipo] = useState("Apuesta");
   const [titulo, setTitulo] = useState("");
   const [detalle, setDetalle] = useState("");
-  const [fuente, setFuente] = useState("Tipster Pro Fútbol");
-  const [casa, setCasa] = useState("Bet365");
+  const [fuente, setFuente] = useState("Manual");
+  const [casa, setCasa] = useState("KingDeportes");
   const [monto, setMonto] = useState("25");
   const [cuota, setCuota] = useState("2.10");
   const [msg, setMsg] = useState("");
@@ -92,12 +92,8 @@ export default function Apuestas() {
 
   return (
     <Pagina
-      titulo={alcance === "personal" ? `Mis apuestas y operaciones (${usuario?.nombre})` : "Apuestas y operaciones (Equipo)"}
-      subtitulo={
-        supabaseActivo
-          ? "Guardado en tiempo real en Supabase. Cada socio controla cuánto mete y su resultado."
-          : "Modo prueba: tus entradas se guardan en este navegador por socio. Conecta Supabase para sincronizar entre dispositivos."
-      }
+      titulo="Mis Apuestas"
+      subtitulo="Registro personal guardado en Supabase. Tú controlas cuánto metes y tus resultados."
       ancho="ancha"
       acciones={
         <Boton tipo="primario" icono="mas" id="btn-registrar-entrada" onClick={() => setAbierto((v) => !v)}>

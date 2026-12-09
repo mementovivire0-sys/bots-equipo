@@ -3,7 +3,7 @@
 
 export const PREFS_DEFECTO = {
   alertasSonorasEv: true,
-  casaPorDefecto: "Bet365",
+  casaPorDefecto: "KingDeportes",
   fraccionKelly: 0.25,
   ocultarCaducadas: true,
   gruposOcultos: [],

@@ -240,6 +240,13 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - `dashboard/panel` (v0.14.0): sidebar colapsable real en desktop, nuevo `/leaderboard` en reemplazo del selector Mi cuenta/Equipo, `/configuracion` estilo Shopify con preferencias reales (`lib/preferencias.js`), logo IA + filtro por grupo + hover + Ranking en tarjetas claras en `/senales`, y botón Ocultar grupos en `/bots`.
 - versión: dashboard 0.14.0 · analista_apuestas 1.4.1
 
+## [2026-12-09] samuel | dashboard | cambio | Pulido Shopify v0.15.0: sidebar rail 64px, Alertas Shopify, Leaderboard podio, chips de grupo, Mis Apuestas y KingDeportes
+- Sidebar colapsado estilo Shopify (64px solo iconos, clic en logo expande con transición suave) y panel de Alertas con filtro no leídas, marcar todas como leídas y contador rojo.
+- `/senales`: enlace directo a Telegram resuelto automáticamente para todas las señales, filtro de grupos en chips, ocultado de partidos terminados en Activas, hover en Análisis del bot y KingDeportes por defecto.
+- `/leaderboard` rediseñado con podio visual de 3 tarjetas centradas; sección renombrada a Apuestas / Mis Apuestas.
+- versión: 0.15.0
+
+
 
 
 

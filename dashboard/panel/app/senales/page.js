@@ -1,14 +1,14 @@
 "use client";
 
 // SEÑALES — bandeja en tiempo real (Supabase Realtime) con logo propio HQ para Picks IA,
-// enlace directo al grupo/mensaje de Telegram, filtro por grupo, hover destacado,
-// Ranking de grupos claro y comprensible, y preferencias centralizadas en /configuracion.
+// enlace directo al grupo/mensaje de Telegram (incluso para señales previas), filtro por grupo en chips,
+// ocultado automático de partidos ya finalizados en Activas, hover en Análisis del bot y KingDeportes por defecto.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import LogoHQ from "@/components/LogoHQ";
 import { useSesion } from "@/components/SesionContext";
 import { Boton, Datos, Insignia, Miniatura, Pagina, Progreso, Tarjeta } from "@/components/ui";
-import { cargarSenalesReales } from "@/lib/bots_hq";
+import { cargarEstadoBots, cargarSenalesReales } from "@/lib/bots_hq";
 import { PREFS_DEFECTO, leerPreferencias } from "@/lib/preferencias";
 import { supabase, SUPABASE_ACTIVO } from "@/lib/supabase";
 import { sonidoExito } from "@/lib/sonidos";
@@ -20,7 +20,7 @@ const FILTROS = [
   { id: "JUSTA", label: "Sin valor" },
   { id: "NO", label: "No apostar" },
   { id: "REVISAR", label: "Sin cuota" },
-  { id: "CADUCADA", label: "Caducadas" },
+  { id: "FINALIZADAS", label: "Finalizadas / Caducadas" },
 ];
 
 function calcularKellyUnidades(probReal, cuota, fraccion = 0.25) {
@@ -30,6 +30,16 @@ function calcularKellyUnidades(probReal, cuota, fraccion = 0.25) {
   const kelly = ev / (cuota - 1);
   const tope = cuota > 4 ? 1.5 : 3;
   return Math.max(0.5, Math.min(tope, Math.round(kelly * fraccion * 100 * 2) / 2));
+}
+
+function esFinalizadaOCaducada(s) {
+  if (s.veredicto === "CADUCADA") return true;
+  if (s.resultadoPick && s.resultadoPick !== "pendiente") return true;
+  if (s.inicioEvento) {
+    const ts = Date.parse(s.inicioEvento);
+    if (!Number.isNaN(ts) && Date.now() - ts > 2.5 * 3600 * 1000) return true;
+  }
+  return false;
 }
 
 function AvatarSenal({ origen, fuente }) {
@@ -55,6 +65,7 @@ function AvatarSenal({ origen, fuente }) {
 export default function Senales() {
   const { usuario, datosVista, registrarEntrada, supabaseActivo } = useSesion();
   const [senalesReales, setSenalesReales] = useState([]);
+  const [mapaGrupoId, setMapaGrupoId] = useState({});
   const [cargando, setCargando] = useState(false);
   const [vista, setVista] = useState("bandeja"); // "bandeja" | "ranking"
   const [filtro, setFiltro] = useState("Activas");
@@ -62,7 +73,7 @@ export default function Senales() {
   const [elegido, setElegido] = useState(null);
   const [prefs, setPrefs] = useState(PREFS_DEFECTO);
   const [avisoRealtime, setAvisoRealtime] = useState("");
-  const [casaElegida, setCasaElegida] = useState("Bet365");
+  const [casaElegida, setCasaElegida] = useState("KingDeportes");
   const [cuotasCustom, setCuotasCustom] = useState({});
   const [montosCustom, setMontosCustom] = useState({});
   const [estadoReg, setEstadoReg] = useState({});
@@ -74,7 +85,7 @@ export default function Senales() {
   useEffect(() => {
     const p = leerPreferencias(usuario?.id);
     setPrefs(p);
-    setCasaElegida(p.casaPorDefecto || "Bet365");
+    setCasaElegida(p.casaPorDefecto || "KingDeportes");
     const onPrefs = (ev) => {
       if (ev?.detail) {
         setPrefs(ev.detail);
@@ -88,8 +99,17 @@ export default function Senales() {
   const refrescar = useCallback(async () => {
     if (!supabaseActivo) return;
     setCargando(true);
-    const res = await cargarSenalesReales(120);
+    const [res, botsRes] = await Promise.all([cargarSenalesReales(120), cargarEstadoBots()]);
     if (res.ok) setSenalesReales(res.senales);
+    if (botsRes.ok) {
+      const mapa = {};
+      for (const b of botsRes.bots || []) {
+        for (const g of b.grupos_disponibles || []) {
+          if (g?.nombre && g?.id) mapa[String(g.nombre).trim()] = g.id;
+        }
+      }
+      setMapaGrupoId(mapa);
+    }
     setCargando(false);
   }, [supabaseActivo]);
 
@@ -125,40 +145,52 @@ export default function Senales() {
 
   const items = useMemo(
     () =>
-      senalesReales.map((s) => ({
-        id: s.id,
-        fuente: s.grupo || (s.origen === "propio" ? "Picks Propios IA" : "Telegram"),
-        origen: s.origen || "grupo",
-        botId: s.bot_id || "analista_apuestas",
-        tipster: s.tipster || "",
-        fecha: s.creado_en,
-        evento: s.evento,
-        seleccion: s.seleccion,
-        deporte: s.deporte,
-        cuota: s.cuota != null ? Number(s.cuota) : null,
-        probReal: s.prob_real != null ? Number(s.prob_real) : null,
-        probMercado: s.prob_mercado != null ? Number(s.prob_mercado) : null,
-        ev: s.ev != null ? Number(s.ev) : null,
-        confianza: s.confianza,
-        stake: Number(s.stake) || 0,
-        veredicto: s.veredicto || "REVISAR",
-        resultadoPick: s.resultado || "pendiente",
-        marcador: s.marcador || "",
-        resumen: s.resumen || "",
-        razones: Array.isArray(s.razones) ? s.razones : [],
-        riesgos: Array.isArray(s.riesgos) ? s.riesgos : [],
-        linkTelegram: s.link_telegram || null,
-        texto: `${s.evento}\n${s.seleccion}${s.cuota ? ` @${Number(s.cuota).toFixed(2)}` : ""}`,
-      })),
-    [senalesReales]
+      senalesReales.map((s) => {
+        const fuente = s.grupo || (s.origen === "propio" ? "Picks Propios IA" : "Telegram");
+        const chatIdFallback = mapaGrupoId[fuente];
+        const linkTelegram =
+          s.link_telegram || (chatIdFallback ? `https://web.telegram.org/a/#${chatIdFallback}` : null);
+        return {
+          id: s.id,
+          fuente,
+          origen: s.origen || "grupo",
+          botId: s.bot_id || "analista_apuestas",
+          tipster: s.tipster || "",
+          fecha: s.creado_en,
+          inicioEvento: s.inicio_evento || null,
+          evento: s.evento,
+          seleccion: s.seleccion,
+          deporte: s.deporte,
+          cuota: s.cuota != null ? Number(s.cuota) : null,
+          probReal: s.prob_real != null ? Number(s.prob_real) : null,
+          probMercado: s.prob_mercado != null ? Number(s.prob_mercado) : null,
+          ev: s.ev != null ? Number(s.ev) : null,
+          confianza: s.confianza,
+          stake: Number(s.stake) || 0,
+          veredicto: s.veredicto || "REVISAR",
+          resultadoPick: s.resultado || "pendiente",
+          marcador: s.marcador || "",
+          resumen: s.resumen || "",
+          razones: Array.isArray(s.razones) ? s.razones : [],
+          riesgos: Array.isArray(s.riesgos) ? s.riesgos : [],
+          linkTelegram,
+          texto: `${s.evento}\n${s.seleccion}${s.cuota ? ` @${Number(s.cuota).toFixed(2)}` : ""}`,
+        };
+      }),
+    [senalesReales, mapaGrupoId]
   );
 
-  const gruposDisponiblesFiltro = useMemo(() => {
-    const set = new Set(items.map((x) => x.fuente));
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  // Chips de grupos con el conteo real de señales de cada grupo
+  const gruposChips = useMemo(() => {
+    const conteo = {};
+    for (const x of items) {
+      conteo[x.fuente] = (conteo[x.fuente] || 0) + 1;
+    }
+    return Object.entries(conteo)
+      .map(([nombre, total]) => ({ nombre, total }))
+      .sort((a, b) => b.total - a.total);
   }, [items]);
 
-  // Ranking real por grupo de Telegram (claro y comprensible)
   const rankingGrupos = useMemo(() => {
     const mapa = {};
     for (const s of items) {
@@ -205,8 +237,10 @@ export default function Senales() {
   const lista = useMemo(() => {
     return items.filter((m) => {
       if (grupoFiltro !== "TODOS" && m.fuente !== grupoFiltro) return false;
-      if (filtro === "Activas") return prefs.ocultarCaducadas ? m.veredicto !== "CADUCADA" : true;
-      return m.veredicto === filtro;
+      const terminada = esFinalizadaOCaducada(m);
+      if (filtro === "FINALIZADAS") return terminada;
+      if (filtro === "Activas") return prefs.ocultarCaducadas ? !terminada : true;
+      return !terminada && m.veredicto === filtro;
     });
   }, [items, filtro, grupoFiltro, prefs.ocultarCaducadas]);
 
@@ -258,7 +292,7 @@ export default function Senales() {
       titulo="Señales"
       subtitulo="Picks en tiempo real desde Telegram y Picks Propios IA"
       ancho="ancha"
-      insignia={<Insignia tono={items.length > 0 ? "exito" : "info"}>{items.length} reales · en vivo</Insignia>}
+      insignia={<Insignia tono={items.length > 0 ? "exito" : "info"}>{lista.length} visibles · en vivo</Insignia>}
       acciones={
         <>
           <Boton onClick={() => setVista(vista === "bandeja" ? "ranking" : "bandeja")}>
@@ -285,10 +319,7 @@ export default function Senales() {
         </Tarjeta>
       ) : vista === "ranking" ? (
         <div className="pila">
-          <Tarjeta
-            titulo="¿Cómo leer este ranking?"
-            accion={<Boton href="/bots">Activar / quitar grupos</Boton>}
-          >
+          <Tarjeta titulo="¿Cómo leer este ranking?" accion={<Boton href="/bots">Activar / quitar grupos</Boton>}>
             <p className="suave chico" style={{ margin: 0, lineHeight: 1.55 }}>
               Aquí comparamos cada grupo de Telegram y los Picks Propios de la IA con <strong>números fríos</strong>: cuántas jugadas enviaron, qué porcentaje aprobó la IA con ventaja real (<strong>EV+</strong>), y cuando terminan los partidos, su <strong>% de acierto</strong> y <strong>rentabilidad (ROI)</strong> apostando 1 unidad fija por pick.
             </p>
@@ -339,12 +370,7 @@ export default function Senales() {
                   </div>
 
                   <div className="fila entre">
-                    <Boton
-                      onClick={() => {
-                        setGrupoFiltro(g.grupo);
-                        setVista("bandeja");
-                      }}
-                    >
+                    <Boton onClick={() => { setGrupoFiltro(g.grupo); setVista("bandeja"); }}>
                       Ver sus jugadas →
                     </Boton>
                     <Link href="/bots" className="enlace chico">Gestionar grupo</Link>
@@ -357,27 +383,36 @@ export default function Senales() {
       ) : (
         <div className="dos-columnas" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.3fr)" }}>
           <section className="tarjeta">
-            <div style={{ padding: "10px 12px", borderBottom: "1px solid var(--borde)", display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
-              <div className="pestanas" style={{ flexWrap: "wrap", borderBottom: 0, padding: 0 }}>
-                {FILTROS.map((f) => (
-                  <button key={f.id} className={`pestana ${f.id === filtro ? "activa" : ""}`} onClick={() => setFiltro(f.id)}>
-                    {f.label}
+            <div className="pestanas" style={{ flexWrap: "wrap" }}>
+              {FILTROS.map((f) => (
+                <button key={f.id} className={`pestana ${f.id === filtro ? "activa" : ""}`} onClick={() => setFiltro(f.id)}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Filtro limpio por grupo en chips */}
+            {gruposChips.length > 1 ? (
+              <div className="chips-grupo">
+                <button
+                  type="button"
+                  className={`chip-grupo ${grupoFiltro === "TODOS" ? "activo" : ""}`}
+                  onClick={() => setGrupoFiltro("TODOS")}
+                >
+                  Todos ({gruposChips.length} fuentes)
+                </button>
+                {gruposChips.map((gr) => (
+                  <button
+                    key={gr.nombre}
+                    type="button"
+                    className={`chip-grupo ${grupoFiltro === gr.nombre ? "activo" : ""}`}
+                    onClick={() => setGrupoFiltro(gr.nombre)}
+                  >
+                    {gr.nombre}
                   </button>
                 ))}
               </div>
-              <select
-                className="campo"
-                style={{ width: 200, height: 30, fontSize: 12 }}
-                value={grupoFiltro}
-                onChange={(e) => setGrupoFiltro(e.target.value)}
-                aria-label="Filtrar por grupo"
-              >
-                <option value="TODOS">Todos los grupos ({items.length})</option>
-                {gruposDisponiblesFiltro.map((gr) => (
-                  <option key={gr} value={gr}>{gr}</option>
-                ))}
-              </select>
-            </div>
+            ) : null}
 
             <div className="lista">
               {lista.length === 0 ? (
@@ -426,7 +461,7 @@ export default function Senales() {
               <Tarjeta
                 titulo={m.evento}
                 accion={
-                  <div className="fila" style={{ gap: 8 }}>
+                  <div className="fila" style={{ gap: 8, flexWrap: "wrap" }}>
                     <span className="chico suave">{m.fuente} · {hace(m.fecha, new Date().toISOString())}</span>
                     {m.linkTelegram ? (
                       <a
@@ -469,26 +504,34 @@ export default function Senales() {
                 />
 
                 {m.razones.length > 0 ? (
-                  <div style={{ marginTop: 12 }}>
-                    <div className="chico fuerte" style={{ marginBottom: 4 }}>Razones</div>
-                    <ul style={{ margin: 0, paddingLeft: 18 }}>
-                      {m.razones.map((r, i) => <li key={i} className="chico suave">{r}</li>)}
+                  <div style={{ marginTop: 14 }}>
+                    <div className="chico fuerte" style={{ marginBottom: 6 }}>Razones</div>
+                    <ul className="lista-analisis">
+                      {m.razones.map((r, i) => <li key={i} className="chico suave">• {r}</li>)}
                     </ul>
                   </div>
                 ) : null}
 
                 {m.riesgos.length > 0 ? (
-                  <div style={{ marginTop: 10 }}>
-                    <div className="chico fuerte" style={{ marginBottom: 4 }}>Riesgos</div>
-                    <ul style={{ margin: 0, paddingLeft: 18 }}>
-                      {m.riesgos.map((r, i) => <li key={i} className="chico suave">{r}</li>)}
+                  <div style={{ marginTop: 12 }}>
+                    <div className="chico fuerte" style={{ marginBottom: 6 }}>Riesgos</div>
+                    <ul className="lista-analisis">
+                      {m.riesgos.map((r, i) => <li key={i} className="chico suave">• {r}</li>)}
                     </ul>
                   </div>
                 ) : null}
 
                 <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--borde)" }}>
-                  <div className="chico suave" style={{ marginBottom: 8 }}>
-                    Registro manual en tu diario de apuestas (solo pulsa si ya realizaste la jugada en tu casa):
+                  <div className="fila entre" style={{ marginBottom: 8, flexWrap: "wrap", gap: 6 }}>
+                    <span className="chico suave">Registro manual (solo pulsa si ya hiciste la jugada en tu casa):</span>
+                    <a
+                      href="https://kingdeportes.com/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="enlace chico"
+                    >
+                      Abrir KingDeportes ↗
+                    </a>
                   </div>
                   <div className="fila" style={{ flexWrap: "wrap", gap: 8, alignItems: "flex-end" }}>
                     <div style={{ width: 115 }}>
@@ -514,9 +557,10 @@ export default function Senales() {
                         onChange={(e) => setMontosCustom((prev) => ({ ...prev, [m.id]: e.target.value }))}
                       />
                     </div>
-                    <div style={{ width: 130 }}>
+                    <div style={{ width: 145 }}>
                       <label className="chico suave" style={{ display: "block", marginBottom: 3 }}>Casa</label>
                       <select className="campo" value={casaElegida} onChange={(e) => setCasaElegida(e.target.value)}>
+                        <option value="KingDeportes">KingDeportes</option>
                         <option value="Bet365">Bet365</option>
                         <option value="Pinnacle">Pinnacle</option>
                         <option value="1xBet">1xBet</option>
