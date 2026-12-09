@@ -1,5 +1,14 @@
 # Cambios — dashboard
 
+## 0.14.0 · 2026-12-09 · Samuel
+- Pulido completo de UX y navegación en HeadQuarters:
+  - **Barra lateral colapsable real** en desktop (`Marco.jsx` + `.marco.colapsado` en `globals.css`) con botón flotante para volver a desplegarla.
+  - **Eliminado selector `Mi cuenta | Todo el equipo`** y creada sección real **`Leaderboard`** (`/leaderboard`) con clasificación de todos los socios en Supabase.
+  - **Nueva sección `Configuración`** (`/configuracion`) al estilo Shopify al pie del menú para gestionar alertas sonoras EV+, casa por defecto, fracción Kelly, caducadas y grupos ocultos (`lib/preferencias.js`).
+  - **`/senales` mejorado:** logo propio de HeadQuarters para Picks Propios IA, botón **Abrir en Telegram ↗** (`link_telegram`), filtro por grupo, efecto hover destacado en filas/tablas y **Ranking de grupos** rediseñado en tarjetas claras y comprensibles.
+  - **`/bots` mejorado:** botón **Ocultar** para esconder grupos irrelevantes y filtrado automático de canales propios del bot.
+- Actualizado `dashboard/tests/test_panel.py`. Probado con `next build`, `pytest` y `herramientas/verificar.py`.
+
 ## 0.13.0 · 2026-12-09 · Samuel
 - **Señales Pro en tiempo real (`/senales`) y campana real (`Marco.jsx`):**
   - Activado **Supabase Realtime** en `public.senales_hq`: los picks nuevos y resultados aparecen en **0 segundos** sin recargar, con alerta sonora opcional (`sonidoExito`) y notificaciones reales en la campana del menú cuando llega una señal **`BUENA` (EV+)**.

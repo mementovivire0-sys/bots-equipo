@@ -46,13 +46,9 @@ export default function Inicio() {
     <div className="aparecer">
       <div className="inicio-top">
         <div className="fila">
-          <button
-            className="boton"
-            style={{ height: 24, padding: "0 10px", fontSize: 11 }}
-            onClick={() => setAlcance(alcance === "personal" ? "equipo" : "personal")}
-          >
-            {alcance === "personal" ? `Viendo: ${usuario?.nombre}` : "Viendo: Todo el equipo"}
-          </button>
+          <Link href="/leaderboard" className="boton" style={{ height: 24, padding: "0 10px", fontSize: 11 }}>
+            Ver Leaderboard del equipo
+          </Link>
         </div>
 
         <div className="inicio-kpis">

@@ -55,8 +55,9 @@ const TODAS = [...nav.principal, ...nav.canales, ...nav.apps, ...nav.final].flat
 export default function Marco({ children }) {
   const ruta = usePathname() || "/";
   const router = useRouter();
-  const { usuario, cargando, alcance, setAlcance, cerrarSesion, datosVista } = useSesion();
+  const { usuario, cargando, cerrarSesion, datosVista } = useSesion();
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [colapsado, setColapsado] = useState(false);
   const [busq, setBusq] = useState("");
   const [busqAbierta, setBusqAbierta] = useState(false);
   const [notiAbierta, setNotiAbierta] = useState(false);
@@ -112,6 +113,7 @@ export default function Marco({ children }) {
     const tecla = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        setColapsado(false);
         refBusq.current?.focus();
       }
       if (e.key === "Escape") {
@@ -137,64 +139,36 @@ export default function Marco({ children }) {
   const contadores = { pendientes: datosVista.pendientes.length };
 
   return (
-    <div className="marco hq-zoom-entrada">
+    <div className={`marco hq-zoom-entrada ${colapsado ? "colapsado" : ""}`}>
+      {colapsado ? (
+        <button
+          type="button"
+          className="btn-expandir-sidebar"
+          aria-label="Mostrar menú lateral"
+          onClick={() => setColapsado(false)}
+        >
+          <Icono nombre="sidebar" tam={15} />
+          Menú
+        </button>
+      ) : null}
+
       <aside className={`lateral ${menuAbierto ? "abierto" : ""}`} aria-label="Menú principal">
         <div className="lateral-top">
           <Link href="/" className="logo" id="logo" onClick={cerrar}>
             <LogoHQ tam={24} />
             HeadQuarters
           </Link>
-          <button className="boton-oscuro" aria-label="Menú" onClick={() => setMenuAbierto(false)}>
+          <button
+            type="button"
+            className="boton-oscuro"
+            aria-label="Contraer barra lateral"
+            title="Contraer barra lateral"
+            onClick={() => {
+              setMenuAbierto(false);
+              setColapsado((v) => !v);
+            }}
+          >
             <Icono nombre="sidebar" tam={16} />
-          </button>
-        </div>
-
-        {/* Selector rápido de alcance en el sidebar: Mi cuenta vs Todo el equipo */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: 2,
-            padding: 2,
-            marginBottom: 8,
-            borderRadius: 8,
-            background: "#161616",
-            border: "1px solid #262626",
-          }}
-        >
-          <button
-            id="alcance-personal"
-            type="button"
-            onClick={() => setAlcance("personal")}
-            style={{
-              border: 0,
-              borderRadius: 6,
-              height: 24,
-              fontSize: 11,
-              fontWeight: 600,
-              cursor: "pointer",
-              background: alcance === "personal" ? "#2e2e2e" : "transparent",
-              color: alcance === "personal" ? "#ffffff" : "#8c8c8c",
-            }}
-          >
-            Mi cuenta
-          </button>
-          <button
-            id="alcance-equipo"
-            type="button"
-            onClick={() => setAlcance("equipo")}
-            style={{
-              border: 0,
-              borderRadius: 6,
-              height: 24,
-              fontSize: 11,
-              fontWeight: 600,
-              cursor: "pointer",
-              background: alcance === "equipo" ? "#2e2e2e" : "transparent",
-              color: alcance === "equipo" ? "#ffffff" : "#8c8c8c",
-            }}
-          >
-            Todo el equipo
           </button>
         </div>
 

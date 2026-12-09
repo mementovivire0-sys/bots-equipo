@@ -1,10 +1,11 @@
 "use client";
 
-// BOTS — control en tiempo real de bots reales conectados a Supabase + gestión visual de grupos de Telegram en 1 clic.
+// BOTS — control en tiempo real de bots reales + gestión visual de grupos de Telegram (Activar / Quitar / Ocultar).
 import { useCallback, useEffect, useState } from "react";
 import { useSesion } from "@/components/SesionContext";
 import { Boton, Insignia, Pagina, Tarjeta } from "@/components/ui";
 import { cargarEstadoBots, enviarComandoBot, esBotVivo, guardarGruposBot } from "@/lib/bots_hq";
+import { guardarPreferencias, leerPreferencias } from "@/lib/preferencias";
 import { hace } from "@/lib/formato";
 
 function extraerIdDeTexto(texto) {
@@ -12,17 +13,25 @@ function extraerIdDeTexto(texto) {
   return m ? Number(m[0]) : null;
 }
 
+const CANALES_PROPIOS_BOT = ["apuestas ia", "analista de picks ia", "picks propios ia"];
+
 export default function Bots() {
   const { usuario, supabaseActivo } = useSesion();
   const [botsReales, setBotsReales] = useState([]);
   const [comandos, setComandos] = useState([]);
   const [gruposConfig, setGruposConfig] = useState({});
+  const [gruposOcultos, setGruposOcultos] = useState([]);
+  const [verOcultos, setVerOcultos] = useState(false);
   const [busquedaGrupo, setBusquedaGrupo] = useState({});
   const [nuevoLinkGrupo, setNuevoLinkGrupo] = useState({});
   const [guardandoGrupos, setGuardandoGrupos] = useState("");
   const [cargando, setCargando] = useState(false);
   const [aviso, setAviso] = useState("");
   const [enviandoCmd, setEnviandoCmd] = useState("");
+
+  useEffect(() => {
+    setGruposOcultos(leerPreferencias(usuario?.id).gruposOcultos || []);
+  }, [usuario?.id]);
 
   const refrescar = useCallback(async () => {
     if (!supabaseActivo) return;
@@ -74,6 +83,13 @@ export default function Bots() {
       setAviso(r.error || "No se pudo guardar la selección de grupos.");
     }
     setGuardandoGrupos("");
+  }
+
+  function toggleOcultarGrupo(chatId) {
+    const yaOculto = gruposOcultos.includes(chatId);
+    const siguientes = yaOculto ? gruposOcultos.filter((id) => id !== chatId) : [...gruposOcultos, chatId];
+    setGruposOcultos(siguientes);
+    guardarPreferencias(usuario?.id, { gruposOcultos: siguientes });
   }
 
   async function agregarGrupoPorLink(botId) {
@@ -132,14 +148,19 @@ export default function Bots() {
           botsReales.map((bot) => {
             const vivo = esBotVivo(bot.ultimo_latido);
             const pausado = bot.estado === "pausado";
-            const disponibles = Array.isArray(bot.grupos_disponibles) ? bot.grupos_disponibles : [];
+            const disponibles = (Array.isArray(bot.grupos_disponibles) ? bot.grupos_disponibles : []).filter((g) => {
+              const nm = String(g.nombre || "").toLowerCase();
+              return !CANALES_PROPIOS_BOT.some((p) => nm.includes(p));
+            });
             const activosIds = gruposConfig[bot.bot_id] || [];
             const filtroTxt = (busquedaGrupo[bot.bot_id] || "").trim().toLowerCase();
-            const filtrados = disponibles.filter(
-              (g) => !filtroTxt || String(g.nombre || "").toLowerCase().includes(filtroTxt) || String(g.id).includes(filtroTxt)
-            );
-            // Ordenar: activados arriba, luego alfabético
-            const ordenados = [...filtrados].sort((a, b) => {
+            const visibles = disponibles.filter((g) => {
+              const gid = Number(g.id);
+              const estaOculto = gruposOcultos.includes(gid) && !activosIds.includes(gid);
+              if (estaOculto && !verOcultos) return false;
+              return !filtroTxt || String(g.nombre || "").toLowerCase().includes(filtroTxt) || String(g.id).includes(filtroTxt);
+            });
+            const ordenados = [...visibles].sort((a, b) => {
               const aOn = activosIds.includes(Number(a.id)) ? 0 : 1;
               const bOn = activosIds.includes(Number(b.id)) ? 0 : 1;
               if (aOn !== bOn) return aOn - bOn;
@@ -195,19 +216,24 @@ export default function Bots() {
                     </Boton>
                   </div>
 
-                  {/* Gestión visual de grupos de Telegram en 1 clic */}
                   <div style={{ paddingTop: 14, borderTop: "1px solid var(--borde)" }}>
                     <div className="fila entre" style={{ marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
                       <div>
                         <div className="fuerte">Grupos y canales de Telegram</div>
                         <div className="chico suave">
-                          Activa o quita cualquier grupo en 1 clic (sin tocar terminal). Los cambios aplican en ≤30 s.
+                          Activa los grupos de apuestas o pulsa <strong>Ocultar</strong> en los que no tengan nada que ver (facturas, personales, etc.).
                         </div>
                       </div>
-                      <Insignia tono="info">{activosIds.length} activados desde HQ</Insignia>
+                      <div className="fila" style={{ gap: 8 }}>
+                        {gruposOcultos.length > 0 ? (
+                          <Boton onClick={() => setVerOcultos((v) => !v)}>
+                            {verOcultos ? "Esconder ocultos" : `Ver ocultos (${gruposOcultos.length})`}
+                          </Boton>
+                        ) : null}
+                        <Insignia tono="info">{activosIds.length} activados</Insignia>
+                      </div>
                     </div>
 
-                    {/* Pegar link directo de Telegram Web */}
                     <div className="fila" style={{ gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
                       <input
                         className="campo"
@@ -230,30 +256,23 @@ export default function Bots() {
                         <input
                           className="campo"
                           style={{ marginBottom: 8 }}
-                          placeholder={`Buscar entre los ${disponibles.length} grupos/canales de tu Telegram…`}
+                          placeholder={`Buscar entre los ${visibles.length} grupos visibles…`}
                           value={busquedaGrupo[bot.bot_id] || ""}
                           onChange={(e) => setBusquedaGrupo((prev) => ({ ...prev, [bot.bot_id]: e.target.value }))}
                         />
-                        <div
-                          style={{
-                            maxHeight: 260,
-                            overflowY: "auto",
-                            border: "1px solid var(--borde)",
-                            borderRadius: 10,
-                          }}
-                        >
+                        <div style={{ maxHeight: 280, overflowY: "auto", border: "1px solid var(--borde)", borderRadius: 10 }}>
                           {ordenados.map((g) => {
                             const gid = Number(g.id);
-                            const activo = activosIds.includes(gid) || (bot.grupos_escuchando || []).includes(g.nombre);
                             const activoPorHq = activosIds.includes(gid);
+                            const oculto = gruposOcultos.includes(gid);
                             return (
                               <div
                                 key={gid}
-                                className="fila entre"
+                                className="fila entre lista-item-interactivo"
                                 style={{
                                   padding: "9px 12px",
                                   borderBottom: "1px solid var(--borde)",
-                                  background: activo ? "rgba(16, 185, 129, 0.05)" : "transparent",
+                                  background: activoPorHq ? "rgba(16, 185, 129, 0.06)" : "transparent",
                                   gap: 10,
                                 }}
                               >
@@ -263,13 +282,20 @@ export default function Bots() {
                                   </div>
                                   <div className="chico tenue num">{g.tipo || "Grupo"} · {gid}</div>
                                 </div>
-                                <Boton
-                                  tipo={activoPorHq ? undefined : "primario"}
-                                  onClick={() => toggleGrupo(bot.bot_id, gid)}
-                                  disabled={guardandoGrupos === bot.bot_id}
-                                >
-                                  {activoPorHq ? "Quitar" : "Activar"}
-                                </Boton>
+                                <div className="fila" style={{ gap: 6 }}>
+                                  {!activoPorHq ? (
+                                    <Boton onClick={() => toggleOcultarGrupo(gid)}>
+                                      {oculto ? "Mostrar" : "Ocultar"}
+                                    </Boton>
+                                  ) : null}
+                                  <Boton
+                                    tipo={activoPorHq ? undefined : "primario"}
+                                    onClick={() => toggleGrupo(bot.bot_id, gid)}
+                                    disabled={guardandoGrupos === bot.bot_id}
+                                  >
+                                    {activoPorHq ? "Quitar" : "Activar"}
+                                  </Boton>
+                                </div>
                               </div>
                             );
                           })}
@@ -277,7 +303,7 @@ export default function Bots() {
                       </>
                     ) : (
                       <p className="chico suave" style={{ margin: 0 }}>
-                        Actualiza el bot (`git pull`) para ver aquí la lista completa de todos tus grupos de Telegram con botón Activar/Quitar. Mientras tanto puedes pegar el enlace del grupo arriba.
+                        Esperando lista de grupos del bot… mientras tanto puedes pegar el enlace del grupo arriba.
                       </p>
                     )}
                   </div>

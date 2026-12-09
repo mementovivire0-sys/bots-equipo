@@ -1,152 +1,182 @@
 "use client";
 
-// CONFIGURACIÓN (Shopify: Settings) — menú de ajustes a la izquierda y el detalle a la derecha.
-import { useState } from "react";
-import Icono from "@/components/Icono";
-import { Banner, Boton, Datos, Insignia, Pagina, Tarjeta } from "@/components/ui";
-import { EQUIPO, INTEGRACIONES } from "@/lib/demo";
-import { IDIOMA, MONEDA, ZONA, colorDe, iniciales } from "@/lib/formato";
+// CONFIGURACIÓN (estilo Shopify) — ajustes reales de tu cuenta en HeadQuarters:
+// alertas sonoras EV+, casa por defecto, gestión de Kelly y grupos ocultos.
+import { useEffect, useState } from "react";
+import { useSesion } from "@/components/SesionContext";
+import { Boton, Insignia, Pagina, Tarjeta } from "@/components/ui";
+import { PREFS_DEFECTO, guardarPreferencias, leerPreferencias } from "@/lib/preferencias";
+import { sonidoExito } from "@/lib/sonidos";
 
 const SECCIONES = [
-  { id: "general", titulo: "General", icono: "configuracion" },
-  { id: "equipo", titulo: "Equipo y permisos", icono: "fuentes" },
-  { id: "notificaciones", titulo: "Notificaciones", icono: "campana" },
-  { id: "claves", titulo: "Claves y conexiones", icono: "llave" },
-  { id: "eventos", titulo: "Eventos y transporte", icono: "rayo" },
-  { id: "reglas", titulo: "Reglas del proyecto", icono: "limites" },
+  { id: "general", titulo: "General" },
+  { id: "notificaciones", titulo: "Alertas y sonidos" },
+  { id: "banca", titulo: "Banca y Kelly" },
+  { id: "grupos", titulo: "Grupos ocultos" },
 ];
 
-function Campo({ etiqueta, valor, ayuda, id }) {
-  return (
-    <div>
-      <label className="etiqueta" htmlFor={id}>{etiqueta}</label>
-      <div className="campo">
-        <input id={id} defaultValue={valor} />
-      </div>
-      {ayuda ? <div className="ayuda">{ayuda}</div> : null}
-    </div>
-  );
-}
+export default function Configuracion() {
+  const { usuario } = useSesion();
+  const [seccion, setSeccion] = useState("general");
+  const [prefs, setPrefs] = useState(PREFS_DEFECTO);
+  const [guardado, setGuardado] = useState("");
 
-function Interruptor({ inicial, etiqueta, id }) {
-  const [on, setOn] = useState(inicial);
-  return (
-    <div className="fila entre" style={{ padding: "10px 0", borderTop: "1px solid var(--borde)" }}>
-      <span>{etiqueta}</span>
-      <button id={id} className={`interruptor ${on ? "on" : ""}`} role="switch" aria-checked={on} aria-label={etiqueta} onClick={() => setOn(!on)} />
-    </div>
-  );
-}
+  useEffect(() => {
+    setPrefs(leerPreferencias(usuario?.id));
+  }, [usuario?.id]);
 
-function Contenido({ seccion }) {
-  switch (seccion) {
-    case "equipo":
-      return (
-        <Tarjeta titulo="Equipo" accion={<span className="chico suave">fuente: herramientas/equipo.json</span>} sinPadding>
-          <div className="lista" style={{ marginTop: 8 }}>
-            {EQUIPO.map((p) => (
-              <div key={p.usuario} className="lista-item">
-                <span className="avatar" style={{ background: colorDe(p.nombre) }}>{iniciales(p.nombre)}</span>
-                <div className="crece">
-                  <div className="fuerte">{p.nombre}</div>
-                  <div className="chico suave">@{p.usuario} · usa {p.ia}</div>
-                </div>
-                <Insignia>Puede tocar todo</Insignia>
-              </div>
+  function actualizar(parcial, mensaje = "Ajuste guardado.") {
+    const next = guardarPreferencias(usuario?.id, parcial);
+    setPrefs(next);
+    setGuardado(mensaje);
+    setTimeout(() => setGuardado(""), 2200);
+  }
+
+  return (
+    <Pagina
+      titulo="Configuración"
+      subtitulo="Ajustes personales de tu sesión en HeadQuarters (estilo Shopify)"
+      ancho="ancha"
+      insignia={guardado ? <Insignia tono="exito">{guardado}</Insignia> : null}
+    >
+      <div className="dos-columnas" style={{ gridTemplateColumns: "220px minmax(0, 1fr)" }}>
+        {/* Menú interno de Configuración */}
+        <section className="tarjeta" style={{ alignSelf: "start" }}>
+          <div className="lista">
+            {SECCIONES.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSeccion(s.id)}
+                className="lista-item lista-item-interactivo"
+                style={{
+                  border: 0,
+                  width: "100%",
+                  textAlign: "left",
+                  cursor: "pointer",
+                  background: seccion === s.id ? "var(--superficie-seleccionada)" : "transparent",
+                  fontWeight: seccion === s.id ? 650 : 500,
+                }}
+              >
+                {s.titulo}
+              </button>
             ))}
           </div>
-        </Tarjeta>
-      );
-    case "notificaciones":
-      return (
-        <Tarjeta titulo="Avisarme cuando…">
-          <Interruptor id="noti-bot-caido" inicial etiqueta="Un bot deja de dar señales de vida" />
-          <Interruptor id="noti-error" inicial etiqueta="Un bot manda un evento de error" />
-          <Interruptor id="noti-tope" inicial etiqueta="Un límite pasa del 75 %" />
-          <Interruptor id="noti-pick" inicial={false} etiqueta="Llega un pick con veredicto BUENA" />
-          <Interruptor id="noti-resumen" inicial etiqueta="Resumen diario a las 23:00" />
-        </Tarjeta>
-      );
-    case "claves":
-      return (
-        <div className="pila">
-          <Banner tono="aviso" titulo="Aquí nunca se escribe ni se muestra una clave">
-            Solo vemos si está puesta. Las claves viven en config.json / .env / secretos.env de cada PC (ignorados por git).
-          </Banner>
-          <Tarjeta titulo="Estado de las claves" sinPadding>
-            <div className="lista" style={{ marginTop: 8 }}>
-              {INTEGRACIONES.filter((i) => i.instalada).map((i) => (
-                <div key={i.id} className="lista-item">
-                  <Icono nombre="llave" />
-                  <span className="crece">{i.nombre}</span>
-                  <span className="codigo">••••••••</span>
-                  <Insignia>{i.estado}</Insignia>
-                </div>
-              ))}
-            </div>
-          </Tarjeta>
-        </div>
-      );
-    case "eventos":
-      return (
-        <div className="pila">
-          <Tarjeta titulo="Contrato de eventos">
-            <Datos
-              filas={[
-                ["Versión del contrato", <span className="codigo">v1</span>],
-                ["Tipos", "estado · error · pick · resultado · operacion · resumen"],
-                ["Dónde se leen ahora", <span className="codigo">~/.bots_equipo/eventos/*.jsonl</span>],
-                ["Fuente de los datos del panel", <Insignia tono="info">Datos de ejemplo</Insignia>],
-              ]}
-            />
-          </Tarjeta>
-          <Banner titulo="Pendiente: decisión 0003 (transporte entre PCs)">
-            Si cada bot corre en una PC distinta, hay que decidir cómo llegan sus eventos al panel. Hasta entonces el panel muestra datos de ejemplo.
-          </Banner>
-        </div>
-      );
-    case "reglas":
-      return (
-        <Tarjeta titulo="Reglas que el panel respeta">
-          <ul className="pila" style={{ margin: 0, paddingLeft: 18, gap: 8 }}>
-            <li>Solo lee eventos del contrato; nunca la base de datos de un bot (AVISOS A001).</li>
-            <li>No muestra secretos: solo si una clave está puesta.</li>
-            <li>Los topes diarios no se suben sin que lo pida un humano.</li>
-            <li>Cada cambio lleva test, VERSION, CHANGELOG y entrada en cerebro/log.md.</li>
-          </ul>
-        </Tarjeta>
-      );
-    default:
-      return (
-        <Tarjeta titulo="Detalles del panel">
-          <div className="pila">
-            <Campo id="cfg-nombre" etiqueta="Nombre" valor="HeadQuarters" />
-            <div className="rejilla-3">
-              <Campo id="cfg-moneda" etiqueta="Moneda" valor={MONEDA} />
-              <Campo id="cfg-idioma" etiqueta="Idioma" valor={IDIOMA} />
-              <Campo id="cfg-zona" etiqueta="Zona horaria" valor={ZONA} />
-            </div>
-            <p className="ayuda">De momento se cambian en dashboard/panel/lib/formato.js.</p>
-          </div>
-        </Tarjeta>
-      );
-  }
-}
+        </section>
 
-export default function Configuracion() {
-  const [seccion, setSeccion] = useState("general");
-  return (
-    <Pagina titulo="Configuración" ancho="ancha" acciones={<Boton tipo="primario">Guardar</Boton>}>
-      <div className="ajustes">
-        <nav className="tarjeta ajustes-menu" aria-label="Secciones de configuración">
-          {SECCIONES.map((s) => (
-            <button key={s.id} id={`ajuste-${s.id}`} className={s.id === seccion ? "activo" : ""} onClick={() => setSeccion(s.id)}>
-              <Icono nombre={s.icono} tam={18} /> {s.titulo}
-            </button>
-          ))}
-        </nav>
-        <div className="aparecer" key={seccion}>
-          <Contenido seccion={seccion} />
+        {/* Panel derecho de ajustes */}
+        <div className="pila">
+          {seccion === "general" ? (
+            <Tarjeta titulo="Cuenta y visualización">
+              <div className="pila" style={{ gap: 14 }}>
+                <div className="fila entre">
+                  <div>
+                    <div className="fuerte">Usuario activo</div>
+                    <div className="chico suave">{usuario?.nombre} · {usuario?.correo}</div>
+                  </div>
+                  <Insignia tono="exito">Sesión real</Insignia>
+                </div>
+
+                <div className="fila entre" style={{ paddingTop: 12, borderTop: "1px solid var(--borde)" }}>
+                  <div>
+                    <div className="fuerte">Ocultar jugadas caducadas en Señales</div>
+                    <div className="chico suave">Mantiene tu bandeja principal enfocada solo en partidos que todavía no empiezan.</div>
+                  </div>
+                  <Boton
+                    tipo={prefs.ocultarCaducadas ? "primario" : undefined}
+                    onClick={() => actualizar({ ocultarCaducadas: !prefs.ocultarCaducadas })}
+                  >
+                    {prefs.ocultarCaducadas ? "Activado" : "Desactivado"}
+                  </Boton>
+                </div>
+              </div>
+            </Tarjeta>
+          ) : null}
+
+          {seccion === "notificaciones" ? (
+            <Tarjeta titulo="Alertas y sonidos en tiempo real">
+              <div className="pila" style={{ gap: 14 }}>
+                <div className="fila entre">
+                  <div>
+                    <div className="fuerte">Sonido al llegar una señal BUENA (EV+)</div>
+                    <div className="chico suave">Reproduce un aviso suave cuando el bot detecta una apuesta con valor positivo real.</div>
+                  </div>
+                  <div className="fila" style={{ gap: 8 }}>
+                    <Boton onClick={() => sonidoExito()}>Probar sonido</Boton>
+                    <Boton
+                      tipo={prefs.alertasSonorasEv ? "primario" : undefined}
+                      onClick={() => actualizar({ alertasSonorasEv: !prefs.alertasSonorasEv })}
+                    >
+                      {prefs.alertasSonorasEv ? "Activadas" : "Silenciadas"}
+                    </Boton>
+                  </div>
+                </div>
+              </div>
+            </Tarjeta>
+          ) : null}
+
+          {seccion === "banca" ? (
+            <Tarjeta titulo="Banca, casa por defecto y Kelly">
+              <div className="pila" style={{ gap: 14 }}>
+                <div className="fila entre" style={{ flexWrap: "wrap", gap: 10 }}>
+                  <div>
+                    <div className="fuerte">Casa de apuestas por defecto</div>
+                    <div className="chico suave">Se preselecciona al registrar jugadas desde Señales.</div>
+                  </div>
+                  <select
+                    className="campo"
+                    style={{ width: 170 }}
+                    value={prefs.casaPorDefecto}
+                    onChange={(e) => actualizar({ casaPorDefecto: e.target.value })}
+                  >
+                    <option value="Bet365">Bet365</option>
+                    <option value="Pinnacle">Pinnacle</option>
+                    <option value="1xBet">1xBet</option>
+                    <option value="Codere">Codere</option>
+                    <option value="Betfair">Betfair</option>
+                  </select>
+                </div>
+
+                <div className="fila entre" style={{ paddingTop: 12, borderTop: "1px solid var(--borde)", flexWrap: "wrap", gap: 10 }}>
+                  <div>
+                    <div className="fuerte">Fracción de Kelly para cálculo de stake</div>
+                    <div className="chico suave">Ajusta qué tan conservador o agresivo es el monto sugerido en Señales.</div>
+                  </div>
+                  <select
+                    className="campo"
+                    style={{ width: 210 }}
+                    value={prefs.fraccionKelly}
+                    onChange={(e) => actualizar({ fraccionKelly: Number(e.target.value) })}
+                  >
+                    <option value={0.25}>0.25× Kelly (Conservador)</option>
+                    <option value={0.35}>0.35× Kelly (Equilibrado)</option>
+                    <option value={0.5}>0.50× Kelly (Agresivo)</option>
+                  </select>
+                </div>
+              </div>
+            </Tarjeta>
+          ) : null}
+
+          {seccion === "grupos" ? (
+            <Tarjeta titulo="Grupos ocultos en Bots">
+              {(prefs.gruposOcultos || []).length === 0 ? (
+                <p className="suave" style={{ margin: 0 }}>
+                  No tienes ningún grupo oculto. Puedes ocultar grupos irrelevantes (como chats personales o facturas) directamente desde <strong>Bots</strong>.
+                </p>
+              ) : (
+                <div className="pila" style={{ gap: 10 }}>
+                  <p className="chico suave" style={{ margin: 0 }}>
+                    Tienes <strong>{prefs.gruposOcultos.length}</strong> grupo(s) oculto(s) en tu lista de Bots.
+                  </p>
+                  <div>
+                    <Boton onClick={() => actualizar({ gruposOcultos: [] }, "Todos los grupos vuelven a ser visibles.")}>
+                      Mostrar todos los grupos ocultos
+                    </Boton>
+                  </div>
+                </div>
+              )}
+            </Tarjeta>
+          ) : null}
         </div>
       </div>
     </Pagina>

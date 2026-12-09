@@ -1,13 +1,15 @@
 "use client";
 
-// SEÑALES — bandeja en tiempo real (Supabase Realtime) con alertas sonoras para picks BUENA (EV+),
-// calculadora de cuota en vivo para señales sin cuota, edición de monto/cuota al entrar en tu sesión
-// y Ranking real de grupos de Telegram por ROI y % de acierto.
+// SEÑALES — bandeja en tiempo real (Supabase Realtime) con logo propio HQ para Picks IA,
+// enlace directo al grupo/mensaje de Telegram, filtro por grupo, hover destacado,
+// Ranking de grupos claro y comprensible, y preferencias centralizadas en /configuracion.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import LogoHQ from "@/components/LogoHQ";
 import { useSesion } from "@/components/SesionContext";
-import { Boton, Datos, Insignia, Miniatura, Pagina, Tarjeta } from "@/components/ui";
+import { Boton, Datos, Insignia, Miniatura, Pagina, Progreso, Tarjeta } from "@/components/ui";
 import { cargarSenalesReales } from "@/lib/bots_hq";
+import { PREFS_DEFECTO, leerPreferencias } from "@/lib/preferencias";
 import { supabase, SUPABASE_ACTIVO } from "@/lib/supabase";
 import { sonidoExito } from "@/lib/sonidos";
 import { dinero, hace, pct } from "@/lib/formato";
@@ -21,13 +23,33 @@ const FILTROS = [
   { id: "CADUCADA", label: "Caducadas" },
 ];
 
-function calcularKellyUnidades(probReal, cuota) {
+function calcularKellyUnidades(probReal, cuota, fraccion = 0.25) {
   if (!probReal || !cuota || cuota <= 1) return 0;
   const ev = probReal * cuota - 1;
   if (ev <= 0) return 0;
   const kelly = ev / (cuota - 1);
   const tope = cuota > 4 ? 1.5 : 3;
-  return Math.max(0.5, Math.min(tope, Math.round(kelly * 0.25 * 100 * 2) / 2));
+  return Math.max(0.5, Math.min(tope, Math.round(kelly * fraccion * 100 * 2) / 2));
+}
+
+function AvatarSenal({ origen, fuente }) {
+  if (origen === "propio" || String(fuente || "").toLowerCase().includes("picks propios")) {
+    return (
+      <span
+        className="miniatura"
+        title="Pick propio generado por la IA de HeadQuarters"
+        style={{
+          background: "linear-gradient(135deg, #064e3b, #10b981)",
+          borderColor: "transparent",
+          display: "inline-grid",
+          placeItems: "center",
+        }}
+      >
+        <LogoHQ tam={22} />
+      </span>
+    );
+  }
+  return <Miniatura texto={fuente} />;
 }
 
 export default function Senales() {
@@ -36,17 +58,32 @@ export default function Senales() {
   const [cargando, setCargando] = useState(false);
   const [vista, setVista] = useState("bandeja"); // "bandeja" | "ranking"
   const [filtro, setFiltro] = useState("Activas");
+  const [grupoFiltro, setGrupoFiltro] = useState("TODOS");
   const [elegido, setElegido] = useState(null);
-  const [alertasActivas, setAlertasActivas] = useState(true);
+  const [prefs, setPrefs] = useState(PREFS_DEFECTO);
   const [avisoRealtime, setAvisoRealtime] = useState("");
   const [casaElegida, setCasaElegida] = useState("Bet365");
   const [cuotasCustom, setCuotasCustom] = useState({});
   const [montosCustom, setMontosCustom] = useState({});
   const [estadoReg, setEstadoReg] = useState({});
-  const alertasRef = useRef(true);
-  alertasRef.current = alertasActivas;
+  const prefsRef = useRef(PREFS_DEFECTO);
+  prefsRef.current = prefs;
 
   const bankrollPersonal = Number(datosVista?.bankroll) || Number(usuario?.bankroll) || 1000;
+
+  useEffect(() => {
+    const p = leerPreferencias(usuario?.id);
+    setPrefs(p);
+    setCasaElegida(p.casaPorDefecto || "Bet365");
+    const onPrefs = (ev) => {
+      if (ev?.detail) {
+        setPrefs(ev.detail);
+        if (ev.detail.casaPorDefecto) setCasaElegida(ev.detail.casaPorDefecto);
+      }
+    };
+    window.addEventListener("hq:prefs", onPrefs);
+    return () => window.removeEventListener("hq:prefs", onPrefs);
+  }, [usuario?.id]);
 
   const refrescar = useCallback(async () => {
     if (!supabaseActivo) return;
@@ -60,7 +97,6 @@ export default function Senales() {
     refrescar();
     if (!SUPABASE_ACTIVO || !supabase) return;
 
-    // Suscripción en tiempo real (0 segundos) a nuevos picks y resultados en senales_hq
     const canal = supabase
       .channel("senales-hq-vivo")
       .on(
@@ -72,7 +108,7 @@ export default function Senales() {
             setSenalesReales((prev) => [nueva, ...prev.filter((x) => x.id !== nueva.id)].slice(0, 120));
             if (nueva.veredicto === "BUENA") {
               setAvisoRealtime(`Nueva señal BUENA (EV+): ${nueva.evento} · ${nueva.seleccion}`);
-              if (alertasRef.current) sonidoExito();
+              if (prefsRef.current.alertasSonorasEv) sonidoExito();
             }
           } else if (payload.eventType === "UPDATE" && payload.new) {
             const act = payload.new;
@@ -111,18 +147,24 @@ export default function Senales() {
         resumen: s.resumen || "",
         razones: Array.isArray(s.razones) ? s.razones : [],
         riesgos: Array.isArray(s.riesgos) ? s.riesgos : [],
+        linkTelegram: s.link_telegram || null,
         texto: `${s.evento}\n${s.seleccion}${s.cuota ? ` @${Number(s.cuota).toFixed(2)}` : ""}`,
       })),
     [senalesReales]
   );
 
-  // Ranking real por grupo de Telegram (ROI 1u plana y % acierto)
+  const gruposDisponiblesFiltro = useMemo(() => {
+    const set = new Set(items.map((x) => x.fuente));
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [items]);
+
+  // Ranking real por grupo de Telegram (claro y comprensible)
   const rankingGrupos = useMemo(() => {
     const mapa = {};
     for (const s of items) {
       const nombre = s.fuente;
       if (!mapa[nombre]) {
-        mapa[nombre] = { grupo: nombre, total: 0, buenas: 0, ganadas: 0, perdidas: 0, nulas: 0, unidades: 0 };
+        mapa[nombre] = { grupo: nombre, origen: s.origen, total: 0, buenas: 0, ganadas: 0, perdidas: 0, nulas: 0, unidades: 0 };
       }
       const g = mapa[nombre];
       g.total += 1;
@@ -140,26 +182,36 @@ export default function Senales() {
     return Object.values(mapa)
       .map((g) => {
         const decididas = g.ganadas + g.perdidas;
-        return {
-          ...g,
-          decididas,
-          acierto: decididas > 0 ? g.ganadas / decididas : null,
-          roi: decididas > 0 ? g.unidades / decididas : null,
-        };
+        const pctEv = g.total > 0 ? g.buenas / g.total : 0;
+        const acierto = decididas > 0 ? g.ganadas / decididas : null;
+        const roi = decididas > 0 ? g.unidades / decididas : null;
+        let estadoEtiqueta = "Evaluando partidos";
+        let tono = "info";
+        if (decididas > 0 && roi >= 0.03) {
+          estadoEtiqueta = "Rentable";
+          tono = "exito";
+        } else if (decididas > 0 && roi < 0) {
+          estadoEtiqueta = "En pérdidas";
+          tono = "critico";
+        } else if (g.buenas > 0) {
+          estadoEtiqueta = "Con valor (EV+)";
+          tono = "exito";
+        }
+        return { ...g, decididas, pctEv, acierto, roi, estadoEtiqueta, tono };
       })
-      .sort((a, b) => (b.roi ?? -999) - (a.roi ?? -999) || b.total - a.total);
+      .sort((a, b) => (b.roi ?? -999) - (a.roi ?? -999) || b.buenas - a.buenas || b.total - a.total);
   }, [items]);
 
   const lista = useMemo(() => {
     return items.filter((m) => {
-      if (filtro === "Activas") return m.veredicto !== "CADUCADA";
+      if (grupoFiltro !== "TODOS" && m.fuente !== grupoFiltro) return false;
+      if (filtro === "Activas") return prefs.ocultarCaducadas ? m.veredicto !== "CADUCADA" : true;
       return m.veredicto === filtro;
     });
-  }, [items, filtro]);
+  }, [items, filtro, grupoFiltro, prefs.ocultarCaducadas]);
 
   const m = lista.find((x) => x.id === elegido) || lista[0];
 
-  // Cálculo en vivo si el usuario escribe su propia cuota (ideal para señales REVISAR o cuota distinta)
   const cuotaActiva = m
     ? Number(cuotasCustom[m.id] ?? (m.cuota != null ? m.cuota : "")) || null
     : null;
@@ -170,7 +222,7 @@ export default function Senales() {
     : null;
   const stakeUnidadesVivo = m
     ? cuotaActiva && m.probReal
-      ? calcularKellyUnidades(m.probReal, cuotaActiva) || (m.stake || 1)
+      ? calcularKellyUnidades(m.probReal, cuotaActiva, prefs.fraccionKelly || 0.25) || (m.stake || 1)
       : m.stake || 1
     : 1;
   const montoSugerido = Math.max(1, Math.round(bankrollPersonal * (stakeUnidadesVivo / 100) * 100) / 100);
@@ -204,14 +256,11 @@ export default function Senales() {
   return (
     <Pagina
       titulo="Señales"
-      subtitulo="Tiempo real (0 s) desde tus grupos de Telegram + Ranking real de grupos por ROI"
+      subtitulo="Picks en tiempo real desde Telegram y Picks Propios IA"
       ancho="ancha"
       insignia={<Insignia tono={items.length > 0 ? "exito" : "info"}>{items.length} reales · en vivo</Insignia>}
       acciones={
         <>
-          <Boton onClick={() => setAlertasActivas((v) => !v)}>
-            {alertasActivas ? "🔔 Alertas EV+ ON" : "🔕 Silenciadas"}
-          </Boton>
           <Boton onClick={() => setVista(vista === "bandeja" ? "ranking" : "bandeja")}>
             {vista === "bandeja" ? "Ver ranking de grupos" : "Volver a señales"}
           </Boton>
@@ -235,52 +284,101 @@ export default function Senales() {
           </p>
         </Tarjeta>
       ) : vista === "ranking" ? (
-        <Tarjeta
-          titulo="Ranking real de tus grupos de Telegram (1u plana)"
-          accion={<Boton href="/bots">Activar / quitar grupos</Boton>}
-          sinPadding
-        >
-          <div className="tabla-envoltura" style={{ marginTop: 8 }}>
-            <table className="tabla">
-              <thead>
-                <tr>
-                  <th>Grupo / Fuente</th>
-                  <th className="derecha">Picks</th>
-                  <th className="derecha">Buenas (EV+)</th>
-                  <th className="derecha">Ganadas / Perdidas</th>
-                  <th className="derecha">% Acierto</th>
-                  <th className="derecha">ROI real</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rankingGrupos.map((g) => (
-                  <tr key={g.grupo}>
-                    <td className="fuerte">{g.grupo}</td>
-                    <td className="derecha num">{g.total}</td>
-                    <td className="derecha num">{g.buenas}</td>
-                    <td className="derecha num">
-                      {g.decididas > 0 ? `${g.ganadas}G · ${g.perdidas}P${g.nulas ? ` · ${g.nulas}N` : ""}` : <span className="tenue">Esperando cierre</span>}
-                    </td>
-                    <td className="derecha num">{g.acierto != null ? pct(g.acierto) : "—"}</td>
-                    <td className={`derecha num fuerte ${g.roi != null ? (g.roi >= 0 ? "sube" : "baja") : "suave"}`}>
-                      {g.roi != null ? pct(g.roi, true) : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="pila">
+          <Tarjeta
+            titulo="¿Cómo leer este ranking?"
+            accion={<Boton href="/bots">Activar / quitar grupos</Boton>}
+          >
+            <p className="suave chico" style={{ margin: 0, lineHeight: 1.55 }}>
+              Aquí comparamos cada grupo de Telegram y los Picks Propios de la IA con <strong>números fríos</strong>: cuántas jugadas enviaron, qué porcentaje aprobó la IA con ventaja real (<strong>EV+</strong>), y cuando terminan los partidos, su <strong>% de acierto</strong> y <strong>rentabilidad (ROI)</strong> apostando 1 unidad fija por pick.
+            </p>
+          </Tarjeta>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: 14 }}>
+            {rankingGrupos.map((g, idx) => (
+              <Tarjeta key={g.grupo}>
+                <div className="pila" style={{ gap: 12 }}>
+                  <div className="fila entre" style={{ gap: 10 }}>
+                    <div className="fila" style={{ gap: 10, minWidth: 0 }}>
+                      <AvatarSenal origen={g.origen} fuente={g.grupo} />
+                      <div style={{ minWidth: 0 }}>
+                        <div className="fuerte" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          #{idx + 1} · {g.grupo}
+                        </div>
+                        <div className="chico suave">{g.total} jugadas analizadas</div>
+                      </div>
+                    </div>
+                    <Insignia tono={g.tono}>{g.estadoEtiqueta}</Insignia>
+                  </div>
+
+                  <div>
+                    <div className="fila entre chico" style={{ marginBottom: 4 }}>
+                      <span className="suave">Aprobadas con valor (EV+)</span>
+                      <span className="fuerte num">{g.buenas} de {g.total} ({Math.round(g.pctEv * 100)}%)</span>
+                    </div>
+                    <Progreso valor={g.buenas} tope={Math.max(1, g.total)} color="verde" />
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+                    <div style={{ padding: 8, borderRadius: 8, background: "var(--fondo-suave)", border: "1px solid var(--borde)" }}>
+                      <div className="chico suave">Cerradas</div>
+                      <div className="fuerte num" style={{ marginTop: 2 }}>
+                        {g.decididas > 0 ? `${g.ganadas}G · ${g.perdidas}P` : "Pendiente"}
+                      </div>
+                    </div>
+                    <div style={{ padding: 8, borderRadius: 8, background: "var(--fondo-suave)", border: "1px solid var(--borde)" }}>
+                      <div className="chico suave">% Acierto</div>
+                      <div className="fuerte num" style={{ marginTop: 2 }}>{g.acierto != null ? pct(g.acierto) : "—"}</div>
+                    </div>
+                    <div style={{ padding: 8, borderRadius: 8, background: "var(--fondo-suave)", border: "1px solid var(--borde)" }}>
+                      <div className="chico suave">ROI real</div>
+                      <div className={`fuerte num ${g.roi != null ? (g.roi >= 0 ? "sube" : "baja") : ""}`} style={{ marginTop: 2 }}>
+                        {g.roi != null ? pct(g.roi, true) : "—"}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="fila entre">
+                    <Boton
+                      onClick={() => {
+                        setGrupoFiltro(g.grupo);
+                        setVista("bandeja");
+                      }}
+                    >
+                      Ver sus jugadas →
+                    </Boton>
+                    <Link href="/bots" className="enlace chico">Gestionar grupo</Link>
+                  </div>
+                </div>
+              </Tarjeta>
+            ))}
           </div>
-        </Tarjeta>
+        </div>
       ) : (
         <div className="dos-columnas" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.3fr)" }}>
           <section className="tarjeta">
-            <div className="pestanas" style={{ flexWrap: "wrap" }}>
-              {FILTROS.map((f) => (
-                <button key={f.id} className={`pestana ${f.id === filtro ? "activa" : ""}`} onClick={() => setFiltro(f.id)}>
-                  {f.label}
-                </button>
-              ))}
+            <div style={{ padding: "10px 12px", borderBottom: "1px solid var(--borde)", display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
+              <div className="pestanas" style={{ flexWrap: "wrap", borderBottom: 0, padding: 0 }}>
+                {FILTROS.map((f) => (
+                  <button key={f.id} className={`pestana ${f.id === filtro ? "activa" : ""}`} onClick={() => setFiltro(f.id)}>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <select
+                className="campo"
+                style={{ width: 200, height: 30, fontSize: 12 }}
+                value={grupoFiltro}
+                onChange={(e) => setGrupoFiltro(e.target.value)}
+                aria-label="Filtrar por grupo"
+              >
+                <option value="TODOS">Todos los grupos ({items.length})</option>
+                {gruposDisponiblesFiltro.map((gr) => (
+                  <option key={gr} value={gr}>{gr}</option>
+                ))}
+              </select>
             </div>
+
             <div className="lista">
               {lista.length === 0 ? (
                 <div className="lista-item chico suave">No hay señales en este filtro.</div>
@@ -288,11 +386,18 @@ export default function Senales() {
                 lista.map((x) => (
                   <button
                     key={x.id}
-                    className="lista-item"
+                    className="lista-item lista-item-interactivo"
                     onClick={() => setElegido(x.id)}
-                    style={{ border: 0, borderTop: "1px solid var(--borde)", textAlign: "left", cursor: "pointer", background: x.id === m?.id ? "var(--superficie-seleccionada)" : "transparent", width: "100%" }}
+                    style={{
+                      border: 0,
+                      borderTop: "1px solid var(--borde)",
+                      textAlign: "left",
+                      cursor: "pointer",
+                      background: x.id === m?.id ? "var(--superficie-seleccionada)" : "transparent",
+                      width: "100%",
+                    }}
                   >
-                    <Miniatura texto={x.fuente} />
+                    <AvatarSenal origen={x.origen} fuente={x.fuente} />
                     <div className="crece" style={{ minWidth: 0 }}>
                       <div className="fila entre">
                         <span className="fuerte" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.evento}</span>
@@ -320,7 +425,22 @@ export default function Senales() {
             <div className="pila">
               <Tarjeta
                 titulo={m.evento}
-                accion={<span className="chico suave">{m.fuente} · {hace(m.fecha, new Date().toISOString())}</span>}
+                accion={
+                  <div className="fila" style={{ gap: 8 }}>
+                    <span className="chico suave">{m.fuente} · {hace(m.fecha, new Date().toISOString())}</span>
+                    {m.linkTelegram ? (
+                      <a
+                        href={m.linkTelegram}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="boton"
+                        style={{ height: 26, padding: "0 10px", fontSize: 12 }}
+                      >
+                        Abrir en Telegram ↗
+                      </a>
+                    ) : null}
+                  </div>
+                }
               >
                 <div className="burbuja">{m.texto}</div>
                 {m.resultadoPick !== "pendiente" ? (
@@ -366,8 +486,10 @@ export default function Senales() {
                   </div>
                 ) : null}
 
-                {/* Controles editables antes de entrar en tu sesión */}
                 <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--borde)" }}>
+                  <div className="chico suave" style={{ marginBottom: 8 }}>
+                    Registro manual en tu diario de apuestas (solo pulsa si ya realizaste la jugada en tu casa):
+                  </div>
                   <div className="fila" style={{ flexWrap: "wrap", gap: 8, alignItems: "flex-end" }}>
                     <div style={{ width: 115 }}>
                       <label className="chico suave" style={{ display: "block", marginBottom: 3 }}>Tu cuota</label>
@@ -399,17 +521,18 @@ export default function Senales() {
                         <option value="Pinnacle">Pinnacle</option>
                         <option value="1xBet">1xBet</option>
                         <option value="Codere">Codere</option>
+                        <option value="Betfair">Betfair</option>
                       </select>
                     </div>
-                    <div style={{ flex: "1 1 180px", display: "flex", justifyContent: "flex-end" }}>
+                    <div style={{ flex: "1 1 200px", display: "flex", justifyContent: "flex-end" }}>
                       {estadoReg[m.id]?.estado === "ok" ? (
                         <span className="chico fuerte" style={{ color: "#047857" }}>
-                          ✓ Guardado ({dinero(estadoReg[m.id].monto)}) ·{" "}
+                          ✓ Registrada ({dinero(estadoReg[m.id].monto)}) ·{" "}
                           <Link className="enlace" href="/apuestas/pendientes">Pendientes →</Link>
                         </span>
                       ) : (
                         <Boton tipo="primario" onClick={() => entrarEnSenal(m)} disabled={estadoReg[m.id]?.estado === "guardando"}>
-                          {estadoReg[m.id]?.estado === "guardando" ? "Guardando…" : `Entrar en mi sesión (${dinero(montoFinal || 0)})`}
+                          {estadoReg[m.id]?.estado === "guardando" ? "Guardando…" : `Registrar apuesta hecha (${dinero(montoFinal || 0)})`}
                         </Boton>
                       )}
                     </div>
