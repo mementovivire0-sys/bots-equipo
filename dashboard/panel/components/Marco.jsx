@@ -107,7 +107,7 @@ export default function Marco({ children }) {
   const contadores = { pendientes: datosVista.pendientes.length };
 
   return (
-    <div className="marco">
+    <div className="marco hq-zoom-entrada">
       <aside className={`lateral ${menuAbierto ? "abierto" : ""}`} aria-label="Menú principal">
         <div className="lateral-top">
           <Link href="/" className="logo" id="logo" onClick={cerrar}>

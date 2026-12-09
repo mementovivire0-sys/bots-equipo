@@ -14,6 +14,7 @@ import Icono from "@/components/Icono";
 import LogoHQ from "@/components/LogoHQ";
 import { CUENTAS_DEMO, useSesion } from "@/components/SesionContext";
 import { colorDe, dinero, iniciales } from "@/lib/formato";
+import { alternarSonidos, sonidoEntrar, sonidoExito, sonidoPaso, sonidosActivos } from "@/lib/sonidos";
 
 const STORAGE_ULTIMO_METODO = "hq_ultimo_metodo_login";
 
@@ -97,9 +98,12 @@ export default function Login() {
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [saliendo, setSaliendo] = useState(false);
+  const [conSonido, setConSonido] = useState(true);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    setConSonido(sonidosActivos());
     const guardado = localStorage.getItem(STORAGE_ULTIMO_METODO);
     if (guardado) setUltimoMetodo(guardado);
     const params = new URLSearchParams(window.location.search);
@@ -108,9 +112,18 @@ export default function Login() {
     }
   }, []);
 
+  const entrarConZoom = () => {
+    if (saliendo) return;
+    setSaliendo(true);
+    sonidoEntrar();
+    setTimeout(() => router.replace("/"), 270);
+  };
+
   useEffect(() => {
-    if (usuario && modo !== "nueva-clave") router.replace("/");
-  }, [usuario, modo, router]);
+    if (usuario && modo !== "nueva-clave" && !saliendo) {
+      entrarConZoom();
+    }
+  }, [usuario, modo, saliendo]);
 
   const guardarUltimoMetodo = (metodo) => {
     setUltimoMetodo(metodo);
@@ -118,6 +131,7 @@ export default function Login() {
   };
 
   const cambiarModo = (nuevoModo) => {
+    sonidoPaso();
     setModo(nuevoModo);
     setError("");
     setAviso("");
@@ -126,6 +140,7 @@ export default function Login() {
   };
 
   const alEntrarConGoogle = async () => {
+    sonidoPaso();
     setError("");
     setAviso("");
     setEnviando(true);
@@ -170,6 +185,7 @@ export default function Login() {
         res = await enviarCodigoCorreo(correo);
         setEnviando(false);
         if (!res.ok) return setError(res.error || "No se pudo enviar el código.");
+        sonidoExito();
         setCodigoEnviado(true);
         return setAviso(res.aviso);
       }
@@ -182,31 +198,38 @@ export default function Login() {
       res = await enviarRestablecimiento(correo);
       setEnviando(false);
       if (!res.ok) return setError(res.error || "No se pudo enviar el correo de restablecimiento.");
+      sonidoExito();
       return setAviso(res.aviso);
     } else if (modo === "nueva-clave") {
       res = await actualizarContrasena(password);
       setEnviando(false);
       if (!res.ok) return setError(res.error || "No se pudo actualizar la contraseña.");
+      sonidoExito();
       setPassword("");
       setAviso("¡Contraseña actualizada! Ya puedes entrar a HeadQuarters.");
-      setTimeout(() => router.replace("/"), 900);
+      setTimeout(() => entrarConZoom(), 700);
       return;
     }
 
     setEnviando(false);
     if (!res?.ok) return setError(res?.error || "No se pudo iniciar sesión.");
     if (modo === "registro" && res.aviso) {
+      sonidoExito();
       setCuentaCreadaCorreo(correo.trim());
       setPassword("");
       return;
     }
-    if (res.aviso) setAviso(res.aviso);
-    else router.replace("/");
+    if (res.aviso) {
+      sonidoExito();
+      setAviso(res.aviso);
+    } else {
+      entrarConZoom();
+    }
   };
 
   const entrarDemo = async (id) => {
     await iniciarSesion({ cuentaDemoId: id });
-    router.replace("/");
+    entrarConZoom();
   };
 
   const esFlujoRegistro = modo === "registro-correo" || modo === "registro";
@@ -245,7 +268,19 @@ export default function Login() {
           <LogoHQ tam={30} />
           <span>HeadQuarters</span>
         </div>
-        {!supabaseActivo ? <span className="insignia info">Modo demo</span> : null}
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          {!supabaseActivo ? <span className="insignia info">Modo demo</span> : null}
+          <button
+            type="button"
+            className="auth-sonido-btn"
+            aria-label={conSonido ? "Silenciar sonidos" : "Activar sonidos"}
+            title={conSonido ? "Silenciar sonidos" : "Activar sonidos"}
+            onClick={() => setConSonido(alternarSonidos())}
+          >
+            <span>{conSonido ? "🔊" : "🔇"}</span>
+            <span>{conSonido ? "Sonido" : "Silencio"}</span>
+          </button>
+        </div>
       </header>
 
       <div style={{ width: "min(100%, 440px)", margin: "auto 0", position: "relative", zIndex: 1 }}>
@@ -256,7 +291,7 @@ export default function Login() {
           </div>
         ) : null}
 
-        <main className="auth-tarjeta aparecer" style={{ margin: 0, width: "100%" }}>
+        <main className={`auth-tarjeta aparecer ${saliendo ? "saliendo" : ""}`} style={{ margin: 0, width: "100%" }}>
           {cuentaCreadaCorreo ? (
             <div className="pila" style={{ gap: 16, textAlign: "center", alignItems: "center", padding: "6px 0" }}>
               <div

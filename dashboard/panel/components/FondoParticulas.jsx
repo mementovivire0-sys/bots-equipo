@@ -6,6 +6,7 @@
 //   entero se abomba en perspectiva radial y las cápsulas crecen, se inclinan y regresan flotando.
 // - Onda esférica 3D gigante al hacer clic recorriendo toda la pantalla.
 import { useEffect, useRef } from "react";
+import { sonidoOnda } from "@/lib/sonidos";
 
 const PALETA = [
   [52, 211, 153],  // esmeralda HQ
@@ -150,6 +151,7 @@ export default function FondoParticulas() {
 
     const alClic = (e) => {
       if (e.target && e.target.closest && e.target.closest(".auth-tarjeta")) return;
+      sonidoOnda();
       ondas.push({
         x: e.clientX,
         y: e.clientY,

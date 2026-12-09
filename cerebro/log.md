@@ -178,3 +178,9 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 
 ## [2026-12-08] rafa | lector_jugadas | decisión | 0004 aprobada: el lector escribe en Supabase
 - Rafa: la regla de esperar el OK de los otros está pasada; los 3 pueden hacer cambios sin aprobación.
+
+## [2026-12-08] samuel | dashboard | cambio | Transición cinematográfica de zoom al entrar y sonidos suaves estilo Loom
+- Creado `dashboard/panel/lib/sonidos.js` (Web Audio API) con sonidos cálidos estilo Loom de macOS (entrar, paso, éxito, onda) y control de silencio en `/login`.
+- Añadida transición cinematográfica de zoom + desenfoque entre `/login` (`.saliendo`) y `Marco.jsx` (`.hq-zoom-entrada`) en `globals.css`.
+- versión: 0.8.1
+

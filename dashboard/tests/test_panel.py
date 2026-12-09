@@ -199,6 +199,17 @@ def test_paginas_legales_publicas():
     with open(os.path.join(PANEL, "components", "Marco.jsx"), encoding="utf-8") as f:
         marco = f.read()
     assert '"/privacidad"' in marco and '"/terminos"' in marco
+    assert "hq-zoom-entrada" in marco
+
+
+def test_sonidos_loom_integrados():
+    ruta = os.path.join(PANEL, "lib", "sonidos.js")
+    assert os.path.isfile(ruta), "Falta dashboard/panel/lib/sonidos.js"
+    with open(ruta, encoding="utf-8") as f:
+        txt = f.read()
+    for fn in ("sonidoEntrar", "sonidoPaso", "sonidoExito", "sonidoOnda"):
+        assert f"export function {fn}" in txt
+
 
 
 
