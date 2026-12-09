@@ -23,6 +23,7 @@
     {"id": "limites", "titulo": "Límites", "icono": "limites", "href": "/limites", "shopify": "Discounts"},
     {"id": "senales", "titulo": "Señales", "icono": "senales", "href": "/senales", "shopify": "Content",
      "hijos": [
+       {"titulo": "Analista C.R.A.F.T.", "href": "/senales/analista-craft", "shopify": "Metaobjects (C.R.A.F.T.)"},
        {"titulo": "Plantillas", "href": "/senales/plantillas", "shopify": "Metaobjects"},
        {"titulo": "Archivos", "href": "/senales/archivos", "shopify": "Files"}
      ]},

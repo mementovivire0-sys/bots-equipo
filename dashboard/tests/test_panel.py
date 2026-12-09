@@ -215,7 +215,20 @@ def test_sonidos_loom_integrados():
     assert "saliendoRef" in login, "entrarConZoom debe protegerse con useRef para sonar una sola vez"
 
 
+def test_analista_craft_maqueta_y_aislamiento():
+    motor = os.path.join(PANEL, "lib", "motor_craft.js")
+    api = os.path.join(PANEL, "app", "api", "craft", "route.js")
+    pagina = os.path.join(PANEL, "app", "senales", "analista-craft", "page.js")
+    for ruta in (motor, api, pagina):
+        assert os.path.isfile(ruta), f"Falta archivo del Analista C.R.A.F.T.: {ruta}"
 
+    with open(motor, encoding="utf-8") as f:
+        m_txt = f.read()
+    for fn in ("poissonPMF", "probabilidadesDesdePoisson", "calcularEV", "calcularStakeKelly", "analizarPartidoCraft"):
+        assert f"export function {fn}" in m_txt, f"Falta {fn} en lib/motor_craft.js"
 
-
-
+    with open(pagina, encoding="utf-8") as f:
+        p_txt = f.read()
+    assert "useSesion" in p_txt and "registrarEntrada" in p_txt, \
+        "Analista C.R.A.F.T. debe registrar picks solo en la sesión personal vía useSesion().registrarEntrada"
+    assert "bots/analista_apuestas/" in p_txt, "Debe indicar claramente que es maqueta sin tocar el bot existente"

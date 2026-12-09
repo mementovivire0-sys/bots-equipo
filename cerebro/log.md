@@ -200,3 +200,9 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Una pestaña congelada bloqueaba la conexión al Chrome del lector: ahora se repone sola (como ASIGNADORbot).
 - Sin sesión de DeepSeek no lee WhatsApp, para no perder capturas.
 - versión: lector_jugadas 0.1.1
+
+## [2026-12-08] samuel | dashboard | cambio | Maqueta funcional Analista Cuantitativo C.R.A.F.T. dentro de HQ (sin tocar bots/)
+- Creada la sección `/senales/analista-craft` (bajo Señales) con motor Poisson/Dixon-Coles, EV+, movimiento de línea y Kelly fraccionado (`lib/motor_craft.js`) + API gratuita de ESPN (`app/api/craft/route.js`) para que el equipo valide la propuesta antes de tocar `bots/analista_apuestas/`.
+- Ficha de 5 bloques con cuotas editables en vivo y botón "Entrar en mi sesión" que calcula el monto según el bankroll personal del usuario y guarda solo en su cuenta en Supabase.
+- versión: 0.9.0
+
