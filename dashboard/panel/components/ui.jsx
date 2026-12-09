@@ -158,9 +158,9 @@ export function Vacio({ titulo, texto, accion, icono = "info" }) {
 // Lista de "clave: valor" para las columnas laterales.
 export function Datos({ filas }) {
   return (
-    <div className="pila" style={{ gap: 10 }}>
+    <div className="pila" style={{ gap: 4 }}>
       {filas.map(([k, v]) => (
-        <div key={k} className="fila entre" style={{ alignItems: "flex-start" }}>
+        <div key={k} className="fila entre datos-fila" style={{ alignItems: "flex-start" }}>
           <span className="suave">{k}</span>
           <span className="derecha num">{v}</span>
         </div>

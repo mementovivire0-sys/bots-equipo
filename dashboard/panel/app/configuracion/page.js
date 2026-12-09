@@ -129,6 +129,7 @@ export default function Configuracion() {
                     value={prefs.casaPorDefecto}
                     onChange={(e) => actualizar({ casaPorDefecto: e.target.value })}
                   >
+                    <option value="KingDeportes">KingDeportes</option>
                     <option value="Bet365">Bet365</option>
                     <option value="Pinnacle">Pinnacle</option>
                     <option value="1xBet">1xBet</option>

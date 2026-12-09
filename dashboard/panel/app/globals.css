@@ -1474,12 +1474,45 @@ table.fzT { width: 100%; border-collapse: collapse; font-variant-numeric: tabula
 }
 
 
-/* === HQ v0.14: Hover destacado en filas/tablas y sidebar colapsable real === */
+/* === HQ v0.15: Hover destacado, Sidebar Rail 64px estilo Shopify y Alertas estilo Shopify === */
+.marco {
+  transition: grid-template-columns 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lateral {
+  transition: width 220ms cubic-bezier(0.2, 0.8, 0.2, 1), padding 220ms ease;
+}
 .lista-item-interactivo {
-  transition: background 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+  transition: background 140ms ease, box-shadow 140ms ease;
 }
 .lista-item-interactivo:hover {
   background: #f4f6f8 !important;
+  box-shadow: inset 3px 0 0 #059669;
+}
+.datos-fila {
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-radius: 8px;
+  transition: background 140ms ease, box-shadow 140ms ease;
+}
+.datos-fila:hover {
+  background: #f4f6f8;
+  box-shadow: inset 3px 0 0 #059669;
+}
+.lista-analisis {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+.lista-analisis li {
+  padding: 5px 8px;
+  margin: 0 -8px;
+  border-radius: 8px;
+  transition: background 140ms ease, box-shadow 140ms ease;
+}
+.lista-analisis li:hover {
+  background: #f4f6f8;
   box-shadow: inset 3px 0 0 #059669;
 }
 .tabla tbody tr {
@@ -1488,37 +1521,169 @@ table.fzT { width: 100%; border-collapse: collapse; font-variant-numeric: tabula
 .tabla tbody tr:hover {
   background: #f6f8fa;
 }
+
+/* Sidebar colapsado estilo Shopify: rail de 64px solo con iconos */
 .marco.colapsado {
-  grid-template-columns: 0 minmax(0, 1fr) !important;
+  grid-template-columns: 64px minmax(0, 1fr);
 }
 .marco.colapsado .lateral {
-  width: 0 !important;
-  min-width: 0 !important;
-  padding: 0 !important;
-  overflow: hidden !important;
-  opacity: 0;
-  pointer-events: none;
-  border-right: 0 !important;
-}
-.btn-expandir-sidebar {
-  position: fixed;
-  top: 14px;
-  left: 14px;
-  z-index: 45;
-  display: inline-flex;
+  width: 64px;
+  padding: 12px 8px;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: 1px solid #d1d5db;
-  background: #111111;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 600;
+}
+.marco.colapsado .lateral-top {
+  justify-content: center;
+  padding: 0;
+}
+.marco.colapsado .logo-texto,
+.marco.colapsado .btn-contraer-sidebar,
+.marco.colapsado .buscador-lateral-expandido,
+.marco.colapsado .nav-texto,
+.marco.colapsado .nav-hijo,
+.marco.colapsado .contador,
+.marco.colapsado .cuenta-nombre {
+  display: none !important;
+}
+.marco.colapsado .nav-grupo {
+  width: 100%;
+  align-items: center;
+}
+.marco.colapsado .nav-item {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 10px;
+}
+.marco.colapsado .lateral-pie {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.marco.colapsado .cuenta-lateral {
+  flex-direction: column-reverse;
+  gap: 8px;
+  padding: 0;
+  justify-content: center;
+}
+.buscador-rail {
+  display: none;
+}
+.marco.colapsado .buscador-rail {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: #a3a3a3;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  margin-bottom: 6px;
 }
-.btn-expandir-sidebar:hover {
-  background: #222222;
+.marco.colapsado .buscador-rail:hover {
+  background: #1f1f1f;
+  color: #ffffff;
 }
+
+/* Badge rojo numérico en campana estilo Shopify */
+.campana-badge {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+  line-height: 1;
+}
+
+/* Panel de Alertas estilo Shopify */
+.alertas-panel {
+  position: fixed;
+  top: 12px;
+  bottom: 12px;
+  width: 390px;
+  max-width: calc(100vw - 88px);
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.alertas-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid #eceef0;
+  gap: 8px;
+}
+.alertas-lista {
+  overflow-y: auto;
+  flex: 1;
+}
+.alerta-fila {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 16px;
+  border-bottom: 1px solid #f0f2f4;
+  text-decoration: none;
+  color: inherit;
+  transition: background 140ms ease;
+}
+.alerta-fila:hover {
+  background: #f6f8fa;
+}
+.alerta-punto-no-leida {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #1d4ed8;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+/* Chips de filtro por grupo */
+.chips-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid var(--borde);
+  background: #fafbfc;
+}
+.chip-grupo {
+  border: 1px solid #e2e5e9;
+  background: #ffffff;
+  color: #374151;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+.chip-grupo:hover {
+  border-color: #111111;
+  color: #111111;
+}
+.chip-grupo.activo {
+  background: #111111;
+  border-color: #111111;
+  color: #ffffff;
+}
+

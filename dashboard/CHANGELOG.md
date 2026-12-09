@@ -1,5 +1,14 @@
 # Cambios — dashboard
 
+## 0.15.0 · 2026-12-09 · Samuel
+- **Pulido estilo Shopify 2026 en todo HeadQuarters:**
+  - **Sidebar rail colapsado (64px) con animación suave:** al contraer el menú quedan visibles solo los iconos y al pulsar el logo HQ vuelve a expandirse con desplazamiento suave (`Marco.jsx` + `globals.css`).
+  - **Panel de Alertas estilo Shopify:** panel lateral completo con filtro *Ver solo las no leídas / Ver todas*, botón *✓ Marcar todas como leídas*, punto azul de no leída y contador rojo numérico en la campana.
+  - **`/senales` mejorado:** enlace directo **Abrir en Telegram ↗** resuelto automáticamente incluso para señales anteriores (cruzando `grupos_disponibles`), filtro de grupos rediseñado en chips limpios, ocultado automático de partidos ya finalizados en `Activas`, efecto hover destacado en cada fila de **Análisis del bot** (`Datos`, `Razones`, `Riesgos`) y **KingDeportes** como casa por defecto con acceso rápido.
+  - **`/leaderboard` rediseñado:** podio visual centrado con medallas (`🥇`, `🥈`, `🥉`) y tabla ordenada con hover.
+  - Renombrado menú y pantalla a **Apuestas** / **Mis Apuestas**.
+- Probado con `next build`, `pytest` y `herramientas/verificar.py`.
+
 ## 0.14.0 · 2026-12-09 · Samuel
 - Pulido completo de UX y navegación en HeadQuarters:
   - **Barra lateral colapsable real** en desktop (`Marco.jsx` + `.marco.colapsado` en `globals.css`) con botón flotante para volver a desplegarla.

@@ -2,7 +2,7 @@
   "nota": "Menú lateral limpio de HeadQuarters: solo secciones reales y operativas + Leaderboard y Configuración abajo al estilo Shopify.",
   "principal": [
     {"id": "inicio", "titulo": "Inicio", "icono": "inicio", "href": "/", "shopify": "Home"},
-    {"id": "apuestas", "titulo": "Apuestas y operaciones", "icono": "pedidos", "href": "/apuestas", "shopify": "Orders", "insignia": "pendientes",
+    {"id": "apuestas", "titulo": "Apuestas", "icono": "pedidos", "href": "/apuestas", "shopify": "Orders", "insignia": "pendientes",
      "hijos": [
        {"titulo": "Pendientes", "href": "/apuestas/pendientes", "shopify": "Drafts"}
      ]},
