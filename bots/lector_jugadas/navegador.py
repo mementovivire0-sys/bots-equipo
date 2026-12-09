@@ -117,10 +117,43 @@ class Navegador:
             else:
                 raise RuntimeError("CHROME_NO_ABRE")
             await asyncio.sleep(5)
-        br = await pw.chromium.connect_over_cdp("http://127.0.0.1:%d" % self.puerto, timeout=25000)
+        br = await self.conectar(pw)
         ctx = br.contexts[0]
         page = next((p for p in ctx.pages if p.url.startswith(url_pref)), None)
         return br, (page or await ctx.new_page())
+
+    def reponer_pestana(self, prefijo):
+        """Pestaña colgada -> se cierra y se abre otra igual (las sesiones siguen en el perfil).
+        Una sola pestaña congelada bloquea connect_over_cdp entero (8 dic: pasó con WhatsApp y DeepSeek)."""
+        try:
+            for t in json.loads(self._http("/json/list")):
+                if t.get("type") == "page" and t.get("url", "").startswith(prefijo):
+                    self._http("/json/close/%s" % t["id"])
+            self._http("/json/new?%s" % prefijo, metodo="PUT")
+            return True
+        except Exception:
+            return False
+
+    async def conectar(self, pw):
+        """Como ASIGNADORbot: 25 s; si no, repone WhatsApp; luego DeepSeek; luego error."""
+        for reponer in (None, URL_WA, URL_DS):
+            if reponer:
+                print("[LECTOR] Chrome no responde: repongo la pestaña %s" % reponer, file=sys.stderr)
+                self.reponer_pestana(reponer)
+                await asyncio.sleep(12)
+            try:
+                return await pw.chromium.connect_over_cdp("http://127.0.0.1:%d" % self.puerto, timeout=25000)
+            except Exception:
+                continue
+        raise RuntimeError("CHROME_COLGADO")
+
+    async def deepseek_con_sesion(self, page):
+        try:
+            await page.goto(URL_DS, wait_until="domcontentloaded", timeout=45000)
+            await page.wait_for_selector("textarea", timeout=20000)
+            return "sign_in" not in page.url
+        except Exception:
+            return False
 
     def abrir_para_login(self):
         """Abre (o añade pestañas a) el Chrome del lector para escanear el QR / entrar en DeepSeek."""
