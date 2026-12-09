@@ -2,6 +2,11 @@
 
 Formato: versión · fecha · dev. Lo más nuevo arriba. Cada entrada dice **qué cambió** y **cómo se probó**.
 
+## 1.2.0 · 2026-12-09 · Samuel
+- `propios.py` ahora también sube cada pick propio publicado a Supabase (`senales_hq`) para que aparezca al instante en **HeadQuarters → Señales**.
+- `bot.py` añade soporte de variables `GRUPOS_IDS` (IDs exactos de grupos/canales separados por coma) y `PALABRAS_GRUPOS` para escuchar grupos aunque su nombre no contenga la palabra `"APUESTA"`.
+- Probado con `pytest` y `herramientas/verificar.py`.
+
 ## 1.1.1 · 2026-12-09 · Samuel
 - Soporte para conectar **múltiples cuentas de Telegram a la vez** en HeadQuarters mediante variables de entorno `BOT_ID` y `BOT_NOMBRE` en `puente_hq.py`, deduplicando picks repetidos entre socios por `clave_unica`.
 - Probado con `pytest` y `herramientas/verificar.py`.

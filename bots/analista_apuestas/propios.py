@@ -190,9 +190,10 @@ def escanear_probables(evento, prob_min=0.70, ev_min=-0.015, mercados=("h2h", "t
 
 
 class Propios:
-    def __init__(self, cfg, db, ia, cuotas, tz, estadisticas=None):
+    def __init__(self, cfg, db, ia, cuotas, tz, estadisticas=None, puente=None):
         self.cfg, self.db, self.ia, self.cuotas, self.tz = cfg, db, ia, cuotas, tz
         self.estadisticas = estadisticas
+        self.puente = puente
         self.db.c.executescript("""
         CREATE TABLE IF NOT EXISTS propios(
             id INTEGER PRIMARY KEY AUTOINCREMENT, creado REAL, espn_id TEXT, liga TEXT, liga_nombre TEXT,
@@ -323,6 +324,37 @@ class Propios:
             self.db.c.execute("UPDATE propios SET publicado=1, canal_msg_id=? WHERE id=?",
                               (getattr(msg, "id", None), b["id"]))
             self.db.c.commit()
+            if self.puente and self.puente.activo:
+                try:
+                    from puente_hq import construir_fila_senal
+                    ia_d = b.get("ia") or {}
+                    cand = b.get("c") or {}
+                    clave_p = f"propio|{b.get('espn_id') or b['id']}|{b.get('mercado')}|{b.get('seleccion')}"
+                    fila_hq = construir_fila_senal(
+                        clave=clave_p,
+                        pick={"tipo": "simple"},
+                        c={
+                            "cuota": b.get("cuota"),
+                            "p": b.get("prob"),
+                            "p_mercado": cand.get("p_justa"),
+                            "ev": b.get("ev"),
+                            "conf": b.get("confianza"),
+                            "veredicto": "BUENA",
+                            "stake": b.get("stake") or 1.0,
+                        },
+                        an=ia_d,
+                        origen="propio",
+                        grupo=f"Picks Propios IA · {b.get('liga_nombre') or b.get('liga') or ''}".strip(" ·"),
+                        tipster="Analista IA",
+                        evento=f"{b.get('local') or ''} vs {b.get('visitante') or ''}".strip(),
+                        deporte=b.get("deporte") or "Fútbol",
+                        seleccion=b.get("seleccion") or "",
+                        inicio_ts=b.get("inicio"),
+                        fuentes=[cand.get("casa") or "Mercado"],
+                    )
+                    self.puente.subir_senal(fila_hq)
+                except Exception as ex:
+                    log.warning("HQ subir_senal propio: %s", ex)
             publicados += 1
         return "Revise %d liga(s), %d partido(s) con valor y %d de alta probabilidad; publique %d pick(s)." % (
             len(con_partidos), len(candidatos), len(probables), publicados)

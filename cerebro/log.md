@@ -218,5 +218,11 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - `puente_hq.py` (v1.1.1) permite conectar varias cuentas de Telegram simultáneas (`BOT_ID`/`BOT_NOMBRE`) deduplicando picks repetidos entre socios.
 - versión: dashboard 0.11.0 · analista_apuestas 1.1.1
 
+## [2026-12-09] samuel | analista_apuestas | cambio | Picks propios hacia HQ y soporte de grupos por ID (GRUPOS_IDS)
+- `propios.py` sube cada pick propio publicado a `senales_hq` en Supabase para que aparezca al instante en HeadQuarters.
+- `bot.py` añade soporte de `GRUPOS_IDS` y `PALABRAS_GRUPOS` para escuchar grupos exactos de Telegram aunque no tengan la palabra "APUESTA" en el nombre.
+- versión: 1.2.0
+
+
 
 
