@@ -188,4 +188,10 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Rediseñado `dashboard/panel/lib/sonidos.js`: reemplaza los tonos agudos por brisa suave con ruido rosa filtrado y colchón armónico abierto grave para acompañar el zoom de entrada con calma.
 - versión: 0.8.2
 
+## [2026-12-08] samuel | dashboard | arreglo | Sonido de entrada en una sola onda limpia sin eco ni doble disparo
+- Simplificado `sonidoEntrar` en `dashboard/panel/lib/sonidos.js` a una sola ola oceánica sincronizada (sin tonos escalonados al final) y con antirrebote de seguridad.
+- Añadido `saliendoRef` (`useRef`) en `dashboard/panel/app/login/page.js` para garantizar que `entrarConZoom` no se dispare dos veces al iniciar sesión.
+- versión: 0.8.3
+
+
 

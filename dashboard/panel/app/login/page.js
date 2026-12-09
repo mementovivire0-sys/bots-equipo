@@ -8,7 +8,7 @@
 //   - Registro Paso 2 ("registro"): correo en caja gris + Nombre/Apellidos + contraseña con ojo y barra de fuerza (min 8)
 //   - Recuperación ("olvide", "recuperar-correo", "nueva-clave")
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import FondoParticulas from "@/components/FondoParticulas";
 import Icono from "@/components/Icono";
 import LogoHQ from "@/components/LogoHQ";
@@ -99,6 +99,7 @@ export default function Login() {
   const [aviso, setAviso] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
+  const saliendoRef = useRef(false);
   const [conSonido, setConSonido] = useState(true);
 
   useEffect(() => {
@@ -113,17 +114,18 @@ export default function Login() {
   }, []);
 
   const entrarConZoom = () => {
-    if (saliendo) return;
+    if (saliendoRef.current || saliendo) return;
+    saliendoRef.current = true;
     setSaliendo(true);
     sonidoEntrar();
     setTimeout(() => router.replace("/"), 270);
   };
 
   useEffect(() => {
-    if (usuario && modo !== "nueva-clave" && !saliendo) {
+    if (usuario && modo !== "nueva-clave" && !saliendoRef.current) {
       entrarConZoom();
     }
-  }, [usuario, modo, saliendo]);
+  }, [usuario, modo]);
 
   const guardarUltimoMetodo = (metodo) => {
     setUltimoMetodo(metodo);

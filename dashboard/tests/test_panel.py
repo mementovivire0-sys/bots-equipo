@@ -209,6 +209,10 @@ def test_sonidos_loom_integrados():
         txt = f.read()
     for fn in ("sonidoEntrar", "sonidoPaso", "sonidoExito", "sonidoOnda"):
         assert f"export function {fn}" in txt
+    assert "ultimoEntrar" in txt, "sonidoEntrar debe tener antirrebote para evitar doble onda"
+    with open(os.path.join(PANEL, "app", "login", "page.js"), encoding="utf-8") as f:
+        login = f.read()
+    assert "saliendoRef" in login, "entrarConZoom debe protegerse con useRef para sonar una sola vez"
 
 
 

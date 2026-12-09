@@ -4,6 +4,7 @@
 const STORAGE_SILENCIO = "hq_sonidos_silencio";
 let audioCtx = null;
 let bufferRuido = null;
+let ultimoEntrar = 0;
 
 function obtenerCtx() {
   if (typeof window === "undefined") return null;
@@ -114,17 +115,19 @@ export function sonidoPaso() {
   tocarPad(ctx, { freq: 293.66, freqFin: 329.63, inicio: t, ataque: 0.025, duracion: 0.16, volumen: 0.028 });
 }
 
-// Ola calma + acorde abierto grave y etéreo que acompaña el zoom al entrar a HeadQuarters
+// Una sola ola calma + tono grave sincronizado que acompaña el zoom al entrar a HeadQuarters (sin eco final)
 export function sonidoEntrar() {
+  const ahora = Date.now();
+  if (ahora - ultimoEntrar < 1500) return;
+  ultimoEntrar = ahora;
+
   const ctx = obtenerCtx();
   if (!ctx) return;
   const t = ctx.currentTime;
-  // Brisa oceánica suave siguiendo la curva del zoom (~850ms)
-  tocarBrisa(ctx, { inicio: t, duracion: 0.92, volumen: 0.16, freqInicio: 160, freqPico: 520, freqFin: 190 });
-  // Colchón armónico abierto (A3 + E4 + B4 muy suave): paz, espacio y vacío limpio
-  tocarPad(ctx, { freq: 220.0, inicio: t + 0.03, ataque: 0.16, duracion: 1.05, volumen: 0.042 });
-  tocarPad(ctx, { freq: 329.63, inicio: t + 0.08, ataque: 0.20, duracion: 1.10, volumen: 0.032 });
-  tocarPad(ctx, { freq: 493.88, inicio: t + 0.14, ataque: 0.24, duracion: 0.95, volumen: 0.014 });
+  // Una única brisa oceánica suave sincronizada con el zoom
+  tocarBrisa(ctx, { inicio: t, duracion: 0.78, volumen: 0.16, freqInicio: 160, freqPico: 500, freqFin: 175 });
+  // Un solo tono grave cálido en la misma envolvente (paz y amplitud, sin segunda onda ni eco)
+  tocarPad(ctx, { freq: 220.0, inicio: t, ataque: 0.14, duracion: 0.78, volumen: 0.036 });
 }
 
 // Confirmación serena (dos tonos graves suaves con aire)
