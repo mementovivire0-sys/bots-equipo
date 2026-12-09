@@ -1,5 +1,11 @@
 # Cambios — dashboard
 
+## 0.8.3 · 2026-12-08 · Samuel
+- Ajustado el sonido de entrada a HeadQuarters (`sonidoEntrar` en `dashboard/panel/lib/sonidos.js` y `entrarConZoom` en `dashboard/panel/app/login/page.js`) para que reproduzca **una sola onda oceánica limpia** sin eco final:
+  - Eliminados los tonos escalonados posteriores que creaban sensación de segunda onda al cierre.
+  - Añadido bloqueo con `useRef` (`saliendoRef`) en `/login` y antirrebote en `sonidoEntrar` para impedir que se dispare dos veces al autenticar.
+- Probado con `pytest` y `herramientas/verificar.py` (despliegue automático a Vercel vía GitHub Actions).
+
 ## 0.8.2 · 2026-12-08 · Samuel
 - Rediseñados los sonidos de `dashboard/panel/lib/sonidos.js` hacia una atmósfera serena y orgánica (paz, océano, espacio):
   - `sonidoEntrar`: brisa oceánica suave con ruido rosa filtrado + colchón armónico abierto grave (`A3 + E4`) que acompaña la curva del zoom sin tonos agudos.
