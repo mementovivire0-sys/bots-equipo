@@ -1,0 +1,157 @@
+# -*- coding: utf-8 -*-
+"""
+Puente opcional entre Analista de apuestas y HeadQuarters (Supabase).
+
+- Si SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY (o supabase_url / supabase_service_key
+  en config.json) no están configurados, queda desactivado y el bot funciona igual
+  que siempre en local sin tocar nada.
+- Usa solo librería estándar (urllib) para no añadir dependencias.
+- Nunca lanza excepciones que detengan el bot de Telegram.
+"""
+import datetime as dt
+import json
+import logging
+import os
+import urllib.error
+import urllib.parse
+import urllib.request
+
+log = logging.getLogger("analista")
+
+BOT_ID = "analista_apuestas"
+BOT_NOMBRE = "Analista de apuestas"
+
+
+def _iso_ahora():
+    return dt.datetime.now(dt.timezone.utc).isoformat()
+
+
+def _iso_desde_ts(ts):
+    if not ts:
+        return None
+    try:
+        return dt.datetime.fromtimestamp(float(ts), tz=dt.timezone.utc).isoformat()
+    except (TypeError, ValueError, OSError):
+        return None
+
+
+def construir_fila_senal(clave, pick, c, an, origen="grupo", grupo="", tipster="",
+                         evento="", deporte="Fútbol", seleccion="", inicio_ts=None,
+                         fuentes=None, repeticiones=1):
+    """Arma el diccionario listo para public.senales_hq."""
+    return {
+        "clave_unica": f"{BOT_ID}:{clave}",
+        "bot_id": BOT_ID,
+        "origen": origen,
+        "grupo": (grupo or "")[:140],
+        "tipster": (tipster or "")[:140],
+        "evento": (evento or "Evento")[:200],
+        "deporte": (deporte or "Fútbol")[:60],
+        "tipo": (pick.get("tipo") or "simple") if isinstance(pick, dict) else "simple",
+        "seleccion": (seleccion or "")[:300],
+        "cuota": float(c["cuota"]) if c.get("cuota") else None,
+        "prob_real": round(float(c["p"]), 4) if c.get("p") is not None else None,
+        "prob_mercado": round(float(c["p_mercado"]), 4) if c.get("p_mercado") is not None else None,
+        "ev": round(float(c["ev"]), 4) if c.get("ev") is not None else None,
+        "confianza": int(c["conf"]) if c.get("conf") is not None else None,
+        "veredicto": c.get("veredicto") or "REVISAR",
+        "stake": float(c.get("stake") or 0),
+        "resumen": ((an or {}).get("resumen") or "")[:400],
+        "razones": ((an or {}).get("razones") or [])[:5],
+        "riesgos": ((an or {}).get("riesgos") or [])[:4],
+        "resultado": "pendiente",
+        "inicio_evento": _iso_desde_ts(inicio_ts),
+        "repeticiones": int(repeticiones or 1),
+        "fuentes": list(fuentes or []),
+        "actualizado_en": _iso_ahora(),
+    }
+
+
+class PuenteHQ:
+    def __init__(self, cfg=None, version="1.1.0"):
+        cfg = cfg or {}
+        self.url = (os.environ.get("SUPABASE_URL") or cfg.get("supabase_url") or "").strip().rstrip("/")
+        self.clave = (os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or cfg.get("supabase_service_key") or "").strip()
+        self.version = version
+        self.activo = bool(self.url and self.clave)
+        if self.activo:
+            log.info("Puente HeadQuarters (Supabase) ACTIVO.")
+
+    def _pedir(self, metodo, ruta, cuerpo=None, extra=None):
+        if not self.activo:
+            return None
+        datos = None if cuerpo is None else json.dumps(cuerpo, ensure_ascii=False).encode("utf-8")
+        headers = {
+            "apikey": self.clave,
+            "Authorization": "Bearer " + self.clave,
+            "Content-Type": "application/json",
+        }
+        if extra:
+            headers.update(extra)
+        req = urllib.request.Request(self.url + ruta, data=datos, method=metodo, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                txt = resp.read().decode("utf-8", "replace").strip()
+                return json.loads(txt) if txt else None
+        except urllib.error.HTTPError as e:
+            detalle = e.read().decode("utf-8", "replace")[:200]
+            log.warning("HQ Supabase %s %s: %s", e.code, ruta.split("?")[0], detalle)
+            return None
+        except Exception as ex:
+            log.warning("HQ Supabase error de red: %s", ex)
+            return None
+
+    def latir(self, estado="activo", motor_ia="", grupos=None, picks_hoy=0,
+              picks_total=0, max_analisis_dia=120, ultimo_error=None):
+        if not self.activo:
+            return False
+        fila = {
+            "bot_id": BOT_ID,
+            "nombre": BOT_NOMBRE,
+            "version": self.version,
+            "estado": estado,
+            "motor_ia": motor_ia or "",
+            "grupos_escuchando": list(grupos or [])[:50],
+            "picks_hoy": int(picks_hoy or 0),
+            "picks_total": int(picks_total or 0),
+            "max_analisis_dia": int(max_analisis_dia or 120),
+            "ultimo_error": (str(ultimo_error)[:300] if ultimo_error else None),
+            "ultimo_latido": _iso_ahora(),
+            "actualizado_en": _iso_ahora(),
+        }
+        r = self._pedir("POST", "/rest/v1/bots_estado?on_conflict=bot_id", [fila],
+                        extra={"Prefer": "resolution=merge-duplicates,return=minimal"})
+        return r is not None or self.activo
+
+    def subir_senal(self, fila):
+        if not self.activo or not fila:
+            return False
+        self._pedir("POST", "/rest/v1/senales_hq?on_conflict=clave_unica", [fila],
+                    extra={"Prefer": "resolution=merge-duplicates,return=minimal"})
+        return True
+
+    def leer_comandos_pendientes(self):
+        if not self.activo:
+            return []
+        q = urllib.parse.quote(BOT_ID, safe="")
+        res = self._pedir(
+            "GET",
+            f"/rest/v1/bots_comandos?bot_id=eq.{q}&estado=eq.pendiente&order=creado_en.asc&limit=10",
+        )
+        return res if isinstance(res, list) else []
+
+    def marcar_comando(self, cmd_id, estado="ejecutado", respuesta=""):
+        if not self.activo or not cmd_id:
+            return False
+        q = urllib.parse.quote(str(cmd_id), safe="")
+        self._pedir(
+            "PATCH",
+            f"/rest/v1/bots_comandos?id=eq.{q}",
+            {
+                "estado": estado,
+                "respuesta": (respuesta or "")[:300],
+                "ejecutado_en": _iso_ahora(),
+            },
+            extra={"Prefer": "return=minimal"},
+        )
+        return True

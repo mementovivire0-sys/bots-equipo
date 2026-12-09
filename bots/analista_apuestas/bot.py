@@ -54,8 +54,10 @@ import formato  # noqa: E402
 from cuotas import Cuotas  # noqa: E402
 from db import DB  # noqa: E402
 from estadisticas import Estadisticas  # noqa: E402
+from puente_hq import PuenteHQ, construir_fila_senal  # noqa: E402
 
 RUTA_CFG = os.path.join(CARPETA, "config.json")
+RUTA_CFG_EJEMPLO = os.path.join(CARPETA, "config.example.json")
 RUTA_ESTADO = os.path.join(DATOS, "estado.json")
 PALABRAS_PICK = ["vs", " v ", "@", "cuota", "over", "under", "mas de", "más de", "menos de", "handicap",
                  "hándicap", " ml", "gana", "ganador", "pick", "stake", "parley", "parlay", "combinada",
@@ -66,9 +68,26 @@ PALABRAS_PICK = ["vs", " v ", "@", "cuota", "over", "under", "mas de", "más de"
 
 # ------------------------------------------------------------------ config
 def cargar_config():
-    with open(RUTA_CFG, "r", encoding="utf-8") as f:
+    ruta = RUTA_CFG if os.path.exists(RUTA_CFG) else RUTA_CFG_EJEMPLO
+    with open(ruta, "r", encoding="utf-8") as f:
         lineas = [l for l in f.read().splitlines() if not l.strip().startswith("//")]
-    return json.loads("\n".join(lineas))
+    cfg = json.loads("\n".join(lineas))
+    # Variables de entorno para despliegue 24/7 en la nube (tienen prioridad si están definidas)
+    mapa_env = {
+        "GEMINI_API_KEY": "gemini_api_key",
+        "OPENROUTER_API_KEY": "openrouter_api_key",
+        "ANTHROPIC_API_KEY": "anthropic_api_key",
+        "ODDS_API_KEY": "odds_api_key",
+        "SUPABASE_URL": "supabase_url",
+        "SUPABASE_SERVICE_ROLE_KEY": "supabase_service_key",
+        "TELEGRAM_API_ID": "telegram_api_id",
+        "TELEGRAM_API_HASH": "telegram_api_hash",
+    }
+    for env_k, cfg_k in mapa_env.items():
+        val = (os.environ.get(env_k) or "").strip()
+        if val:
+            cfg[cfg_k] = val
+    return cfg
 
 
 def guardar_clave(nombre, valor):
@@ -291,25 +310,41 @@ async def main():
     stats = Estadisticas()
     db = DB(os.path.join(DATOS, "picks.db"))
     est = leer_estado()
+    try:
+        version_bot = open(os.path.join(CARPETA, "VERSION"), encoding="utf-8").read().strip()
+    except OSError:
+        version_bot = "1.1.0"
+    puente = PuenteHQ(cfg, version=version_bot)
 
     api_id, api_hash = api_telegram(cfg)
     if not api_id:
-        print("\nNo encontre el API_ID/API_HASH de Telegram (del bot Abridor).")
-        input("Enter para salir...")
+        print("\nNo encontre el API_ID/API_HASH de Telegram (del bot Abridor o TELEGRAM_API_ID).")
+        if sys.stdin.isatty():
+            input("Enter para salir...")
         return
     from telethon.errors import AuthKeyDuplicatedError, AuthKeyUnregisteredError
-    preparar_sesion()
+    from telethon.sessions import StringSession
+    sesion_str = (os.environ.get("TELEGRAM_SESSION_STRING") or "").strip()
+    if not sesion_str:
+        preparar_sesion()
     ruta_ses = os.path.join(DATOS, "sesion_usuario")
     print("\nConectando a Telegram...\n")
     for intento in range(2):
-        cliente = TelegramClient(ruta_ses, api_id, api_hash)
+        sesion_obj = StringSession(sesion_str) if sesion_str else ruta_ses
+        cliente = TelegramClient(sesion_obj, api_id, api_hash)
         try:
             await cliente.connect()
             if not await cliente.is_user_authorized():
+                if sesion_str:
+                    log.error("TELEGRAM_SESSION_STRING invalida o revocada. Regenerala con generar_sesion.py.")
+                    return
                 await login_con_qr(cliente)
             yo = await cliente.get_me()
             break
         except (AuthKeyDuplicatedError, AuthKeyUnregisteredError) as ex:
+            if sesion_str:
+                log.error("TELEGRAM_SESSION_STRING rechazada (%s). Regenerala con generar_sesion.py.", ex)
+                return
             log.warning("La sesion copiada no sirve (%s). Inicio una propia con QR.", ex)
             await cliente.disconnect()
             try:
@@ -663,19 +698,35 @@ async def main():
 
         inicios = [formato.inicio_ts(s, m, e_) for s, m, e_ in zip(sels, mercados, ests)]
         inicios = [x for x in inicios if x]
+        evento_txt = formato.nombre_evento(sels[0], mercados[0]) if len(sels) == 1 else "Combinada de %d" % len(sels)
+        seleccion_txt = (
+            sels[0].get("seleccion_texto")
+            if len(sels) == 1
+            else " + ".join(s.get("seleccion_texto", "") for s in sels)[:300]
+        )
+        inicio_min = min(inicios) if inicios else None
         pid = db.guardar({
             "chat_id": chat_id, "chat_nombre": grupo, "msg_id": m0.id, "tipster": tipster,
             "texto": texto[:3000], "clave": clave,
-            "evento": formato.nombre_evento(sels[0], mercados[0]) if len(sels) == 1 else "Combinada de %d" % len(sels),
-            "inicio": min(inicios) if inicios else None, "deporte": sels[0].get("deporte"),
+            "evento": evento_txt,
+            "inicio": inicio_min, "deporte": sels[0].get("deporte"),
             "tipo": pick.get("tipo"),
-            "seleccion": sels[0].get("seleccion_texto") if len(sels) == 1 else
-            " + ".join(s.get("seleccion_texto", "") for s in sels)[:300],
+            "seleccion": seleccion_txt,
             "cuota": c["cuota"], "prob": c["p"], "p_ia_cruda": c["p_ia_cruda"],
             "prob_mercado": c["p_mercado"], "ev": c["ev"], "tuvo_web": 1 if c["web_ok"] else 0,
             "confianza": c["conf"], "veredicto": c["veredicto"], "stake": c["stake"],
             "datos": {"pick": pick, "mercados": mercados, "estadisticas": ests, "analisis": an},
             "fuentes": [fuente], "link": origen["link"]})
+        if puente.activo:
+            try:
+                fila_hq = construir_fila_senal(
+                    clave=clave, pick=pick, c=c, an=an, origen="grupo", grupo=grupo,
+                    tipster=tipster, evento=evento_txt, deporte=sels[0].get("deporte") or "Fútbol",
+                    seleccion=seleccion_txt, inicio_ts=inicio_min, fuentes=[fuente], repeticiones=1,
+                )
+                await asyncio.to_thread(puente.subir_senal, fila_hq)
+            except Exception as ex:
+                log.warning("HQ subir_senal: %s", ex)
         enviado = await enviar("grupos", txt)
         if enviado:
             db.poner_canal_msg(pid, enviado.id)
@@ -941,8 +992,58 @@ async def main():
                 ultimo = time.time()
                 await repasar(1.5)
 
+    async def bucle_hq():
+        if not puente.activo:
+            return
+        while True:
+            try:
+                e_ = leer_estado()
+                hoy_inicio = dt.datetime.now(tz).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+                await asyncio.to_thread(
+                    puente.latir,
+                    estado="pausado" if e_.get("pausado") else "activo",
+                    motor_ia=motor,
+                    grupos=list(fuentes.values()),
+                    picks_hoy=db.analizados_hoy(hoy_inicio),
+                    picks_total=db.total(),
+                    max_analisis_dia=int(cfg.get("max_analisis_por_dia") or 120),
+                )
+                cmds = await asyncio.to_thread(puente.leer_comandos_pendientes)
+                for cmd in cmds:
+                    cid = cmd.get("id")
+                    acc = (cmd.get("comando") or "").strip().lower()
+                    try:
+                        if acc == "pausar":
+                            e_ = leer_estado()
+                            e_["pausado"] = True
+                            guardar_estado(e_)
+                            resp_txt = "Bot pausado desde HeadQuarters."
+                        elif acc == "reanudar":
+                            e_ = leer_estado()
+                            e_["pausado"] = False
+                            guardar_estado(e_)
+                            resp_txt = "Bot reanudado desde HeadQuarters."
+                        elif acc == "tanda_propios":
+                            if propios:
+                                asyncio.create_task(seguro(tanda_propios()))
+                                resp_txt = "Tanda de Picks Propios lanzada."
+                            else:
+                                resp_txt = "Picks Propios está desactivado en config."
+                        elif acc == "repasar":
+                            asyncio.create_task(seguro(repasar(6, forzar=False)))
+                            resp_txt = "Repaso de últimas 6 horas lanzado."
+                        else:
+                            resp_txt = "Comando no reconocido."
+                        await asyncio.to_thread(puente.marcar_comando, cid, "ejecutado", resp_txt)
+                    except Exception as ex_cmd:
+                        await asyncio.to_thread(puente.marcar_comando, cid, "error", str(ex_cmd))
+            except Exception as ex:
+                log.warning("HQ bucle: %s", ex)
+            await asyncio.sleep(30)
+
     asyncio.create_task(repasos())
     asyncio.create_task(resultados_propios())
+    asyncio.create_task(bucle_hq())
     if propios and not str(leer_estado().get("ultima_tanda_propios", "")).startswith(dt.datetime.now(tz).strftime("%Y-%m-%d")):
         e_ = leer_estado()
         e_["ultima_tanda_propios"] = dt.datetime.now(tz).strftime("%Y-%m-%d %H:%M")

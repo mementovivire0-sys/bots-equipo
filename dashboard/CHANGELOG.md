@@ -1,5 +1,12 @@
 # Cambios — dashboard
 
+## 0.10.0 · 2026-12-09 · Samuel
+- Conectado **HeadQuarters** en tiempo real con `bots/analista_apuestas/` vía Supabase (Opción B · 24/7 en la nube):
+  - Nuevo esquema `dashboard/supabase/bots_hq.sql` (y migración aplicada en Supabase `HeadQuarters`): tablas `bots_estado`, `senales_hq` y `bots_comandos` con Row Level Security.
+  - `/bots` ahora muestra el estado real y latido en vivo del Analista de apuestas, conteo diario, grupos escuchando y botones reales de **Pausar / Reanudar**, **Lanzar Picks Propios** y **Repasar últimas 6h**.
+  - `/senales` ahora lee los picks reales de `senales_hq` en vivo y permite pulsar **Entrar en mi sesión** con stake calculado sobre el bankroll personal del usuario activo.
+- Añadido test `test_puente_bots_supabase_en_hq` en `dashboard/tests/test_panel.py`. Probado con `next build`, `pytest` y `herramientas/verificar.py`.
+
 ## 0.9.0 · 2026-12-08 · Samuel
 - Nueva maqueta funcional **Analista Cuantitativo C.R.A.F.T.** (`/senales/analista-craft`, bajo Señales en el menú) para validar con el equipo sin tocar `bots/analista_apuestas/`:
   - Motor cuantitativo propio (`dashboard/panel/lib/motor_craft.js`): modelo **Poisson con ajuste Dixon-Coles** para marcadores bajos (ideal LaLiga 2), conversión a probabilidad implícita, cálculo de **EV+**, lectura de **movimiento de línea** (apertura vs actual) y **Kelly fraccionado** (`0.25×` / `0.35×` / `0.50×`, de `0.5u` a `3u`).
