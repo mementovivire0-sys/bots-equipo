@@ -13,6 +13,7 @@ Memoria compartida de los 3 devs y sus IAs. **Las IAs leen esto primero.** Una l
 ## Módulos
 - [[Analista de apuestas]] — bot que lee picks de grupos de Telegram y los analiza con IA (v1.0.0)
 - [[Copytrading]] — bot de copytrading (esperando código)
+- [[Lector de jugadas]] — jugada diaria del grupo de WhatsApp → HQ
 - [[Dashboard]] — panel general (por empezar)
 
 ## Conceptos

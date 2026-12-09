@@ -1,0 +1,15 @@
+{
+  "modulo": "lector_jugadas",
+  "nota": "Lo que aparece aquí no se borra ni se renombra sin explicarlo en el PR. verificar.py lo comprueba.",
+  "archivos_obligatorios": ["lector.py", "navegador.py", "comprobar.py", "subir.py", "requirements.txt",
+                            "config.example.json", "Iniciar_Lector.bat", "Instalar.bat", "AVISOS.md", "VERSION", "CHANGELOG.md"],
+  "protegidos": {
+    "comprobar.py": ["partir", "parecido", "encajar", "coinciden", "elegir_lectura", "revisar", "decidir", "resultado"],
+    "navegador.py": ["Navegador"],
+    "subir.py": ["Supabase"],
+    "lector.py": ["procesar", "subir_pendientes", "revisar_resultados"]
+  },
+  "config_archivo": "config.example.json",
+  "config_claves": ["grupo_whatsapp", "autor_nombre", "autor_telefono", "puerto_chrome", "ventana_horas",
+                    "cada_minutos", "lecturas", "supabase_url", "supabase_clave_servicio"]
+}

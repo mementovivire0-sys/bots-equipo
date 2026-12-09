@@ -102,3 +102,21 @@ def test_mini_navegador_general_siempre_visible():
     pagina = _leer(PAGINA)
     assert '<MiniNavegador id="general"' in pagina and "abiertoPorDefecto" in pagina
     assert pagina.index('<MiniNavegador id="general"') < pagina.index("Sin partidos todavía")
+
+
+def test_jugadas_del_lector_e_historial():
+    def _leer(r):
+        return open(os.path.join(PANEL, r), encoding="utf-8").read()
+
+    # v0.8.0: las jugadas del lector de WhatsApp salen solas y hay Historial con % por mercado.
+    pag = _leer("app/analitica/jugada-del-dia/page.js")
+    assert "leerJugadas" in pag and "JugadaHQ" in pag
+    hist = _leer("app/analitica/historial/page.js")
+    for x in ("por mercado", "Por liga", "Por mes", "Dudosas", "Es correcta"):
+        assert x in hist, x
+    lib = _leer("lib/jugadas_hq.js")
+    assert "ganadas / (ganadas + perdidas)" in lib and 'j.estado !== "verificada"' in lib   # dudosas no cuentan
+    assert "service_role" not in lib and "createSignedUrl" in lib                         # captura privada
+    sql = _leer("../supabase/jugadas_hq.sql")
+    assert "enable row level security" in sql and "'capturas-jugadas', false" in sql
+    assert "for insert" not in sql                                                         # solo el lector (service_role) inserta

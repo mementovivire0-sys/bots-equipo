@@ -4,10 +4,13 @@
 // y 📊 estadísticas de 4 pestañas. Traído de la «Jugada del día» de la central de ASIGNADORbot (v1.7.244–v1.7.260).
 // Los partidos elegidos se guardan en este navegador ("jugadaDelDiaHQ"). También se puede abrir con
 // /analitica/jugada-del-dia?local=…&visitante=…&fecha=AAAA-MM-DD&tipo=over&linea=2.5 (lo añade solo).
+// v0.8.0: arriba salen SOLAS las jugadas del día que sube el lector de WhatsApp (bots/lector_jugadas → Supabase).
 import { useEffect, useState } from "react";
 import PartidoVivo from "@/components/PartidoVivo";
+import JugadaHQ from "@/components/JugadaHQ";
+import { HQ_ACTIVO, leerJugadas } from "@/lib/jugadas_hq";
 import MiniNavegador, { MN_PIEZAS, mnGuardar, mnLeer, mnNorm, mnRellena } from "@/components/MiniNavegador";
-import { Pagina, Tarjeta, Vacio } from "@/components/ui";
+import { Banner, Pagina, Tarjeta, Vacio } from "@/components/ui";
 import { MERCADOS } from "@/lib/mercados";
 
 const CLAVE = "jugadaDelDiaHQ";
@@ -64,6 +67,17 @@ export default function JugadaDelDia() {
   const [fecha, setFecha] = useState("");
   const [deEspn, setDeEspn] = useState(null);
   const [form, setForm] = useState({ local: "", visitante: "", tipo: "ganador_local", linea: "2.5" });
+  const [delGrupo, setDelGrupo] = useState(null);   // jugadas de hoy del lector (null = cargando)
+
+  useEffect(() => {
+    let vivo = true;
+    const cargar = () => leerJugadas({ desde: hoy() }).then((r) => vivo && setDelGrupo(r));
+    cargar();
+    const t = setInterval(cargar, 5 * 60e3);        // el lector mira el grupo cada 15 min
+    return () => { vivo = false; clearInterval(t); };
+  }, []);
+  const hoyGrupo = ((delGrupo && delGrupo.jugadas) || []).filter((j) => j.fecha_partido === hoy() && j.estado !== "descartada");
+  const dudosas = hoyGrupo.filter((j) => j.estado === "dudosa").length;
 
   const guardar = (lista) => { setPartidos(lista); try { localStorage.setItem(CLAVE, JSON.stringify(lista)); } catch { /* sin localStorage */ } };
   const anadir = (p, lista) => {
@@ -96,6 +110,25 @@ export default function JugadaDelDia() {
   return (
     <Pagina titulo="Jugada del día" volver="/analitica" ancho="estrecha" subtitulo="Partido en vivo con datos de ESPN (gratis), estadísticas y mini navegador">
       <div className="pila">
+        {/* v0.8.0: las jugadas del grupo, solas (lector de WhatsApp + DeepSeek, comprobadas en ESPN) */}
+        {!HQ_ACTIVO ? (
+          <Banner titulo="Jugadas automáticas del grupo">Se verán aquí cuando el panel esté conectado a Supabase (modo demo ahora).</Banner>
+        ) : delGrupo === null ? (
+          <p className="chico suave">Cargando las jugadas de hoy del grupo…</p>
+        ) : delGrupo.error ? (
+          <Banner tono="aviso" titulo="No pude leer las jugadas del grupo">{delGrupo.error.includes("jugadas_hq") ? "Falta crear la tabla: ejecuta dashboard/supabase/jugadas_hq.sql en Supabase." : delGrupo.error}</Banner>
+        ) : !hoyGrupo.length ? (
+          <Banner titulo="Hoy aún no hay jugada del grupo">El lector mira el grupo cada 15 min de 7:00 a 15:00. Mientras, puedes añadir un partido a mano.</Banner>
+        ) : (
+          <>
+            {dudosas ? (
+              <Banner tono="aviso" titulo={`${dudosas} jugada${dudosas > 1 ? "s" : ""} dudosa${dudosas > 1 ? "s" : ""} por revisar`}
+                accion={<a className="boton" href="/analitica/historial">Revisar</a>}>No cuentan en las estadísticas hasta que un manager las dé por buenas.</Banner>
+            ) : null}
+            {hoyGrupo.map((j) => <JugadaHQ key={j.id} j={j} />)}
+          </>
+        )}
+
         <Tarjeta titulo="Añadir partido">
           <div className="fila envolver" style={{ alignItems: "flex-end", gap: 10 }}>
             <label style={{ minWidth: 150 }}>

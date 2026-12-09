@@ -1,0 +1,11 @@
+{
+  "grupo_whatsapp": "Apuesta del día (TODOS)",
+  "autor_nombre": "Pablo Rabadán",
+  "autor_telefono": "",
+  "puerto_chrome": 9341,
+  "ventana_horas": [7, 15],
+  "cada_minutos": 15,
+  "lecturas": 2,
+  "supabase_url": "",
+  "supabase_clave_servicio": ""
+}

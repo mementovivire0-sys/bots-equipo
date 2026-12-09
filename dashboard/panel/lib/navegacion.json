@@ -32,7 +32,8 @@
      "hijos": [
        {"titulo": "Informes", "href": "/analitica/informes", "shopify": "Reports"},
        {"titulo": "En vivo", "href": "/analitica/en-vivo", "shopify": "Live View"},
-       {"titulo": "Jugada del día", "href": "/analitica/jugada-del-dia", "shopify": "Live View (partido)"}
+       {"titulo": "Jugada del día", "href": "/analitica/jugada-del-dia", "shopify": "Live View (partido)"},
+       {"titulo": "Historial de jugadas", "href": "/analitica/historial", "shopify": "Reports (jugadas)"}
      ]}
   ],
   "canales_titulo": "Casas y exchanges",

@@ -1382,3 +1382,18 @@ table.fzT { width: 100%; border-collapse: collapse; font-variant-numeric: tabula
   .legal-valores { grid-template-columns: 1fr; }
 }
 
+
+/* Jugadas del lector (v0.8.0) */
+.jhq { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.jhq-cuerpo { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 14px; align-items: start; }
+.jhq-captura { width: 100%; border-radius: 10px; border: 1px solid var(--borde, #e3e3e3); display: block; }
+.jhq-sin { aspect-ratio: 3 / 4; display: grid; place-items: center; background: var(--fondo-suave, #f6f6f7); }
+.jhq-mensaje { white-space: pre-wrap; font-size: 14px; line-height: 1.5; }
+@media (max-width: 640px) { .jhq-cuerpo { grid-template-columns: 1fr; } }
+.hq-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .hq-dos { grid-template-columns: 1fr; } }
+.tabla-simple { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tabla-simple th, .tabla-simple td { padding: 8px 12px; border-bottom: 1px solid var(--borde); text-align: left; vertical-align: middle; }
+.tabla-simple th { font-weight: 600; color: var(--texto-suave); background: var(--fondo-suave, #f7f7f7); }
+.tabla-simple .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tabla-simple tr.abierta td { background: var(--fondo-suave, #f7f7f7); }
