@@ -2,6 +2,12 @@
 
 Formato: versión · fecha · dev. Lo más nuevo arriba. Cada entrada dice **qué cambió** y **cómo se probó**.
 
+## 1.1.0 · 2026-12-09 · Samuel
+- Añadido puente opcional con **HeadQuarters vía Supabase** (`puente_hq.py`) y soporte para despliegue **24/7 en la nube** (`Dockerfile`, `generar_sesion.py`, `DESPLEGAR_NUBE.md`, variables de entorno y `TELEGRAM_SESSION_STRING`).
+- Si no hay claves de Supabase, el bot funciona 100% igual que antes en Windows sin romper ningún candado ni la matemática existente.
+- Con Supabase activo: envía latidos cada 30s a `bots_estado`, sube cada pick analizado a `senales_hq` y ejecuta comandos remotos desde HQ (`pausar`, `reanudar`, `tanda_propios`, `repasar`).
+- Probado con `pytest` (`tests/test_puente_hq.py` + `tests/test_matematica.py`) y `herramientas/verificar.py`.
+
 ## 1.0.0 · 2026-12-07 · rafa
 - Entra al repo del equipo el código del zip `analista_apuestas_mejorado` tal cual estaba.
 - Sin claves: `config.json` sale del repo; se crea solo desde `config.example.json` al abrir `Iniciar_Bot.bat` / `Editar_Config.bat`.

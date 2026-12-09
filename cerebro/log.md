@@ -206,3 +206,10 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Ficha de 5 bloques con cuotas editables en vivo y botón "Entrar en mi sesión" que calcula el monto según el bankroll personal del usuario y guarda solo en su cuenta en Supabase.
 - versión: 0.9.0
 
+## [2026-12-09] samuel | analista_apuestas + dashboard | cambio | Puente en vivo Analista de apuestas ↔ HeadQuarters vía Supabase (Opción B · 24/7 en nube)
+- Creadas en Supabase (`bots_hq.sql`, migración aplicada) las tablas `bots_estado`, `senales_hq` y `bots_comandos` con RLS.
+- `bots/analista_apuestas/` (v1.1.0): nuevo `puente_hq.py` opcional (latidos cada 30s, subida de picks y comandos remotos), soporte de variables de entorno + `TELEGRAM_SESSION_STRING`, `Dockerfile`, `generar_sesion.py` y `DESPLEGAR_NUBE.md` (0 cambios disruptivos en uso local Windows).
+- `dashboard/panel/` (v0.10.0): `/bots` y `/senales` conectados en vivo a Supabase con control remoto (Pausar/Reanudar/Picks Propios/Repasar) y botón "Entrar en mi sesión" por usuario.
+- versión: dashboard 0.10.0 · analista_apuestas 1.1.0
+
+

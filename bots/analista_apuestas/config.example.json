@@ -16,6 +16,12 @@
   // Clave GRATIS de the-odds-api.com (cuotas reales de las casas). Opcional,
   // pero hace el analisis mucho mejor. Si esta vacia el bot funciona igual.
   "odds_api_key": "",
+  // (Opcional) Puente con HeadQuarters (Supabase). En la nube puedes usar variables de entorno.
+  "supabase_url": "",
+  "supabase_service_key": "",
+  // (Opcional) Credenciales de Telegram (my.telegram.org). En la nube usa TELEGRAM_API_ID/HASH.
+  "telegram_api_id": "",
+  "telegram_api_hash": "",
 
   // --- Grupos que escucha ------------------------------------------------
   // Escucha TODOS tus grupos y canales cuyo nombre contenga alguna de estas palabras.

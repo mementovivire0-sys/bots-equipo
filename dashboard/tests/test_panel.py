@@ -232,3 +232,22 @@ def test_analista_craft_maqueta_y_aislamiento():
     assert "useSesion" in p_txt and "registrarEntrada" in p_txt, \
         "Analista C.R.A.F.T. debe registrar picks solo en la sesión personal vía useSesion().registrarEntrada"
     assert "bots/analista_apuestas/" in p_txt, "Debe indicar claramente que es maqueta sin tocar el bot existente"
+
+
+def test_puente_bots_supabase_en_hq():
+    sql_path = os.path.join(os.path.dirname(PANEL), "supabase", "bots_hq.sql")
+    assert os.path.isfile(sql_path), "Falta dashboard/supabase/bots_hq.sql"
+    with open(sql_path, encoding="utf-8") as f:
+        sql = f.read().lower()
+    for tabla in ("public.bots_estado", "public.senales_hq", "public.bots_comandos"):
+        assert tabla in sql, f"Falta la tabla {tabla} en bots_hq.sql"
+    assert "enable row level security" in sql
+
+    assert os.path.isfile(os.path.join(PANEL, "lib", "bots_hq.js"))
+    with open(os.path.join(PANEL, "app", "bots", "page.js"), encoding="utf-8") as f:
+        bots_txt = f.read()
+    assert "cargarEstadoBots" in bots_txt and "enviarComandoBot" in bots_txt
+    with open(os.path.join(PANEL, "app", "senales", "page.js"), encoding="utf-8") as f:
+        sen_txt = f.read()
+    assert "cargarSenalesReales" in sen_txt and "registrarEntrada" in sen_txt
+
