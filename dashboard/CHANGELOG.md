@@ -1,5 +1,9 @@
 # Cambios — dashboard
 
+## 0.7.2 · 2026-12-08 · Samuel
+- Creadas páginas públicas de **Política de privacidad** (`/privacidad`) y **Términos de uso** (`/terminos`) con diseño HeadQuarters y acceso abierto sin login en `Marco.jsx`, para habilitar la verificación de marca y publicación en producción de Google OAuth.
+- Añadidos enlaces discretos `Privacidad · Términos` en el pie de `/login` y test `test_paginas_legales_publicas`. Probado con `pytest`, `herramientas/verificar.py` y despliegue en producción en `https://headquarters-hq.vercel.app`.
+
 ## 0.7.1 · 2026-12-08 · Samuel
 - Creada la 3ª plantilla oficial de correo con branding HeadQuarters: `dashboard/supabase/plantillas_correo/restablecer_clave.html` (para **Reset password** en Supabase).
 - Rediseñado el flujo de **Crear cuenta** en `/login` en 2 pasos al estilo Shopify: título blanco fuera de la tarjeta, paso de correo + paso con Nombre y Apellidos, contraseña con ojo, barra animada de fuerza (mín. 8 caracteres) y botón píldora.

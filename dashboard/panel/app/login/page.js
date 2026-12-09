@@ -621,7 +621,10 @@ export default function Login() {
       </div>
 
       <footer className="auth-pie">
-        HeadQuarters (HQ) · Acceso privado del equipo
+        HeadQuarters (HQ) · Acceso privado del equipo ·{" "}
+        <a href="/privacidad" style={{ color: "#9ca3af", textDecoration: "none" }}>Privacidad</a>
+        {" · "}
+        <a href="/terminos" style={{ color: "#9ca3af", textDecoration: "none" }}>Términos</a>
       </footer>
     </div>
   );

@@ -147,3 +147,9 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Desplegado en producción en `https://headquarters-hq.vercel.app` (incluyendo Jugada del día v0.7.0 de Rafa).
 - versión: 0.7.1
 
+## [2026-12-08] samuel | dashboard | cambio | Páginas públicas /privacidad y /terminos para publicación de Google OAuth
+- Creadas `dashboard/panel/app/privacidad/page.js` y `terminos/page.js`, habilitadas como rutas públicas en `Marco.jsx` y enlazadas desde el pie de `/login`.
+- Añadido test `test_paginas_legales_publicas` y desplegado en producción en `https://headquarters-hq.vercel.app`.
+- versión: 0.7.2
+
+

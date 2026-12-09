@@ -192,5 +192,15 @@ def test_favicon_y_fondo_interactivo_login():
     assert "LogoHQ" in marco
 
 
+def test_paginas_legales_publicas():
+    for ruta in ("privacidad", "terminos"):
+        archivo = os.path.join(PANEL, "app", ruta, "page.js")
+        assert os.path.isfile(archivo), f"Falta página pública /{ruta}"
+    with open(os.path.join(PANEL, "components", "Marco.jsx"), encoding="utf-8") as f:
+        marco = f.read()
+    assert '"/privacidad"' in marco and '"/terminos"' in marco
+
+
+
 
 
