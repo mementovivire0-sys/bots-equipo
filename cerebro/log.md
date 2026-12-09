@@ -157,5 +157,6 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Desplegado en producción en `https://headquarters-hq.vercel.app`.
 - versión: 0.7.3
 
-
-
+## [2026-12-08] rafa | dashboard | cambio | Jugada del día: mini navegador siempre visible
+- Rafa no veía el mini navegador porque solo salía dentro de la tarjeta de un partido. Ahora hay uno general, siempre visible, debajo de «Añadir partido».
+- versión: 0.7.4

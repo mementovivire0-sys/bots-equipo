@@ -107,10 +107,10 @@ async function buscarEvento(j) {
   const clave = [j.local, j.visitante, j.fecha].join("|");
   const c = eventos.get(clave);
   if (c && c[0] > Date.now()) return c[1];
-  let mejor = null;
+  let mejor = null, leidos = 0;
   for (const d of [0, -1, 1]) {
     let sb;
-    try { sb = await traer(ESPN + `scoreboard?dates=${dia(j.fecha, d)}&limit=1000`, 600); } catch { continue; }
+    try { sb = await traer(ESPN + `scoreboard?dates=${dia(j.fecha, d)}&limit=1000`, 600); leidos++; } catch { continue; }
     for (const e of sb.events || []) {
       try {
         const cs = e.competitions[0].competitors;
@@ -120,8 +120,10 @@ async function buscarEvento(j) {
       } catch { /* evento raro: se salta */ }
     }
   }
+  // v0.7.4: si ESPN no respondió ningún día, NO se guarda «no está» (antes quedaba 1 h sin encontrarlo): se reintenta.
+  if (!leidos) throw new Error("ESPN sin respuesta");
   const res = mejor ? mejor[1] : null;
-  eventos.set(clave, [Date.now() + 3600e3, res]);
+  eventos.set(clave, [Date.now() + (res ? 3600e3 : 600e3), res]);
   return res;
 }
 
