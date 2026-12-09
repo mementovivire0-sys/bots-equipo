@@ -1,5 +1,10 @@
 # Cambios — dashboard
 
+## 0.8.1 · 2026-12-08 · Samuel
+- Añadida **transición cinematográfica de entrada con zoom + desenfoque** (`hqZoomEntrada` en `globals.css` y salida `.saliendo` en `/login`): al entrar a HeadQuarters la tarjeta de login se disuelve hacia afuera mientras el panel hace un push-in suave de ~560ms (respetando `prefers-reduced-motion`).
+- Creado motor ligero de **sonidos táctiles suaves estilo Loom de macOS** (`dashboard/panel/lib/sonidos.js`, Web Audio API sin archivos externos): chime ascendente al entrar a HQ, pop cálido al cambiar de paso, confirmación cristalina y sub-pulso al lanzar ondas en las partículas, con botón discreto para silenciar/activar en `/login`.
+- Añadido test en `dashboard/tests/test_panel.py`. Probado con `pytest` y `herramientas/verificar.py` (despliegue automático a Vercel vía GitHub Actions).
+
 ## 0.8.0 · 2026-12-08 · Rafa
 - **Jugada del día**: arriba salen solas las jugadas de hoy del grupo (captura + 1.er mensaje de DeepSeek + tarjeta en vivo). Las «dudosas» avisan para revisarlas.
 - **Historial de jugadas** (Analítica): todas las jugadas, % de acierto por mercado, liga y mes (solo verificadas; nulas no cuentan), y botones para dar por buena o descartar una dudosa.
