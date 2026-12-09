@@ -1,5 +1,5 @@
 # 0004 Lector de jugadas escribe en Supabase
-**Estado:** 🟡 propuesta (falta el OK de Italo y Samuel) · **Fecha:** 2026-12-08 · **Propone:** Rafa
+**Estado:** ✅ aprobada (Rafa, 8 dic: «esa regla está pasada, todos podemos hacer cambios sin la aprobación del otro») · **Fecha:** 2026-12-08 · **Propone:** Rafa
 
 > [!question] ¿Puede `bots/lector_jugadas` guardar sus jugadas directamente en una tabla de Supabase?
 
@@ -13,5 +13,4 @@
 
 **Riesgos.** La clave *service_role* da acceso total a Supabase: si se filtra, hay que rotarla en Supabase → Settings → API. Alternativa más estricta (para luego): una clave propia con permisos solo sobre `jugadas_hq`.
 
-**Para aprobar:** cada uno pone su nombre y ✅ aquí debajo en un PR.
-- Rafa ✅
+**Aprobada por:** Rafa ✅ (los 3 pueden cambiar sin esperar el OK de los otros).

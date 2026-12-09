@@ -173,5 +173,5 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 ## [2026-12-08] rafa | lector_jugadas + dashboard | cambio | Lector de jugadas de WhatsApp → HQ e Historial con % por mercado
 - Bot nuevo `bots/lector_jugadas` (v0.1.0): WhatsApp (solo lee) + DeepSeek web, 2 lecturas que coinciden + partido comprobado en ESPN; sube a Supabase `jugadas_hq` y pone el resultado al acabar.
 - Dashboard 0.8.0: Jugada del día carga sola las del grupo; página nueva Historial de jugadas (% por mercado, liga y mes; revisar dudosas).
-- Decisión propuesta: 0004 (el lector escribe en Supabase). Falta OK de Italo y Samuel.
+- Decisión 0004 aprobada por Rafa (el lector escribe en Supabase; ya no hace falta el OK de los otros).
 - versión: dashboard 0.8.0 · lector_jugadas 0.1.0

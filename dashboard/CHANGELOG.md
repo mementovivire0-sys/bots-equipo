@@ -4,7 +4,7 @@
 - **Jugada del día**: arriba salen solas las jugadas de hoy del grupo (captura + 1.er mensaje de DeepSeek + tarjeta en vivo). Las «dudosas» avisan para revisarlas.
 - **Historial de jugadas** (Analítica): todas las jugadas, % de acierto por mercado, liga y mes (solo verificadas; nulas no cuentan), y botones para dar por buena o descartar una dudosa.
 - `dashboard/supabase/jugadas_hq.sql`: tabla `jugadas_hq` + carpeta privada `capturas-jugadas` (RLS: los managers leen y revisan; solo el lector inserta).
-- Las escribe el bot nuevo `bots/lector_jugadas` (decisión 0004, propuesta).
+- Las escribe el bot nuevo `bots/lector_jugadas` (decisión 0004, aprobada).
 - Probado: `next build`, `pytest`, `herramientas/verificar.py`, Chrome headless con perfil temporal (las 2 páginas sin errores) y el cálculo del % con datos de ejemplo.
 
 ## 0.7.6 · 2026-12-08 · Samuel
