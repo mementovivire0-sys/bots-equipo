@@ -6,7 +6,7 @@
 // /analitica/jugada-del-dia?local=…&visitante=…&fecha=AAAA-MM-DD&tipo=over&linea=2.5 (lo añade solo).
 import { useEffect, useState } from "react";
 import PartidoVivo from "@/components/PartidoVivo";
-import { MN_PIEZAS, mnGuardar, mnLeer, mnNorm, mnRellena } from "@/components/MiniNavegador";
+import MiniNavegador, { MN_PIEZAS, mnGuardar, mnLeer, mnNorm, mnRellena } from "@/components/MiniNavegador";
 import { Pagina, Tarjeta, Vacio } from "@/components/ui";
 import { MERCADOS } from "@/lib/mercados";
 
@@ -145,6 +145,14 @@ export default function JugadaDelDia() {
             </button>
           </div>
         </Tarjeta>
+
+        {/* v0.7.4: Rafa, 8 dic «haz que el mini navegador igual aparezca»: uno general, siempre visible y abierto,
+            aunque no haya partidos. Los de cada partido siguen dentro de su tarjeta. */}
+        {listo ? (
+          <Tarjeta>
+            <MiniNavegador id="general" info={{ ...ejemplo, liga: "", hora: "", mercado: "" }} abiertoPorDefecto />
+          </Tarjeta>
+        ) : null}
 
         {listo && !partidos.length ? (
           <Tarjeta>

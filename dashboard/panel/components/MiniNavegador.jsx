@@ -75,7 +75,7 @@ function host(u) {
   try { return new URL(u).hostname; } catch { return u; }
 }
 
-export default function MiniNavegador({ id, info }) {
+export default function MiniNavegador({ id, info, abiertoPorDefecto = false }) {
   const [listo, setListo] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const [hist, setHist] = useState([]);
@@ -91,14 +91,14 @@ export default function MiniNavegador({ id, info }) {
   useEffect(() => {   // lo guardado en ESTE navegador (nunca sale de aquí)
     const g = mnLeer(), p = g.p[id] || {};
     if (p.url) { setHist([p.url]); setPos(0); setTxt(p.url); }
-    setAbierto(!!p.abierto);
+    setAbierto(p.abierto ?? abiertoPorDefecto);   // el general sale abierto la primera vez
     setLibre(p.libre !== false);
     setFija(g.fija || "");
     setListo(true);
     const alCambiar = () => setFija(mnLeer().fija || "");
     window.addEventListener(CLAVE, alCambiar);
     return () => window.removeEventListener(CLAVE, alCambiar);
-  }, [id]);
+  }, [id, abiertoPorDefecto]);
 
   const ir = (dir) => {
     const n = mnNorm(dir);

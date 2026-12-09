@@ -1,5 +1,10 @@
 # Cambios — dashboard
 
+## 0.7.4 · 2026-12-08 · Rafa
+- Jugada del día: **mini navegador general siempre visible** (debajo de «Añadir partido», abierto la primera vez), aunque no haya ningún partido añadido. Los de cada partido siguen dentro de su tarjeta.
+- Arreglo: si ESPN no respondía un momento, la tarjeta se quedaba 1 hora en «no encuentro el partido». Ahora reintenta en el siguiente refresco (y «no está» se recuerda 10 min, no 1 h).
+- Probado: `next build`, `pytest`, `herramientas/verificar.py` y Chrome headless con perfil temporal (página sin partidos: el mini navegador sale y carga YouTube en 16:9).
+
 ## 0.7.3 · 2026-12-08 · Samuel
 - Rediseño editorial completo de `/privacidad` y `/terminos` inspirado en la Política de Privacidad de Shopify:
   - Barra superior fija con logo **HeadQuarters**, pestañas `Privacidad` / `Términos` y botón `Iniciar sesión`.

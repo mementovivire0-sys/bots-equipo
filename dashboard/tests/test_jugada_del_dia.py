@@ -95,3 +95,10 @@ def test_mercados_que_se_siguen_solos():
     merc = _leer(MERCADOS)
     for tipo in ("ganador_local", "empate", "ganador_visitante", "doble_local", "doble_visitante", "over", "under", "ambos_marcan", "ambos_no"):
         assert '"%s"' % tipo in merc or "%s:" % tipo in merc
+
+
+def test_mini_navegador_general_siempre_visible():
+    # Rafa, 8 dic: «haz que el mini navegador igual aparezca» aunque no haya partidos.
+    pagina = _leer(PAGINA)
+    assert '<MiniNavegador id="general"' in pagina and "abiertoPorDefecto" in pagina
+    assert pagina.index('<MiniNavegador id="general"') < pagina.index("Sin partidos todavía")
