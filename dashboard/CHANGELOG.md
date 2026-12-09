@@ -1,5 +1,12 @@
 # Cambios — dashboard
 
+## 0.9.0 · 2026-12-08 · Samuel
+- Nueva maqueta funcional **Analista Cuantitativo C.R.A.F.T.** (`/senales/analista-craft`, bajo Señales en el menú) para validar con el equipo sin tocar `bots/analista_apuestas/`:
+  - Motor cuantitativo propio (`dashboard/panel/lib/motor_craft.js`): modelo **Poisson con ajuste Dixon-Coles** para marcadores bajos (ideal LaLiga 2), conversión a probabilidad implícita, cálculo de **EV+**, lectura de **movimiento de línea** (apertura vs actual) y **Kelly fraccionado** (`0.25×` / `0.35×` / `0.50×`, de `0.5u` a `3u`).
+  - API gratuita de ESPN (`dashboard/panel/app/api/craft/route.js`) para cargar la jornada real de LaLiga 2 y 8 ligas más, junto con una maqueta completa de LaLiga 2 lista para probar cualquier día.
+  - Ficha visual de 5 bloques (Resumen estadístico, Tabla Prob. Real vs Implícita con cuotas editables en vivo, Picks recomendados EV+, Stake Kelly adaptado al bankroll personal del usuario y Riesgos) con botón **Entrar en mi sesión** que guarda solo en la cuenta del usuario activo en Supabase (`participaciones`).
+- Añadido test `test_analista_craft_maqueta_y_aislamiento` en `dashboard/tests/test_panel.py`. Probado con `next build`, `pytest` y `herramientas/verificar.py`.
+
 ## 0.8.3 · 2026-12-08 · Samuel
 - Ajustado el sonido de entrada a HeadQuarters (`sonidoEntrar` en `dashboard/panel/lib/sonidos.js` y `entrarConZoom` en `dashboard/panel/app/login/page.js`) para que reproduzca **una sola onda oceánica limpia** sin eco final:
   - Eliminados los tonos escalonados posteriores que creaban sensación de segunda onda al cierre.
