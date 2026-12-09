@@ -229,6 +229,13 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - El bot (`analista_apuestas` v1.3.0) sincroniza los grupos activados/quitados cada 30 s en vivo y repasa automáticamente los mensajes recientes de cada grupo nuevo activado.
 - versión: dashboard 0.12.0 · analista_apuestas 1.3.0
 
+## [2026-12-09] samuel | dashboard + analista_apuestas | cambio | Señales Pro: Supabase Realtime, resultados automáticos, ranking de grupos y edición de cuota/monto
+- Activado Supabase Realtime en `public.senales_hq` + alertas sonoras y campana real en `Marco.jsx` cuando entra una señal `BUENA` (EV+).
+- `/senales` ahora separa `Caducadas`, añade calculadora de cuota en vivo (para señales sin cuota), edición de monto/cuota al entrar en sesión y Ranking real de grupos de Telegram por ROI y % acierto.
+- `bots/analista_apuestas` (v1.4.0): `resultados.py` sincroniza automáticamente `ganada`/`perdida`/`nula` y marcador en `senales_hq`.
+- versión: dashboard 0.13.0 · analista_apuestas 1.4.0
+
+
 
 
 

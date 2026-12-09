@@ -254,4 +254,5 @@ def test_puente_bots_supabase_en_hq():
     with open(os.path.join(PANEL, "app", "senales", "page.js"), encoding="utf-8") as f:
         sen_txt = f.read()
     assert "cargarSenalesReales" in sen_txt and "registrarEntrada" in sen_txt
+    assert "postgres_changes" in sen_txt and "rankingGrupos" in sen_txt
 

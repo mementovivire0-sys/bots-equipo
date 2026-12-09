@@ -63,4 +63,8 @@ def test_grupos_ids_y_propios_en_hq():
         p_txt = f.read()
     assert "self.puente.subir_senal" in p_txt
     assert PuenteHQ({}).leer_grupos_activos() == []
+    assert PuenteHQ({}).actualizar_resultado("clave", "GANADA", "2-1") is False
+    with open(os.path.join(CARPETA, "resultados.py"), encoding="utf-8") as f:
+        r_txt = f.read()
+    assert "actualizar_resultado" in r_txt
 

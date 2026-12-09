@@ -134,6 +134,26 @@ class PuenteHQ:
                     extra={"Prefer": "resolution=merge-duplicates,return=minimal"})
         return True
 
+    def actualizar_resultado(self, clave, resultado, marcador=None):
+        """Actualiza el resultado (ganada/perdida/nula) y marcador de una señal en senales_hq."""
+        if not self.activo or not clave:
+            return False
+        res_norm = (resultado or "").strip().lower()
+        if res_norm not in ("ganada", "perdida", "nula"):
+            return False
+        q = urllib.parse.quote(str(clave), safe="")
+        self._pedir(
+            "PATCH",
+            f"/rest/v1/senales_hq?clave_unica=eq.{q}",
+            {
+                "resultado": res_norm,
+                "marcador": (marcador or "")[:140] or None,
+                "actualizado_en": _iso_ahora(),
+            },
+            extra={"Prefer": "return=minimal"},
+        )
+        return True
+
     def leer_grupos_activos(self):
         """Lee los IDs de grupos activados desde HeadQuarters (public.bots_grupos_config)."""
         if not self.activo:
