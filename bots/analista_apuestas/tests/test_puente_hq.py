@@ -58,8 +58,9 @@ def test_archivos_despliegue_nube_existen():
 def test_grupos_ids_y_propios_en_hq():
     with open(os.path.join(CARPETA, "bot.py"), encoding="utf-8") as f:
         b_txt = f.read()
-    assert "GRUPOS_IDS" in b_txt and "PALABRAS_GRUPOS" in b_txt
+    assert "GRUPOS_IDS" in b_txt and "PALABRAS_GRUPOS" in b_txt and "leer_grupos_activos" in b_txt
     with open(os.path.join(CARPETA, "propios.py"), encoding="utf-8") as f:
         p_txt = f.read()
     assert "self.puente.subir_senal" in p_txt
+    assert PuenteHQ({}).leer_grupos_activos() == []
 

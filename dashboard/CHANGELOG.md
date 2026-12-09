@@ -1,5 +1,12 @@
 # Cambios — dashboard
 
+## 0.12.0 · 2026-12-09 · Samuel
+- Gestión visual de **grupos y canales de Telegram en 1 clic** directamente desde **HeadQuarters → Bots** (`/bots`):
+  - Nueva tabla `public.bots_grupos_config` + columna `grupos_disponibles` en `bots_estado` (`dashboard/supabase/bots_hq.sql` + migración aplicada en Supabase).
+  - Buscador de todos los grupos/canales de tu Telegram con botón **Activar / Quitar** en 1 clic y caja rápida para pegar un enlace de Telegram Web (`https://web.telegram.org/a/#-100...`).
+  - Los cambios se sincronizan en vivo con el bot en ≤30 s sin tocar comandos ni terminal.
+- Actualizado `dashboard/tests/test_panel.py`. Probado con `next build`, `pytest` y `herramientas/verificar.py`.
+
 ## 0.11.0 · 2026-12-09 · Samuel
 - Limpieza completa de datos falsos de ejemplo (`demo.js`) en todo HeadQuarters para mostrar **solo datos reales de Supabase**:
   - Menú lateral reducido únicamente a secciones reales y operativas: **Inicio**, **Apuestas y operaciones** (+ Pendientes), **Bots**, **Señales**, **Finanzas**, **Jugada del día** e **Historial de jugadas** (ocultadas temporalmente las secciones de relleno y la maqueta C.R.A.F.T.).

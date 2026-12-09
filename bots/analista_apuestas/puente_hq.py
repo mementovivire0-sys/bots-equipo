@@ -104,8 +104,8 @@ class PuenteHQ:
             log.warning("HQ Supabase error de red: %s", ex)
             return None
 
-    def latir(self, estado="activo", motor_ia="", grupos=None, picks_hoy=0,
-              picks_total=0, max_analisis_dia=120, ultimo_error=None):
+    def latir(self, estado="activo", motor_ia="", grupos=None, grupos_disponibles=None,
+              picks_hoy=0, picks_total=0, max_analisis_dia=120, ultimo_error=None):
         if not self.activo:
             return False
         fila = {
@@ -115,6 +115,7 @@ class PuenteHQ:
             "estado": estado,
             "motor_ia": motor_ia or "",
             "grupos_escuchando": list(grupos or [])[:50],
+            "grupos_disponibles": list(grupos_disponibles or [])[:200],
             "picks_hoy": int(picks_hoy or 0),
             "picks_total": int(picks_total or 0),
             "max_analisis_dia": int(max_analisis_dia or 120),
@@ -132,6 +133,23 @@ class PuenteHQ:
         self._pedir("POST", "/rest/v1/senales_hq?on_conflict=clave_unica", [fila],
                     extra={"Prefer": "resolution=merge-duplicates,return=minimal"})
         return True
+
+    def leer_grupos_activos(self):
+        """Lee los IDs de grupos activados desde HeadQuarters (public.bots_grupos_config)."""
+        if not self.activo:
+            return []
+        q = urllib.parse.quote(self.bot_id, safe="")
+        res = self._pedir("GET", f"/rest/v1/bots_grupos_config?bot_id=eq.{q}&select=grupos_ids&limit=1")
+        if isinstance(res, list) and res:
+            raw = res[0].get("grupos_ids") or []
+            out = []
+            for x in raw:
+                try:
+                    out.append(int(x))
+                except (TypeError, ValueError):
+                    pass
+            return out
+        return []
 
     def leer_comandos_pendientes(self):
         if not self.activo:
