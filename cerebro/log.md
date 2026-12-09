@@ -184,3 +184,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Añadida transición cinematográfica de zoom + desenfoque entre `/login` (`.saliendo`) y `Marco.jsx` (`.hq-zoom-entrada`) en `globals.css`.
 - versión: 0.8.1
 
+## [2026-12-08] samuel | dashboard | cambio | Sonidos ambientales calmados (brisa oceánica + pad abierto grave)
+- Rediseñado `dashboard/panel/lib/sonidos.js`: reemplaza los tonos agudos por brisa suave con ruido rosa filtrado y colchón armónico abierto grave para acompañar el zoom de entrada con calma.
+- versión: 0.8.2
+
+
