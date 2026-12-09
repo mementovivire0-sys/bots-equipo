@@ -6,6 +6,7 @@ Base común de 3 proyectos hechos por 3 devs, cada uno con su IA:
 |---|---|---|
 | Analista de apuestas (Telegram + IA) | `bots/analista_apuestas/` | v1.0.0 |
 | Copytrading | `bots/copytrading/` | esperando código |
+| Lector de jugadas (WhatsApp + DeepSeek → HQ) | `bots/lector_jugadas/` | v0.1.0 |
 | Dashboard general | `dashboard/` | por empezar |
 
 ## Por qué así
