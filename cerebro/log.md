@@ -175,3 +175,6 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Dashboard 0.8.0: Jugada del día carga sola las del grupo; página nueva Historial de jugadas (% por mercado, liga y mes; revisar dudosas).
 - Decisión 0004 aprobada por Rafa (el lector escribe en Supabase; ya no hace falta el OK de los otros).
 - versión: dashboard 0.8.0 · lector_jugadas 0.1.0
+
+## [2026-12-08] rafa | lector_jugadas | decisión | 0004 aprobada: el lector escribe en Supabase
+- Rafa: la regla de esperar el OK de los otros está pasada; los 3 pueden hacer cambios sin aprobación.
