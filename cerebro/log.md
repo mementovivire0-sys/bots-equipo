@@ -195,3 +195,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 
 
 
+
+## [2026-12-08] rafa | lector_jugadas | arreglo | El lector reabre pestañas colgadas y espera a DeepSeek
+- Una pestaña congelada bloqueaba la conexión al Chrome del lector: ahora se repone sola (como ASIGNADORbot).
+- Sin sesión de DeepSeek no lee WhatsApp, para no perder capturas.
+- versión: lector_jugadas 0.1.1

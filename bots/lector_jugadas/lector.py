@@ -168,6 +168,12 @@ async def vuelta_whatsapp(cfg, nav):
     from playwright.async_api import async_playwright
     async with async_playwright() as pw:
         br, page = await nav.abrir(pw, "https://web.whatsapp.com/")
+        ctx = br.contexts[0]
+        ds = next((p for p in ctx.pages if p.url.startswith("https://chat.deepseek.com")), None) or await ctx.new_page()
+        # v0.1.1: sin sesión de DeepSeek NO se mira WhatsApp (si no, la captura quedaba «vista» y sin leer)
+        if not await nav.deepseek_con_sesion(ds):
+            log("DeepSeek sin sesión: no leo WhatsApp hasta que se entre en DeepSeek en el Chrome del lector")
+            return {"ok": False, "error": "DS_SIN_SESION"}
         res = await nav.leer_whatsapp(page)
         if not res.get("ok"):
             log("WhatsApp: %s" % res.get("error"))
@@ -175,8 +181,6 @@ async def vuelta_whatsapp(cfg, nav):
         log("WhatsApp: %s filas, %s del autor, %d nuevas" % (res["filas"], res["del_autor"], len(res["nuevas"])))
         if not res["nuevas"]:
             return res
-        ds = await br.contexts[0].new_page() if not any(p.url.startswith("https://chat.deepseek.com") for p in br.contexts[0].pages) \
-            else next(p for p in br.contexts[0].pages if p.url.startswith("https://chat.deepseek.com"))
         lista = cargar_registro()
         for n in res["nuevas"]:
             lista.append(await procesar(nav, ds, n["foto"], n["wa_id"], cfg))
