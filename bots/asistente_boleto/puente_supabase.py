@@ -4,6 +4,8 @@ Puente ligero con Supabase para el Asistente de Boleto (KingDeportes).
 Lee órdenes pendientes de public.ordenes_boleto, actualiza su estado en tiempo real
 y envía latidos a public.bots_estado para verse en HQ → Bots.
 """
+from __future__ import annotations
+
 import datetime as dt
 import logging
 import os

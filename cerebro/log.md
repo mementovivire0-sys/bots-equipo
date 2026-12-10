@@ -288,3 +288,7 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Nueva tabla privada `public.ordenes_boleto` (`dashboard/supabase/ordenes_boleto.sql`, aplicada en Supabase con RLS por usuario y Realtime).
 - En **HQ → Señales** (`dashboard` v0.19.0): botón **Preparar en KingDeportes** con seguimiento en vivo (`pendiente` → `en_proceso` → `listo_para_confirmar`) y confirmación en 1 clic para registrar la apuesta en **Mis Apuestas**.
 - versión: asistente_boleto 1.0.0 · dashboard 0.19.0
+
+## [2026-12-09] samuel | asistente_boleto | arreglo | Compatibilidad con Python 3.9 en macOS
+- Añadido `from __future__ import annotations` en todos los archivos de `bots/asistente_boleto/` para evitar `TypeError: unsupported operand type(s) for |` en Python 3.9 (aviso A004 + test).
+- versión: 1.0.1

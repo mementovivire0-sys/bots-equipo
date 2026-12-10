@@ -71,3 +71,12 @@ def test_puente_inactivo_sin_claves(monkeypatch):
     assert p.latir() is False
     assert p.leer_ordenes_pendientes() == []
     assert p.actualizar_orden("id-1", "en_proceso") is False
+
+
+def test_compatibilidad_python_39():
+    # A004: todos los módulos deben declarar future annotations para funcionar en Python 3.9 (macOS)
+    for nombre in ("asistente.py", "emparejador.py", "kingdeportes.py", "puente_supabase.py"):
+        with open(os.path.join(CARPETA, nombre), encoding="utf-8") as f:
+            txt = f.read()
+        assert "from __future__ import annotations" in txt, f"Falta future annotations en {nombre}"
+
