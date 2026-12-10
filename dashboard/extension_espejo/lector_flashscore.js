@@ -298,6 +298,18 @@
     return { fuente: "flashscore", partido_id: pid, url: urlPartido(pid), ...cab, datos };
   }
 
+  // Lo leído en esta página se acumula: un envío hecho desde otra subpestaña (p. ej. Alineaciones,
+  // donde no está la previa) no borra en HQ las secciones que ya se leyeron (v0.18.1).
+  function acumular(p) {
+    const a = estado.acum && estado.acum.id === p.partido_id ? estado.acum.datos : {};
+    const d = { ...a };
+    for (const [k, v] of Object.entries(p.datos || {})) {
+      d[k] = k === "previa" && d.previa ? { ...d.previa, ...v } : v;
+    }
+    estado.acum = { id: p.partido_id, datos: d };
+    return { ...p, datos: d };
+  }
+
   // ---------------------------------------------------------------- envío a HQ (vía fondo.js)
   function enviar(forzar) {
     if (!opciones.activo || !chrome.runtime || !chrome.runtime.id) return;
@@ -310,6 +322,7 @@
       return;
     }
     if (!p) return;
+    p = acumular(p);
     const h = H.huella(p);
     const ahora = Date.now();
     if (!forzar && h === estado.huella) return;
@@ -382,7 +395,7 @@
         if (!a) continue;
         if (!SENAL[p]()) {
           a.click();
-          if (!(await esperar(SENAL[p], 8000))) continue;
+          if (!(await esperar(SENAL[p], p === "h2h" ? 15000 : 8000))) continue;
         }
         await new Promise((r) => setTimeout(r, 600));
         enviar(true);
@@ -393,6 +406,11 @@
       if (r && !SENAL.resumen()) {
         r.click();
         await esperar(SENAL.resumen, 8000);
+      }
+      // Antes del partido, bajas/forma/tabla cargan después del resto: se esperan un poco (v0.18.1).
+      if ((leerCabecera() || {}).fase === "por_empezar") {
+        await esperar(() => { const v = leerPrevia(); return Boolean(v && v.forma && (v.tabla || v.no_juegan)); }, 8000);
+        await new Promise((ok) => setTimeout(ok, 500));
       }
       enviar(true);
     } finally {

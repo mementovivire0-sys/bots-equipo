@@ -1,5 +1,8 @@
 # Cambios — dashboard
 
+## 0.18.1 · 2026-12-09 · Rafa
+- Espejo (extensión 1.1.1): primera prueba real de pedido OK (Lyon vs «Union Saint-Gilloise» → encontró «Lyon – Royale Union SG» en 27 s), pero faltaban bajas, forma, tabla y H2H. Ahora el lector **acumula** lo leído en la página (un envío desde otra subpestaña ya no pisa la previa), espera hasta 8 s a que carguen bajas/forma/tabla antes del último envío y da 15 s al H2H.
+
 ## 0.18.0 · 2026-12-09 · Rafa
 - **Espejo para el Analista.** Nueva tabla `espejo_pedidos` (`supabase/espejo_pedidos.sql`, correr después de `espejo_hq.sql`): el Analista pide un partido y la extensión lo toma con su llave (`espejo_tomar_pedido` / `espejo_cerrar_pedido`, security definer, `for update skip locked`).
 - Extensión 1.1.0: `buscador_flashscore.js` busca el partido en la lista del día (pasa de día, abre ligas plegadas, compara nombres con iniciales: «Union SG» = «Union Saint-Gilloise») en una pestaña de fondo que abre y cierra `fondo.js`. Interruptor nuevo en la ventanita. El lector ahora lee la **previa**: texto de Flashscore, bajas («Will not play»), forma, puesto en la tabla.
