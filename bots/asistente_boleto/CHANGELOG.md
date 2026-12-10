@@ -1,5 +1,12 @@
 # Cambios — asistente_boleto
 
+## 1.4.0 · 2026-12-10 · Samuel
+- **Soporte real En Vivo (`/liveEvent/`), selección rápida `1x2` en 1 clic desde `#/live` y `#/coupon/66/1`, y fix anti-toggle de `CUPÓN` plegado (`kingdeportes.py`, `emparejador.py`, `AVISOS.md`):**
+  - **Rutas En Vivo (`/liveEvent/<id>`) + sin bucles repetitivos:** `_es_hash_ficha_partido()` acepta ahora tanto `/event/` como `/liveEvent/`, `_extraer_eventos_json()` marca `en_vivo: true` desde `liveEvents`/`isLive` y `_abrir_desde_indice_json()` nunca reintenta el mismo `ev_id` en la misma orden (elimina el bucle de 8 min visto en `FC Ararat-Armenia vs NEC Nijmegen`).
+  - **Selección rápida `1x2` directo en lista (la misma lógica humana) + pestaña de deporte en `#/live`:** `_asegurar_deporte_en_live()` elige la pestaña correcta (`LiveSportTab`: Fútbol, Baloncesto, Tenis, etc.) y `elegir_boton_rapido_lista()` + `_seleccion_rapida_en_tarjeta()` seleccionan directo en 1 clic el botón `1`, `empate` o `2` dentro de la fila si la cuota está abierta (si no es `1x2` o está bloqueada, abre la ficha `/liveEvent/` o `/event/`).
+  - **Fix anti-toggle cuando `CUPÓN` está plegado:** `JS_CONTAR_SELECCIONES_BOLETO` lee el contador en `BetSlipHeaderContainer` (`CUPÓN · 1`) cuando aún no se monta `BetSlipSelectionBoxContainer`, evitando que un 2.º clic de respaldo desmarque la cuota recién añadida (`A009`).
+- Probado: `pytest bots/asistente_boleto/tests -v` (23 tests en verde) y `python3 herramientas/verificar.py`.
+
 ## 1.3.0 · 2026-12-10 · Samuel
 - **Solución definitiva tras estudio completo de KingDeportes (`kingdeportes.py`, `emparejador.py`, `asistente.py`, `AVISOS.md`):**
   - **Router directo `#/event/<id>` + validación real del marcador (`ScoreboardCompetitorName` y `BreadcrumbsContainer`):** corregida la redirección silenciosa a `#/overview` que causaba `#/sport/<id>/event/<ev_id>` y eliminado el falso positivo al leer el DOM del partido anterior durante la transición (`Lyon vs Union Saint-Gilloise` → `Olympique Lyonnais vs Union Saint-Gilloise`).

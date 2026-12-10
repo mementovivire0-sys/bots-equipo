@@ -349,3 +349,10 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Añadido `_extraer_eventos_json()` con resolución de `competitorIds`/`champs` (sin `"items"`), prioridad a `#/live` tras `#/coupon/66/1`, escáner JS rápido, textos exactos `es_ES` (`Total de goles`, `Total Tiros De Esquina`, `1ª mitad`, `Todas`, `Individual`/`Múltiple`/`Limpiar todo`), `ALIAS_EQUIPOS`, anti-derbis y protección de `sesion_kingdeportes.json` autenticado + `SIGTERM` + diagnóstico (`A008`).
 - Probado: `pytest bots/asistente_boleto/tests -v` (20 tests en verde) y `python3 herramientas/verificar.py`.
 - versión: 1.3.0
+
+## [2026-12-10] samuel | asistente_boleto | cambio | Selección rápida 1x2 en #/live y #/coupon/66/1, soporte /liveEvent/ y fix anti-toggle de CUPÓN plegado (v1.4.0)
+- Corregido el fallo en vivo sobre `FC Ararat-Armenia vs NEC Nijmegen`: `_es_hash_ficha_partido()` acepta `/liveEvent/<id>` y `/event/<id>`, `_extraer_eventos_json()` detecta `liveEvents`/`isLive` y `_abrir_desde_indice_json()` registra `ev_ids_intentados` para no repetir el mismo ID en bucle.
+- Aplicada la lógica directa de KingDeportes: `_asegurar_deporte_en_live()` activa la pestaña (`LiveSportTab`) en `#/live` y `elegir_boton_rapido_lista()` + `_seleccion_rapida_en_tarjeta()` seleccionan la cuota `1x2` (`1 · empate · 2`) en 1 clic directo desde la lista (con respaldo a abrir la ficha `/liveEvent/` o `/event/` para el resto de mercados).
+- Añadido `JS_CONTAR_SELECCIONES_BOLETO` para detectar selecciones en `BetSlipHeaderContainer` (`CUPÓN · 1`) cuando el cupón está plegado y evitar el 2.º clic que desmarcaba la apuesta (`A009`).
+- Probado: `pytest bots/asistente_boleto/tests -v` (23 tests en verde) y `python3 herramientas/verificar.py`.
+- versión: 1.4.0
