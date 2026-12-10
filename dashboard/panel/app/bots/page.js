@@ -8,6 +8,7 @@ import { Boton, Insignia, Pagina, Tarjeta } from "@/components/ui";
 import { cargarEstadoBots, enviarComandoBot, esBotVivo, guardarGruposBot } from "@/lib/bots_hq";
 import { guardarPreferencias, leerPreferencias } from "@/lib/preferencias";
 import { hace } from "@/lib/formato";
+import { botsAtrasados, estadoVersionBot, ultimasVersiones } from "@/lib/versiones_bots";
 
 function extraerIdDeTexto(texto) {
   const m = String(texto || "").match(/-?\d{6,16}/);
@@ -119,6 +120,9 @@ export default function Bots() {
     setGuardandoGrupos("");
   }
 
+  const ultimas = ultimasVersiones(botsReales);
+  const atrasados = botsAtrasados(botsReales);
+
   return (
     <Pagina
       titulo="Bots"
@@ -138,6 +142,21 @@ export default function Bots() {
           </div>
         ) : null}
 
+        {atrasados.length > 0 ? (
+          <div className="banner">
+            <div className="crece">
+              <p className="fuerte" style={{ margin: 0 }}>
+                {atrasados.length === 1 ? "Hay un bot atrasado" : `Hay ${atrasados.length} bots atrasados`}
+              </p>
+              {atrasados.map(({ bot, v }) => (
+                <p key={bot.bot_id} className="chico" style={{ margin: "4px 0 0" }}>
+                  {bot.nombre} corre v{v.version} y la última aprobada es v{v.ultima}. {v.actualizacion.texto}
+                </p>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         {botsReales.length === 0 ? (
           <Tarjeta titulo="Sin bots conectados todavía">
             <p className="suave" style={{ margin: 0, lineHeight: 1.6 }}>
@@ -148,6 +167,7 @@ export default function Bots() {
         ) : (
           botsReales.map((bot) => {
             const vivo = esBotVivo(bot.ultimo_latido);
+            const ver = estadoVersionBot(bot, ultimas);
             const pausado = bot.estado === "pausado";
             const disponibles = (Array.isArray(bot.grupos_disponibles) ? bot.grupos_disponibles : []).filter((g) => {
               const nm = String(g.nombre || "").toLowerCase();
@@ -174,7 +194,8 @@ export default function Bots() {
                 titulo={bot.nombre}
                 accion={
                   <div className="fila" style={{ gap: 8 }}>
-                    <span className="codigo chico">v{bot.version}</span>
+                    <span className="codigo chico" title={ver.commit ? `commit ${ver.commit}` : undefined}>v{bot.version}</span>
+                    <Insignia tono={ver.tono}>{ver.atrasado ? "Atrasado" : ver.etiqueta}</Insignia>
                     <Insignia tono={vivo ? (pausado ? "atencion" : "exito") : "critico"}>
                       {vivo ? (pausado ? "En pausa" : "Vivo") : "Sin señal reciente"}
                     </Insignia>
@@ -199,6 +220,24 @@ export default function Bots() {
                       <div className="chico suave">Grupos escuchando</div>
                       <div className="fuerte num" style={{ marginTop: 2 }}>{(bot.grupos_escuchando || []).length}</div>
                     </div>
+                  </div>
+
+                  <div
+                    className="fila"
+                    style={{ gap: 10, flexWrap: "wrap", padding: 10, borderRadius: 10, border: "1px solid var(--borde)" }}
+                  >
+                    <div className="crece" style={{ minWidth: 220 }}>
+                      <div className="chico suave">Versión</div>
+                      <div className="fuerte" style={{ marginTop: 2 }}>
+                        v{ver.version}
+                        {ver.commit ? <span className="chico tenue num"> · {ver.commit}</span> : null}
+                        {ver.atrasado ? <span className="chico" style={{ color: "var(--critico-texto)" }}> · la última aprobada es v{ver.ultima}</span> : null}
+                      </div>
+                      <div className="chico suave" style={{ marginTop: 4 }}>{ver.actualizacion.texto}</div>
+                    </div>
+                    <Insignia tono={ver.actualizacion.tono}>
+                      {ver.modo === "automatico" ? "Se actualiza solo" : "Se actualiza a mano"}
+                    </Insignia>
                   </div>
 
                   <div className="fila" style={{ flexWrap: "wrap", gap: 8 }}>

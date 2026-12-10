@@ -1,5 +1,11 @@
 # Cambios — dashboard
 
+## 0.20.0 · 2026-12-09 · Rafa
+- **HQ → Bots dice qué versión corre cada bot y si va atrasado.** Cada tarjeta muestra versión + commit, «Al día» / «Atrasado · la última es vX» y si el bot se actualiza solo (actualizador automático, ADR 0005) o a mano. Arriba sale un aviso si algún bot va atrasado.
+- La «última versión» solo la cuentan los bots con actualizador (miran `main` con pruebas en verde); un bot abierto a mano puede correr código sin publicar y no sirve de referencia → sin falsos «atrasado».
+- Lógica pura en `panel/lib/versiones_bots.js`. SQL nuevo `supabase/bots_ejecucion.sql` (columna `bots_estado.ejecucion`; también al final de `bots_hq.sql`): hay que correrlo una vez en Supabase.
+- Probado: `tests/test_versiones_bots.py` (con Node: `tests/pruebas_js/prueba_versiones_bots.mjs`, 20 comprobaciones) y `next build`.
+
 ## 0.19.0 · 2026-12-09 · Samuel
 - **Preparar boleto en KingDeportes desde `/senales`:** nueva tabla privada `public.ordenes_boleto` (`dashboard/supabase/ordenes_boleto.sql`, RLS por usuario + Realtime) y botón **Preparar en KingDeportes** junto al registro manual.
 - Muestra el estado en vivo del asistente local (`pendiente` → `en_proceso` → `listo_para_confirmar`), dejando al humano el clic final de **Realizar apuesta** en KingDeportes y ofreciendo confirmación en 1 clic para guardar la apuesta en **Mis Apuestas**.

@@ -292,3 +292,11 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 ## [2026-12-09] samuel | asistente_boleto | arreglo | Compatibilidad con Python 3.9 en macOS
 - Añadido `from __future__ import annotations` en todos los archivos de `bots/asistente_boleto/` para evitar `TypeError: unsupported operand type(s) for |` en Python 3.9 (aviso A004 + test).
 - versión: 1.0.1
+
+## [2026-12-09] rafa | herramientas, analista_apuestas, dashboard | decisión | Actualizador automático: lo publicado en main llega solo a los bots de los 3
+- Pedido de Rafa: que lo que publica cualquiera (a cualquier hora) se ponga solo en los bots de Samuel, Italo y Rafa, sin pisar el trabajo de nadie. Hoy el Analista 1.6.0 estaba publicado y el bot de Samuel seguía en 1.5.0.
+- `herramientas/actualizador.py` (+ `bots_ejecucion.json`): cada PC corre sus bots desde `~/HQ_bots/repo`, que solo avanza a commits de main con `verificar` y `secretos` en verde, probados antes en ese PC; reinicia el bot, espera su latido y si falla vuelve solo a la anterior. ADR [[0005 Actualización automática de los bots]], guía [[Actualizador automático]].
+- Analista 1.7.0: latido local para el actualizador y `ejecucion` en el latido a HQ. HQ 0.20.0: «Al día / Atrasado» y «Se actualiza solo / a mano» en `/bots` (hay que correr `dashboard/supabase/bots_ejecucion.sql` una vez).
+- Probado: 23 tests del actualizador (rama sin unir, CI rojo/pendiente, sin red, cambios a mano, versión que no arranca/no late/se cae → vuelta atrás, PC roto no culpa a la versión, auto-actualización y lanzador) + prueba real contra GitHub. `verificar.py` ahora también corre `herramientas/tests`.
+- Falta: que Samuel e Italo lo instalen (1 paso, ver la guía).
+- versión: analista_apuestas 1.7.0 · dashboard 0.20.0

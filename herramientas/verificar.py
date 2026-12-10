@@ -274,7 +274,8 @@ def main():
     print("== Territorio"); revisar_territorio(a.base, a.autor)
     print("== Log"); revisar_log()
     if not a.rapido:
-        print("== Tests"); [correr_tests(m) for m in mods]
+        # herramientas/ no es un módulo (no lleva VERSION), pero sus tests también se corren (actualizador.py)
+        print("== Tests"); [correr_tests(m) for m in mods + ["herramientas"]]
     print()
     if ERRORES:
         print(f"FALLÓ: {len(ERRORES)} problema(s). Arréglalos antes de abrir el PR.")
