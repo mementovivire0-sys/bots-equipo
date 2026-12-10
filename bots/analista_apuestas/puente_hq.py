@@ -12,6 +12,7 @@ import datetime as dt
 import json
 import logging
 import os
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -33,6 +34,34 @@ def _iso_desde_ts(ts):
         return dt.datetime.fromtimestamp(float(ts), tz=dt.timezone.utc).isoformat()
     except (TypeError, ValueError, OSError):
         return None
+
+
+def leer_ejecucion():
+    """Qué copia del bot es esta, según el actualizador automático (herramientas/actualizador.py).
+    Si el bot se abrió a mano (sin el actualizador), dice modo "manual" para que HQ avise."""
+    ruta = os.environ.get("HQ_EJECUCION_ARCHIVO")
+    if not ruta:
+        return {"modo": "manual"}
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            datos = json.load(f)
+        return datos if isinstance(datos, dict) else {"modo": "automatico", "estado": "desconocido"}
+    except (OSError, ValueError):
+        return {"modo": "automatico", "estado": "desconocido"}
+
+
+def tocar_latido_local():
+    """Señal de vida para el actualizador automático: "ya arranqué bien". Sin el actualizador no hace nada."""
+    ruta = os.environ.get("HQ_LATIDO_ARCHIVO")
+    if not ruta:
+        return False
+    try:
+        with open(ruta, "w", encoding="utf-8") as f:
+            f.write(str(time.time()))
+        return True
+    except OSError as ex:
+        log.warning("No pude escribir el latido local: %s", ex)
+        return False
 
 
 def construir_fila_senal(clave, pick, c, an, origen="grupo", grupo="", tipster="",
@@ -80,6 +109,8 @@ class PuenteHQ:
         self.bot_nombre = (os.environ.get("BOT_NOMBRE") or cfg.get("bot_nombre") or BOT_NOMBRE).strip()
         self.version = version
         self.activo = bool(self.url and self.clave)
+        self.ultimo_error_http = None
+        self._sin_columna_ejecucion_hasta = 0.0   # si Supabase aún no tiene la columna bots_estado.ejecucion
         if self.activo:
             log.info("Puente HeadQuarters (Supabase) ACTIVO [%s].", self.bot_id)
 
@@ -95,12 +126,14 @@ class PuenteHQ:
         if extra:
             headers.update(extra)
         req = urllib.request.Request(self.url + ruta, data=datos, method=metodo, headers=headers)
+        self.ultimo_error_http = None
         try:
             with urllib.request.urlopen(req, timeout=20) as resp:
                 txt = resp.read().decode("utf-8", "replace").strip()
                 return json.loads(txt) if txt else None
         except urllib.error.HTTPError as e:
             detalle = e.read().decode("utf-8", "replace")[:200]
+            self.ultimo_error_http = (e.code, detalle)
             log.warning("HQ Supabase %s %s: %s", e.code, ruta.split("?")[0], detalle)
             return None
         except Exception as ex:
@@ -150,9 +183,23 @@ class PuenteHQ:
             "ultimo_latido": _iso_ahora(),
             "actualizado_en": _iso_ahora(),
         }
-        r = self._pedir("POST", "/rest/v1/bots_estado?on_conflict=bot_id", [fila],
-                        extra={"Prefer": "resolution=merge-duplicates,return=minimal"})
+        # v1.7.0: qué commit corre y si se actualiza solo (HQ → Bots avisa si va atrasado).
+        # Si la columna aún no existe en Supabase (falta dashboard/supabase/bots_ejecucion.sql), el latido sigue
+        # sin ella: nunca se pierde el latido por esto. Se vuelve a probar cada hora.
+        if time.time() >= self._sin_columna_ejecucion_hasta:
+            fila["ejecucion"] = leer_ejecucion()
+        r = self._enviar_latido(fila)
+        if "ejecucion" in fila and self.ultimo_error_http and "ejecucion" in self.ultimo_error_http[1]:
+            log.warning("Supabase aún no tiene la columna bots_estado.ejecucion: latido sin ella "
+                        "(correr dashboard/supabase/bots_ejecucion.sql).")
+            self._sin_columna_ejecucion_hasta = time.time() + 3600
+            fila.pop("ejecucion", None)
+            r = self._enviar_latido(fila)
         return r is not None or self.activo
+
+    def _enviar_latido(self, fila):
+        return self._pedir("POST", "/rest/v1/bots_estado?on_conflict=bot_id", [fila],
+                           extra={"Prefer": "resolution=merge-duplicates,return=minimal"})
 
     def subir_senal(self, fila):
         if not self.activo or not fila:

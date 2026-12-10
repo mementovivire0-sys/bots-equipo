@@ -152,3 +152,6 @@ create policy "Lectura publica de avatares de grupos"
   using (bucket_id = 'avatares-grupos');
 
 
+
+-- 6. (dashboard 0.20.0) Actualizador automático: qué versión corre cada bot. Igual que supabase/bots_ejecucion.sql
+alter table public.bots_estado add column if not exists ejecucion jsonb;

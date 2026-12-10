@@ -2,6 +2,12 @@
 
 Formato: versión · fecha · dev. Lo más nuevo arriba. Cada entrada dice **qué cambió** y **cómo se probó**.
 
+## 1.7.0 · 2026-12-09 · Rafa
+- **Se actualiza solo en cada PC** con el actualizador automático (`herramientas/actualizador.py`, ADR 0005): el bot corre desde la copia de ejecución `~/HQ_bots/repo`, que solo sigue `main` con las pruebas de GitHub en verde.
+- `puente_hq.tocar_latido_local()`: cuando el bot ya funciona escribe `HQ_LATIDO_ARCHIVO` cada 20 s (tarea `latido_local` en `bot.py`). Si una versión nueva no late, el actualizador vuelve a la anterior. Abierto a mano no hace nada.
+- `puente_hq.leer_ejecucion()`: el latido a HQ lleva `ejecucion` (commit, versión, última aprobada, si se actualiza solo) → HQ → Bots avisa si va atrasado. Si Supabase aún no tiene la columna (`dashboard/supabase/bots_ejecucion.sql`), el latido se reenvía sin ella: nunca se pierde.
+- Probado con `tests/test_actualizacion_automatica.py` (5 tests) y `herramientas/tests/test_actualizador.py`.
+
 ## 1.6.0 · 2026-12-09 · Rafa
 - **Datos de Flashscore en cada análisis de fútbol** (`espejo.py`). Si el partido está fresco en `espejo_partidos` lo usa; si no, deja un pedido en `espejo_pedidos` y espera hasta `espejo_espera_seg` (90 s) a que la extensión HQ Espejo lo lea en el Chrome de Rafa. Sin Chrome, analiza como antes.
 - La IA recibe `contexto.flashscore_por_seleccion`: bajas confirmadas, forma, tabla, H2H, previa, alineaciones y, en vivo, marcador/minuto/estadísticas (xG, tiros, córners). Regla nueva en `SISTEMA_ANALIZAR` sobre cómo pesarlos (no toca la matemática protegida A007).

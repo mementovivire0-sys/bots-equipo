@@ -55,7 +55,7 @@ from cuotas import Cuotas  # noqa: E402
 from db import DB  # noqa: E402
 from estadisticas import Estadisticas  # noqa: E402
 from espejo import EspejoFlashscore  # noqa: E402
-from puente_hq import PuenteHQ, construir_fila_senal  # noqa: E402
+from puente_hq import PuenteHQ, construir_fila_senal, tocar_latido_local  # noqa: E402
 
 RUTA_CFG = os.path.join(CARPETA, "config.json")
 RUTA_CFG_EJEMPLO = os.path.join(CARPETA, "config.example.json")
@@ -1125,9 +1125,18 @@ async def main():
                 log.warning("HQ bucle: %s", ex)
             await asyncio.sleep(30)
 
+    async def latido_local():
+        """v1.7.0: "ya arranqué bien" para el actualizador automático (HQ_LATIDO_ARCHIVO). A mano no hace nada."""
+        if not os.environ.get("HQ_LATIDO_ARCHIVO"):
+            return
+        while True:
+            tocar_latido_local()
+            await asyncio.sleep(20)
+
     asyncio.create_task(repasos())
     asyncio.create_task(resultados_propios())
     asyncio.create_task(bucle_hq())
+    asyncio.create_task(latido_local())
     if propios and not str(leer_estado().get("ultima_tanda_propios", "")).startswith(dt.datetime.now(tz).strftime("%Y-%m-%d")):
         e_ = leer_estado()
         e_["ultima_tanda_propios"] = dt.datetime.now(tz).strftime("%Y-%m-%d %H:%M")

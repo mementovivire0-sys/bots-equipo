@@ -15,6 +15,7 @@ Bot en Python que usa la **cuenta de usuario** de Telegram (Telethon) para escuc
 - **Datos:** `~/.analista_apuestas/picks.db`, sesión de Telegram en la misma carpeta.
 - **Comandos:** `/top`, `/estado`, `/grupos`, `/pausa`, `/reanuda`.
 - **Matemática:** ver [[Value betting]].
+- **Actualización automática (v1.7.0):** en cada PC corre desde `~/HQ_bots/repo` y se pone solo al día con `main` (pruebas en verde, prueba previa, vuelta atrás si no late). Ver [[Actualizador automático]].
 - **Flashscore (v1.6.0):** `espejo.py` pide cada partido de fútbol al [[Espejo en vivo]] y la IA recibe bajas, forma, tabla, H2H, previa y stats en vivo. Config `usar_flashscore`, `espejo_espera_seg`.
 
 ## Fallos conocidos / riesgos
