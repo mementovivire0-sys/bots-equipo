@@ -1,0 +1,7 @@
+// Ejemplo INVENTADO con la forma del bloque que trae la página Match Centre de WhoScored
+// (require.config.params["args"] = { matchId, matchCentreData, … }). Solo para las pruebas.
+require.config.params["args"] = {
+  matchId: 1900123,
+  matchCentreData: {"playerIdNameDictionary":{"11":"Isco","12":"Fornals","21":"Paz"},"venueName":"Estadio {raro}","attendance":66937,"referee":{"name":"F. Letexier"},"startTime":"2026-12-09T17:45:00","elapsed":"67'","score":"1 : 0","htScore":"0 : 0","ftScore":"","home":{"name":"Betis","managerName":"M. Pellegrini","formations":[{"formationName":"4231"}],"stats":{"possession":{"0":50,"30":49,"60":48.5},"shotsTotal":{"10":2,"40":3,"55":2},"ratings":{"60":6.9}},"incidentEvents":[{"minute":55,"expandedMinute":56,"type":{"displayName":"Goal"},"playerId":11},{"minute":12,"expandedMinute":12,"type":{"displayName":"Card"},"cardType":{"displayName":"Yellow"},"playerId":12}],"players":[{"playerId":12,"name":"Fornals","shirtNo":8,"position":"AMC","isFirstEleven":false,"stats":{"ratings":{"0":6,"60":6.4}}},{"playerId":11,"name":"Isco","shirtNo":22,"position":"AMC","isFirstEleven":true,"isManOfTheMatch":true,"stats":{"ratings":{"0":6,"30":6.8,"60":7.4}}}],"scores":{"running":1}},"away":{"name":"Como","managerName":"C. Fàbregas","formations":[{"formationName":"433"}],"stats":{"possession":{"60":51.5}},"incidentEvents":[],"players":[{"playerId":21,"name":"Paz","shirtNo":10,"position":"AMC","isFirstEleven":true,"stats":{"ratings":{"60":6.6}}}],"scores":{"running":0}}},
+  matchCentreEventTypeJson: {"shotSixYardBox": 0}
+};

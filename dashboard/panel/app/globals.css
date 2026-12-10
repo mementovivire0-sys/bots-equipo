@@ -1687,3 +1687,34 @@ table.fzT { width: 100%; border-collapse: collapse; font-variant-numeric: tabula
   color: #ffffff;
 }
 
+
+/* ---- Espejo en vivo (/analitica/espejo) · v0.17.0 ---- */
+.esp-cab { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; cursor: pointer; }
+.esp-equipo { display: flex; align-items: center; gap: 8px; font-size: var(--t-l, 16px); min-width: 0; }
+.esp-equipo.derecha { justify-content: flex-end; text-align: right; }
+.esp-equipo img { width: 28px; height: 28px; object-fit: contain; }
+.esp-marcador { text-align: center; }
+.esp-goles { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.esp-vivo { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-s, 12px); font-weight: 700; color: #dc2626; animation: espLatir 1.6s ease-in-out infinite; }
+@keyframes espLatir { 50% { opacity: .55; } }
+.esp-inc { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--borde); }
+.esp-jug { display: flex; gap: 6px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--borde); }
+.esp-nota { margin-left: auto; min-width: 34px; text-align: center; font-weight: 700; font-size: 12px; padding: 1px 6px; border-radius: 6px; background: #f59e0b; color: #fff; }
+.esp-nota.alta { background: #1f8a5b; }
+.esp-nota.baja { background: #dc2626; }
+.esp-tabla { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.esp-tabla th, .esp-tabla td { padding: 5px 6px; border-bottom: 1px solid var(--borde); text-align: right; white-space: nowrap; }
+.esp-tabla th:first-child, .esp-tabla td:first-child { text-align: left; }
+.esp-tabla th { cursor: pointer; color: var(--texto-suave); font-weight: 600; }
+.esp-tabla th.on { color: var(--texto); text-decoration: underline; }
+.esp-h2h { display: grid; grid-template-columns: 70px 1fr 2fr 28px; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--borde); font-size: 13px; }
+.esp-forma { text-align: center; font-weight: 700; color: #fff; border-radius: 5px; padding: 1px 0; background: #9ca3af; }
+.esp-forma.fW, .esp-forma.fG { background: #1f8a5b; }
+.esp-forma.fL, .esp-forma.fP { background: #dc2626; }
+.esp-forma.fD, .esp-forma.fE { background: #f59e0b; }
+@media (max-width: 640px) {
+  .esp-goles { font-size: 22px; }
+  .esp-equipo { font-size: 14px; }
+  .esp-h2h { grid-template-columns: 60px 1fr 24px; }
+  .esp-h2h > :nth-child(2) { display: none; }
+}

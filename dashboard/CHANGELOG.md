@@ -1,5 +1,14 @@
 # Cambios — dashboard
 
+## 0.17.0 · 2026-12-09 · Rafa
+- **Espejo en vivo de Flashscore y WhoScored** (pedido de Rafa): extensión de Chrome **HQ Espejo** (`dashboard/extension_espejo`, logo HQ con punto rojo).
+  Rafa abre el partido en su Chrome; la extensión lee lo que ya está en pantalla y lo sube a Supabase (`espejo_partidos`) con una llave que se crea en HQ.
+  - Flashscore: marcador, minuto, fase, incidentes con comentario, estadísticas completas (xG, 45 filas por grupos), alineaciones con formación y notas, estadísticas por jugador, H2H e info del partido. Si la pestaña está en segundo plano recorre sola Estadísticas → Alineaciones → Jugadores (y H2H una vez).
+  - WhoScored: lee el `matchCentreData` de la página (notas por minuto, eventos, formaciones, estadísticas por equipo, mejor del partido); si no lo encuentra, manda un diagnóstico de la estructura.
+- **Nueva página `/analitica/espejo`** (menú «Espejo en vivo»): tarjetas en vivo por Realtime, ficha con 6 pestañas (Resumen, Estadísticas, Alineaciones, Jugadores, H2H, WhoScored) y «Generar código» para conectar la extensión.
+- `dashboard/supabase/espejo_hq.sql`: tablas `espejo_partidos` y `espejo_llaves` con RLS, funciones `espejo_crear_llave`, `espejo_subir` (fusiona `datos`) y `espejo_probar` blindadas (`search_path = ''`), Realtime.
+- Aviso **A004** (excepción a A002 decidida por Rafa). Tests: `dashboard/tests/test_espejo.py` (permisos mínimos, sin peticiones propias a esas webs, SQL seguro) y `extension_espejo/pruebas/prueba_node.js`. Lector de Flashscore probado sobre un partido real (Betis–Como).
+
 ## 0.16.0 · 2026-12-09 · Samuel
 - **Fotos reales de perfil de cada grupo de Telegram** en `/senales`, Ranking de grupos y `/bots` (`components/AvatarGrupo.jsx` + `public/avatares/` + bucket público `avatares-grupos` y columna `avatar_url` en `senales_hq`).
 - Probado con `next build`, `pytest` y `herramientas/verificar.py`.

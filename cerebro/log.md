@@ -259,3 +259,9 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - `dashboard/panel` (v0.16.0): nuevo componente `AvatarGrupo.jsx` con fotos reales inmediatas para `TipsAnalistas ⚽️` y `GRUPO VIP DICIEMBRE💰`, respaldo automático desde Supabase Storage, y logo HQ IA para Picks Propios en `/senales`, Ranking y `/bots`.
 - `bots/analista_apuestas` (v1.5.0): descarga automática de foto de perfil de cada grupo de Telegram vía Telethon y subida a Supabase Storage (`puente_hq.py` + `bot.py`).
 - versión: dashboard 0.16.0 · analista_apuestas 1.5.0
+
+## [2026-12-09] rafa | dashboard | cambio | Espejo en vivo: Flashscore y WhoScored en HQ con la extensión HQ Espejo
+- Extensión de Chrome `dashboard/extension_espejo`: lee el partido que el humano abre en Flashscore/WhoScored y lo sube a Supabase (`espejo_partidos`) con una llave creada en HQ. Sin peticiones propias a esas webs ni tocar verificaciones (aviso A004, excepción a A002 decidida por Rafa).
+- Página `/analitica/espejo` con Realtime y ficha de 6 pestañas. SQL en `dashboard/supabase/espejo_hq.sql` (hay que ejecutarlo una vez).
+- Los bots pueden leer `espejo_partidos` con service_role (integración con el Analista: pendiente).
+- versión: dashboard 0.17.0
