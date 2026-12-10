@@ -3,6 +3,8 @@
 Emparejador de partidos y mercados para KingDeportes (Altenar).
 Funciones puras sin navegador para poder probarlas con pytest.
 """
+from __future__ import annotations
+
 import re
 import unicodedata
 

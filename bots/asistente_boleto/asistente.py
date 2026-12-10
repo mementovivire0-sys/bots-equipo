@@ -10,6 +10,8 @@ Uso:
   python3 asistente.py                          -> escucha HQ en vivo
   python3 asistente.py probar "A vs B" "Over 2.5" 10  -> prueba directa local
 """
+from __future__ import annotations
+
 import json
 import logging
 import os

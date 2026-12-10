@@ -8,6 +8,8 @@ Modo asistente de boleto (Opción A):
   4. Rellena el monto en el boleto y resalta el botón final.
   5. SE DETIENE AQUÍ: nunca pulsa "Realizar apuesta" ni intenta saltar verificaciones/CAPTCHAs.
 """
+from __future__ import annotations
+
 import logging
 import os
 import random
