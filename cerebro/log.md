@@ -306,3 +306,4 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Lector y Asistente guardan su sesión de Chrome (WhatsApp/KingDeportes) en `datos/` dentro de su carpeta: la copia de ejecución la usa por enlace (`compartir`), así no se pierde; y no se instalan solos (`auto: false`).
 - Arreglado un test que en Linux miraba el proceso antes de que arrancara.
 - versión: sin cambio de módulo (herramientas/)
+- Probado: 25 tests del actualizador en Windows y Linux (CI), prueba real contra GitHub en este PC.
