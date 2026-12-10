@@ -284,7 +284,21 @@ export default function Senales() {
   const montoSugerido = Math.max(1, Math.round(bankrollPersonal * (stakeUnidadesVivo / 100) * 100) / 100);
   const montoFinal = m && montosCustom[m.id] !== undefined ? Number(montosCustom[m.id]) : montoSugerido;
 
-  async function entrarEnSenal(s) {
+  function parsearCuotaDecimal(valor) {
+    if (valor == null) return null;
+    const txt = String(valor).trim().replace(",", ".");
+    if (!txt) return null;
+    if (/^[+-]\d+$/.test(txt)) {
+      const am = Number(txt);
+      if (am >= 100) return Math.round((1 + am / 100) * 100) / 100;
+      if (am <= -100) return Math.round((1 + 100 / Math.abs(am)) * 100) / 100;
+      return null;
+    }
+    const n = Number(txt);
+    return Number.isFinite(n) && n > 1 ? n : null;
+  }
+
+  async function entrarEnSenal(s, cuotaOverride = null) {
     const montoNum = Number(montoFinal);
     if (!montoNum || montoNum <= 0) {
       setEstadoReg((prev) => ({ ...prev, [s.id]: { estado: "error", mensaje: "Escribe un monto mayor a 0." } }));
@@ -298,7 +312,7 @@ export default function Senales() {
       fuente: s.fuente,
       casa: casaElegida,
       monto: montoNum,
-      cuota: cuotaActiva,
+      cuota: cuotaOverride ?? cuotaActiva,
       veredicto: s.veredicto === "BUENA" ? "BUENA" : s.veredicto === "JUSTA" ? "REGULAR" : "MALA",
       notas: s.resumen,
     });
@@ -335,7 +349,8 @@ export default function Senales() {
   }
 
   async function confirmarBoletoHecho(s, orden) {
-    await entrarEnSenal(s);
+    const cuotaReal = parsearCuotaDecimal(orden?.cuota_encontrada);
+    await entrarEnSenal(s, cuotaReal);
     if (orden?.id) {
       await actualizarEstadoOrdenBoleto({
         ordenId: orden.id,
@@ -558,7 +573,14 @@ export default function Senales() {
                 <Datos
                   filas={[
                     ["Selección", m.seleccion],
-                    ["Cuota actual", cuotaActiva ? `@${cuotaActiva.toFixed(2)}` : "Sin cuota (escríbela abajo para calcular EV)"],
+                    [
+                      "Cuota actual",
+                      cuotaActiva
+                        ? `@${cuotaActiva.toFixed(2)}`
+                        : casaElegida === "KingDeportes"
+                          ? "La fija KingDeportes al preparar"
+                          : "Sin cuota (escríbela abajo para calcular EV)",
+                    ],
                     ["Valor esperado (EV)", evEnVivo == null ? "—" : <span className={evEnVivo >= 0 ? "sube fuerte" : "baja"}>{pct(evEnVivo, true)}</span>],
                     ["Probabilidad real", m.probReal != null ? `${(m.probReal * 100).toFixed(1)}%${m.probMercado != null ? ` (mercado ${(m.probMercado * 100).toFixed(1)}%)` : ""}` : "—"],
                     ["Stake Kelly sugerido", `${stakeUnidadesVivo}u → ${dinero(montoSugerido)} (sobre tu bankroll ${dinero(bankrollPersonal)})`],
@@ -597,24 +619,26 @@ export default function Senales() {
                     </a>
                   </div>
                   <div className="fila" style={{ flexWrap: "wrap", gap: 8, alignItems: "flex-end" }}>
-                    <div style={{ width: 115 }}>
-                      <label className="chico suave" style={{ display: "block", marginBottom: 3 }}>Tu cuota</label>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="1.01"
-                        className="campo num"
-                        placeholder="Ej. 1.95"
-                        value={cuotasCustom[m.id] ?? (m.cuota != null ? String(m.cuota) : "")}
-                        onChange={(e) => setCuotasCustom((prev) => ({ ...prev, [m.id]: e.target.value }))}
-                      />
-                    </div>
+                    {casaElegida !== "KingDeportes" ? (
+                      <div style={{ width: 115 }}>
+                        <label className="chico suave" style={{ display: "block", marginBottom: 3 }}>Tu cuota</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="1.01"
+                          className="campo num"
+                          placeholder="Ej. 1.95"
+                          value={cuotasCustom[m.id] ?? (m.cuota != null ? String(m.cuota) : "")}
+                          onChange={(e) => setCuotasCustom((prev) => ({ ...prev, [m.id]: e.target.value }))}
+                        />
+                      </div>
+                    ) : null}
                     <div style={{ width: 120 }}>
                       <label className="chico suave" style={{ display: "block", marginBottom: 3 }}>Monto ($)</label>
                       <input
                         type="number"
-                        step="1"
-                        min="1"
+                        step="any"
+                        min="0.01"
                         className="campo num"
                         value={montosCustom[m.id] ?? String(montoSugerido)}
                         onChange={(e) => setMontosCustom((prev) => ({ ...prev, [m.id]: e.target.value }))}

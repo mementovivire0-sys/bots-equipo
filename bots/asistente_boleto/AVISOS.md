@@ -6,3 +6,4 @@
 - **A002 — NUNCA intentar resolver ni saltar CAPTCHAs, Cloudflare ni muros de inicio de sesión.** Si KingDeportes pide iniciar sesión o muestra una verificación, el asistente se detiene y avisa en `mensaje_estado`.
 - **A003 — Las claves de Supabase viven solo en `config.json` o variables de entorno (nunca en el repo).**
 - **A004 — Compatibilidad con Python 3.9 (macOS).** Todos los archivos `.py` de este módulo deben incluir `from __future__ import annotations` para soportar anotaciones `dict | None` / `str | None` en el Python 3.9 del sistema en Mac.
+- **A005 — Recuperación automática si se cierra Chrome o la pestaña.** `page.is_closed()` y `page.url` pueden quedar desactualizados tras cerrar la ventana en macOS y provocar `Page.bring_to_front: Target page, context or browser has been closed`. `asegurar_navegador()` y `abrir_kingdeportes()` deben comprobar con `_pagina_viva()` y reabrir la pestaña o Chrome automáticamente sin fallar la orden.

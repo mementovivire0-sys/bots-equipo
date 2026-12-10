@@ -320,3 +320,9 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 ## [2026-12-09] samuel | .github | cambio | Despliegue automático de Analista · Samuel a Railway vía GitHub Actions
 - Creado `.github/workflows/desplegar_analista_railway.yml`: al publicarse cambios en `bots/analista_apuestas/**` en `main`, despliega automáticamente al servicio `resplendent-acceptance` en Railway usando el secreto `RAILWAY_TOKEN_SAMUEL` (si aún no está configurado, omite sin fallar).
 - versión: workflow inicial
+
+## [2026-12-10] samuel | asistente_boleto + dashboard | arreglo | Auto-recuperación de Chrome cerrado en KingDeportes y ocultar casilla de cuota en /senales
+- `bots/asistente_boleto` (v1.1.2): `kingdeportes.py` comprueba con `_pagina_viva()` si la pestaña sigue realmente activa y reabre la pestaña o Chrome automáticamente si el usuario la cerró, evitando el error `Page.bring_to_front: Target page, context or browser has been closed` (aviso `A005` + test).
+- `dashboard/panel` (v0.20.1): en `/senales` se oculta la casilla editable «Tu cuota» cuando la casa es KingDeportes (la cuota la fija el casino), `Monto ($)` admite decimales (`0.10`) y al confirmar el boleto guarda la cuota real reportada por KingDeportes en Mis Apuestas.
+- versión: asistente_boleto 1.1.2 · dashboard 0.20.1
+

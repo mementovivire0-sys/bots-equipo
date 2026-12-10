@@ -42,6 +42,21 @@ def _pausa(min_s: float = 0.45, max_s: float = 1.1):
     time.sleep(random.uniform(min_s, max_s))
 
 
+def _es_error_navegador_cerrado(exc: Exception) -> bool:
+    """Detecta errores de Playwright cuando el usuario cerró la pestaña o la ventana de Chrome."""
+    txt = str(exc).lower()
+    return any(
+        frase in txt
+        for frase in (
+            "target page, context or browser has been closed",
+            "target closed",
+            "browser has been closed",
+            "context has been closed",
+            "connection closed",
+        )
+    )
+
+
 class AsistenteKingDeportes:
     def __init__(self, perfil_dir: str = "", cdp_url: str = ""):
         self.perfil_dir = perfil_dir or os.path.join(os.path.dirname(__file__), "datos", "perfil_chrome")
@@ -51,10 +66,53 @@ class AsistenteKingDeportes:
         self._browser = None
         self._page = None
 
+    def _pagina_viva(self, page) -> bool:
+        """Comprueba realmente contra Chrome si la pestaña sigue viva (page.is_closed/url pueden quedar viejos)."""
+        if page is None:
+            return False
+        try:
+            if page.is_closed():
+                return False
+            page.evaluate("() => true")
+            return True
+        except Exception:
+            return False
+
+    def _reiniciar_navegador(self):
+        """Limpia referencias a pestaña/contexto cerrados para poder reabrir Chrome limpio."""
+        self._page = None
+        if self._ctx and not self.cdp_url:
+            try:
+                self._ctx.close()
+            except Exception:
+                pass
+        self._ctx = None
+        if self._browser:
+            try:
+                self._browser.close()
+            except Exception:
+                pass
+        self._browser = None
+
     def asegurar_navegador(self):
-        """Abre Chrome persistente (o se conecta a un Chrome existente por CDP)."""
-        if self._page and not self._page.is_closed():
+        """Abre Chrome persistente (o se conecta a un Chrome existente por CDP), reabriendo si se cerró."""
+        if self._pagina_viva(self._page):
             return self._page
+
+        # Si el contexto sigue vivo (p.ej. el usuario cerró solo la pestaña en macOS), reutilizar o abrir pestaña nueva
+        if self._ctx is not None:
+            try:
+                for p in list(self._ctx.pages):
+                    if self._pagina_viva(p):
+                        self._page = p
+                        return self._page
+                nueva = self._ctx.new_page()
+                if self._pagina_viva(nueva):
+                    self._page = nueva
+                    return self._page
+            except Exception:
+                log.info("La ventana/contexto anterior de Chrome se cerró; reabriendo Chrome...")
+                self._reiniciar_navegador()
 
         from playwright.sync_api import sync_playwright
 
@@ -78,13 +136,21 @@ class AsistenteKingDeportes:
         return self._page
 
     def abrir_kingdeportes(self):
-        page = self.asegurar_navegador()
-        if "kingdeportes.com/altenar" not in (page.url or ""):
-            log.info("Abriendo KingDeportes...")
-            page.goto(URL_DEPORTES, wait_until="domcontentloaded", timeout=45000)
-            _pausa(1.8, 2.8)
-        page.bring_to_front()
-        return page
+        for intento in range(2):
+            page = self.asegurar_navegador()
+            try:
+                if "kingdeportes.com/altenar" not in (page.url or ""):
+                    log.info("Abriendo KingDeportes...")
+                    page.goto(URL_DEPORTES, wait_until="domcontentloaded", timeout=45000)
+                    _pausa(1.8, 2.8)
+                page.bring_to_front()
+                return page
+            except Exception as e:
+                if intento == 0 and _es_error_navegador_cerrado(e):
+                    log.warning("Chrome o la pestaña estaban cerrados (%s). Reabriendo automáticamente...", e)
+                    self._reiniciar_navegador()
+                    continue
+                raise
 
     def _limpiar_boleto_previo(self, page):
         """Si hay selecciones viejas en el boleto, intenta pulsar Clear all / Limpiar."""
@@ -344,7 +410,10 @@ class AsistenteKingDeportes:
         except Exception:
             pass
 
-        page.bring_to_front()
+        try:
+            page.bring_to_front()
+        except Exception:
+            pass
         cuota = agregadas[0].get("cuota") if len(agregadas) == 1 else f"{len(agregadas)} selecciones"
         necesita_login = any(k in texto_boton.lower() for k in ("sign in", "iniciar", "login", "entrar"))
         resumen_sel = ", ".join(a["etiqueta"] for a in agregadas)

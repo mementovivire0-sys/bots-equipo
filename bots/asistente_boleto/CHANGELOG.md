@@ -1,5 +1,9 @@
 # Cambios — asistente_boleto
 
+## 1.1.2 · 2026-12-10 · Samuel
+- **Recuperación automática si se cierra Chrome o la pestaña de KingDeportes (`kingdeportes.py`):** soluciona el error `Page.bring_to_front: Target page, context or browser has been closed` comprobando con `_pagina_viva()` si la pestaña sigue realmente activa; si el usuario cerró la pestaña o la ventana, reabre automáticamente la pestaña o Chrome y continúa preparando el boleto sin fallar (aviso `A005`).
+- Probado: `pytest bots/asistente_boleto/tests` (12 tests, incluido `test_recuperacion_pestana_y_navegador_cerrado`) y `herramientas/verificar.py`.
+
 ## 1.1.1 · 2026-12-09 · Samuel
 - Reporta `ejecucion` (leyendo `HQ_EJECUCION_ARCHIVO`) en cada latido de `puente_supabase.py` para que **HQ → Bots** muestre **«Se actualiza solo»** y la versión/commit exactos.
 - Probado: `pytest bots/asistente_boleto/tests` (11 tests) y `herramientas/verificar.py`.
