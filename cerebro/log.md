@@ -312,3 +312,7 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Solucionado el fallo al abrir partidos con nombres abreviados (ej. «Union Saint-Gilloise» ↔ «Royale Union SG») mediante emparejamiento por iniciales y respaldo posicional en mercados `1X2`, `Draw no bet`, `Double chance` y `BTTS`.
 - Añadido soporte para Apuesta sin empate (DNB), Doble Oportunidad, Hándicap/Spread, Totales de córners/tarjetas/remates (con cambio automático de pestaña en Altenar), espera real de carga de mercados y Combinadas (` + `).
 - versión: 1.1.0
+
+## [2026-12-09] samuel | asistente_boleto | arreglo | Reportar estado de ejecución del actualizador automático en HQ → Bots
+- `puente_supabase.py` lee `HQ_EJECUCION_ARCHIVO` y envía `ejecucion` en el latido de `bots_estado` para que el asistente aparezca como «Se actualiza solo» en HQ → Bots.
+- versión: 1.1.1

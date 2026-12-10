@@ -7,12 +7,26 @@ y envía latidos a public.bots_estado para verse en HQ → Bots.
 from __future__ import annotations
 
 import datetime as dt
+import json
 import logging
 import os
 
 import httpx
 
 log = logging.getLogger("asistente_boleto")
+
+
+def leer_ejecucion() -> dict:
+    """Lee el archivo de estado que escribe herramientas/actualizador.py (HQ_EJECUCION_ARCHIVO)."""
+    ruta = os.environ.get("HQ_EJECUCION_ARCHIVO")
+    if not ruta:
+        return {"modo": "manual"}
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            datos = json.load(f)
+        return datos if isinstance(datos, dict) else {"modo": "automatico", "estado": "desconocido"}
+    except (OSError, ValueError):
+        return {"modo": "automatico", "estado": "desconocido"}
 
 
 class PuenteSupabase:
@@ -54,6 +68,7 @@ class PuenteSupabase:
             "grupos_escuchando": ["KingDeportes (Asistente local)"],
             "ultimo_latido": dt.datetime.now(dt.timezone.utc).isoformat(),
             "ultimo_error": ultimo_error or None,
+            "ejecucion": leer_ejecucion(),
             "actualizado_en": dt.datetime.now(dt.timezone.utc).isoformat(),
         }
         try:
