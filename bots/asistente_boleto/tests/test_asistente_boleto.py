@@ -142,3 +142,14 @@ def test_compatibilidad_python_39():
         with open(os.path.join(CARPETA, nombre), encoding="utf-8") as f:
             txt = f.read()
         assert "from __future__ import annotations" in txt, f"Falta future annotations en {nombre}"
+
+
+def test_leer_ejecucion(tmp_path, monkeypatch):
+    from puente_supabase import leer_ejecucion
+    monkeypatch.delenv("HQ_EJECUCION_ARCHIVO", raising=False)
+    assert leer_ejecucion() == {"modo": "manual"}
+    archivo = tmp_path / "ejecucion.json"
+    archivo.write_text('{"modo":"automatico","estado":"al_dia","version":"1.1.1"}', encoding="utf-8")
+    monkeypatch.setenv("HQ_EJECUCION_ARCHIVO", str(archivo))
+    assert leer_ejecucion()["modo"] == "automatico"
+

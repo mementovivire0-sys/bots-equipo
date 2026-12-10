@@ -1,5 +1,9 @@
 # Cambios — asistente_boleto
 
+## 1.1.1 · 2026-12-09 · Samuel
+- Reporta `ejecucion` (leyendo `HQ_EJECUCION_ARCHIVO`) en cada latido de `puente_supabase.py` para que **HQ → Bots** muestre **«Se actualiza solo»** y la versión/commit exactos.
+- Probado: `pytest bots/asistente_boleto/tests` (11 tests) y `herramientas/verificar.py`.
+
 ## 1.1.0 · 2026-12-09 · Samuel
 - **Emparejador universal de mercados y combinadas (`emparejador.py` + `kingdeportes.py`):**
   - Soporta abreviaturas e iniciales de equipos (ej. «Union Saint-Gilloise» ↔ «Royale Union SG») y **respaldo posicional** dentro de `1X2`, `Draw no bet`, `Double chance` y `BTTS` cuando la casa cambia el nombre del equipo.
