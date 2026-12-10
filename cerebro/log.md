@@ -265,3 +265,7 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Página `/analitica/espejo` con Realtime y ficha de 6 pestañas. SQL en `dashboard/supabase/espejo_hq.sql` (hay que ejecutarlo una vez).
 - Los bots pueden leer `espejo_partidos` con service_role (integración con el Analista: pendiente).
 - versión: dashboard 0.17.0
+
+## [2026-12-09] rafa | dashboard | arreglo | Espejo: minuto en vivo de Flashscore
+- En vivo el estado venía pegado al reloj («1st Half6:53») y el reloj cambiaba cada segundo (muchos envíos). Ahora estado limpio y minuto de fútbol («7'»).
+- versión: dashboard 0.17.1

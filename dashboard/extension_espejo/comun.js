@@ -40,6 +40,19 @@
     return limpiar(icono).replace(/^incidents_/, "") || "otro";
   }
 
+  /**
+   * Reloj de Flashscore en vivo → minuto de fútbol: «6:53» → «7'», «45+1:23» → «45+2'», «67'» igual.
+   * Así el dato cambia una vez por minuto (no cada segundo) y se manda mucho menos.
+   */
+  function minutoDe(t) {
+    const s = limpiar(t);
+    let m = s.match(/^(\d{1,3})\+(\d{1,2}):\d{2}$/);
+    if (m) return `${m[1]}+${Number(m[2]) + 1}'`;
+    m = s.match(/^(\d{1,3}):\d{2}$/);
+    if (m) return `${Number(m[1]) + 1}'`;
+    return /\d/.test(s) ? s : "";
+  }
+
   /** «1 - 0» / «2:1» / «0 : 0» → [1, 0]; sin números → [null, null]. */
   function marcadorDe(t) {
     const m = limpiar(t).match(/(\d{1,3})\s*[-:–]\s*(\d{1,3})/);
@@ -200,7 +213,7 @@
     return `${s.length}:${h >>> 0}`;
   }
 
-  const HQE = { limpiar, faseDe, valorStat, tipoIncidente, marcadorDe, inicioDe, sinDuplicar, extraerObjeto, analizarMatchCentre, huella };
+  const HQE = { limpiar, faseDe, valorStat, tipoIncidente, minutoDe, marcadorDe, inicioDe, sinDuplicar, extraerObjeto, analizarMatchCentre, huella };
   raiz.HQE = HQE;
   if (typeof module !== "undefined" && module.exports) module.exports = HQE;
 })(typeof globalThis !== "undefined" ? globalThis : this);

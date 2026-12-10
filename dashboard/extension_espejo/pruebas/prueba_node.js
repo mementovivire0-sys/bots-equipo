@@ -39,6 +39,13 @@ igual("cambio", H.tipoIncidente("incidents_substitution", ""), "cambio");
 igual("gol", H.tipoIncidente("incidents_soccer-ball", ""), "gol");
 igual("autogol", H.tipoIncidente("incidents_soccer-ball-own-goal", ""), "autogol");
 
+// Minuto en vivo (reloj de Flashscore → minuto de fútbol)
+igual("reloj → minuto", H.minutoDe("6:53"), "7'");
+igual("reloj añadido", H.minutoDe("45+1:23"), "45+2'");
+igual("minuto ya hecho", H.minutoDe("67'"), "67'");
+igual("sin minuto", H.minutoDe(""), "");
+igual("texto sin número", H.minutoDe("Half-time"), "");
+
 // Marcador, hora y cabeceras
 igual("marcador guion", H.marcadorDe("2 - 1"), [2, 1]);
 igual("marcador dos puntos", H.marcadorDe("0 : 3"), [0, 3]);

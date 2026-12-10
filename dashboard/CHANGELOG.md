@@ -1,5 +1,9 @@
 # Cambios — dashboard
 
+## 0.17.1 · 2026-12-09 · Rafa
+- Espejo: en vivo Flashscore pone el reloj («6:53») y el estado junto («1st Half6:53»). Ahora el estado sale de `.fixedHeaderDuel__detailStatus` y el minuto se pasa a minuto de fútbol (`minutoDe`: «6:53» → «7'», «45+1:23» → «45+2'»), así se manda una vez por minuto y no cada segundo. Extensión 1.0.1.
+- Probado sobre Atl. Nacional–Once Caldas en vivo y con `pruebas/prueba_node.js` (5 casos nuevos).
+
 ## 0.17.0 · 2026-12-09 · Rafa
 - **Espejo en vivo de Flashscore y WhoScored** (pedido de Rafa): extensión de Chrome **HQ Espejo** (`dashboard/extension_espejo`, logo HQ con punto rojo).
   Rafa abre el partido en su Chrome; la extensión lee lo que ya está en pantalla y lo sube a Supabase (`espejo_partidos`) con una llave que se crea en HQ.
