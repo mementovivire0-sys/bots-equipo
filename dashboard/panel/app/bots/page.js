@@ -22,14 +22,17 @@ export default function Bots() {
   const [botsReales, setBotsReales] = useState([]);
   const [comandos, setComandos] = useState([]);
   const [gruposConfig, setGruposConfig] = useState({});
+  const [gruposError, setGruposError] = useState(false);
+  const [gruposErrorMensaje, setGruposErrorMensaje] = useState("");
+  const [errorCarga, setErrorCarga] = useState("");
   const [gruposOcultos, setGruposOcultos] = useState([]);
   const [verOcultos, setVerOcultos] = useState(false);
   const [busquedaGrupo, setBusquedaGrupo] = useState({});
   const [nuevoLinkGrupo, setNuevoLinkGrupo] = useState({});
   const [guardandoGrupos, setGuardandoGrupos] = useState("");
   const [cargando, setCargando] = useState(false);
-  const [aviso, setAviso] = useState("");
-  const [enviandoCmd, setEnviandoCmd] = useState("");
+  const [aviso, setAviso] = useState(null); // { tipo: "exito" | "critico" | "aviso", texto: string }
+  const [enviandoCmd, setEnviandoCmd] = useState({});
 
   useEffect(() => {
     setGruposOcultos(leerPreferencias(usuario?.id).gruposOcultos || []);
@@ -40,9 +43,16 @@ export default function Bots() {
     setCargando(true);
     const res = await cargarEstadoBots();
     if (res.ok) {
+      setErrorCarga("");
       setBotsReales(res.bots);
       setComandos(res.comandos);
-      setGruposConfig(res.gruposConfig || {});
+      setGruposError(Boolean(res.gruposError));
+      setGruposErrorMensaje(res.gruposErrorMensaje || "");
+      if (!res.gruposError) {
+        setGruposConfig(res.gruposConfig || {});
+      }
+    } else {
+      setErrorCarga(res.error || "No se pudo consultar el estado de los bots.");
     }
     setCargando(false);
   }, [supabaseActivo]);
@@ -55,34 +65,55 @@ export default function Bots() {
   }, [refrescar, supabaseActivo]);
 
   async function mandarComando(botId, comando, etiqueta) {
-    setEnviandoCmd(`${botId}:${comando}`);
-    setAviso("");
+    setEnviandoCmd((prev) => ({ ...prev, [botId]: comando }));
+    setAviso(null);
     const r = await enviarComandoBot({ botId, comando, usuario });
     if (r.ok) {
-      setAviso(`Comando «${etiqueta}» enviado a ${botId}. El bot lo ejecutará en ≤30 s.`);
+      setAviso({
+        tipo: "exito",
+        texto: `Comando «${etiqueta}» enviado a ${botId}. El bot lo ejecutará en ≤30 s.`,
+      });
       await refrescar();
     } else {
-      setAviso(r.error || "No se pudo enviar el comando.");
+      setAviso({
+        tipo: "critico",
+        texto: r.error || "No se pudo enviar el comando.",
+      });
     }
-    setEnviandoCmd("");
+    setEnviandoCmd((prev) => {
+      const next = { ...prev };
+      delete next[botId];
+      return next;
+    });
   }
 
   async function toggleGrupo(botId, chatId) {
+    if (gruposError) {
+      setAviso({
+        tipo: "aviso",
+        texto: "No se puede modificar la lista de grupos mientras exista un error leyendo la configuración actual.",
+      });
+      return;
+    }
     const actuales = gruposConfig[botId] || [];
     const existe = actuales.includes(chatId);
     const siguientes = existe ? actuales.filter((id) => id !== chatId) : [...actuales, chatId];
     setGuardandoGrupos(botId);
-    setAviso("");
+    setAviso(null);
     const r = await guardarGruposBot({ botId, gruposIds: siguientes, usuario });
     if (r.ok) {
       setGruposConfig((prev) => ({ ...prev, [botId]: r.gruposIds }));
-      setAviso(
-        existe
-          ? "Grupo quitado. En ≤30 s el bot dejará de escucharlo."
-          : "Grupo activado. En ≤30 s el bot empezará a escucharlo y analizará sus mensajes recientes."
-      );
+      setAviso({
+        tipo: "exito",
+        texto: existe
+          ? "Grupo quitado de la escucha del equipo. En ≤30 s el bot dejará de escucharlo."
+          : "Grupo activado para todo el equipo. En ≤30 s el bot empezará a escucharlo y analizará sus mensajes recientes.",
+      });
     } else {
-      setAviso(r.error || "No se pudo guardar la selección de grupos.");
+      setAviso({
+        tipo: "critico",
+        texto: r.error || "No se pudo guardar la selección de grupos.",
+      });
     }
     setGuardandoGrupos("");
   }
@@ -95,27 +126,43 @@ export default function Bots() {
   }
 
   async function agregarGrupoPorLink(botId) {
+    if (gruposError) {
+      setAviso({
+        tipo: "aviso",
+        texto: "Reintenta cargar la configuración de grupos antes de añadir uno nuevo.",
+      });
+      return;
+    }
     const raw = (nuevoLinkGrupo[botId] || "").trim();
     const id = extraerIdDeTexto(raw);
     if (!id) {
-      setAviso("Pega un enlace de Telegram Web (ej. https://web.telegram.org/a/#-100...) o un ID numérico.");
+      setAviso({
+        tipo: "aviso",
+        texto: "Pega un enlace de Telegram Web (ej. https://web.telegram.org/a/#-100...) o un ID numérico.",
+      });
       return;
     }
     const actuales = gruposConfig[botId] || [];
     if (actuales.includes(id)) {
-      setAviso("Ese grupo ya está activado.");
+      setAviso({ tipo: "aviso", texto: "Ese grupo ya está activado." });
       setNuevoLinkGrupo((prev) => ({ ...prev, [botId]: "" }));
       return;
     }
     setGuardandoGrupos(botId);
-    setAviso("");
+    setAviso(null);
     const r = await guardarGruposBot({ botId, gruposIds: [...actuales, id], usuario });
     if (r.ok) {
       setGruposConfig((prev) => ({ ...prev, [botId]: r.gruposIds }));
       setNuevoLinkGrupo((prev) => ({ ...prev, [botId]: "" }));
-      setAviso(`Grupo ${id} activado. En ≤30 s el bot se conectará y analizará sus últimos mensajes.`);
+      setAviso({
+        tipo: "exito",
+        texto: `Grupo ${id} activado para la escucha del equipo. En ≤30 s el bot se conectará y analizará sus últimos mensajes.`,
+      });
     } else {
-      setAviso(r.error || "No se pudo activar el grupo.");
+      setAviso({
+        tipo: "critico",
+        texto: r.error || "No se pudo activar el grupo.",
+      });
     }
     setGuardandoGrupos("");
   }
@@ -136,14 +183,30 @@ export default function Bots() {
       }
     >
       <div className="pila">
-        {aviso ? (
-          <div className="banner">
-            <div className="crece"><p>{aviso}</p></div>
+        {errorCarga ? (
+          <div className="banner critico">
+            <div className="crece">
+              <p className="fuerte" style={{ margin: 0 }}>Error cargando estado de los bots</p>
+              <p className="chico" style={{ margin: "4px 0 0" }}>{errorCarga}</p>
+            </div>
+            <Boton onClick={refrescar} disabled={cargando}>Reintentar</Boton>
+          </div>
+        ) : null}
+
+        {aviso?.texto ? (
+          <div className={`banner ${aviso.tipo || "exito"}`}>
+            <div className="crece">
+              <p style={{ margin: 0 }}>
+                <strong>{aviso.tipo === "critico" ? "Error:" : aviso.tipo === "aviso" ? "Aviso:" : "Listo:"}</strong>{" "}
+                {aviso.texto}
+              </p>
+            </div>
+            <Boton tipo="plano" onClick={() => setAviso(null)}>Cerrar</Boton>
           </div>
         ) : null}
 
         {atrasados.length > 0 ? (
-          <div className="banner">
+          <div className="banner aviso">
             <div className="crece">
               <p className="fuerte" style={{ margin: 0 }}>
                 {atrasados.length === 1 ? "Hay un bot atrasado" : `Hay ${atrasados.length} bots atrasados`}
@@ -158,10 +221,11 @@ export default function Bots() {
         ) : null}
 
         {botsReales.length === 0 ? (
-          <Tarjeta titulo="Sin bots conectados todavía">
+          <Tarjeta titulo={errorCarga ? "No se pudo conectar con Supabase" : "Sin bots conectados todavía"}>
             <p className="suave" style={{ margin: 0, lineHeight: 1.6 }}>
-              Todavía no hay ningún bot encendido enviando señal de vida a HeadQuarters. En cuanto enciendas{" "}
-              <code className="codigo">bots/analista_apuestas/</code> con tus claves de Telegram, IA y Supabase, aparecerá aquí automáticamente en menos de 30 segundos.
+              {errorCarga
+                ? "Revisa tu conexión o pulsa Reintentar para volver a consultar el estado de los bots."
+                : <>Todavía no hay ningún bot encendido enviando señal de vida a HeadQuarters. En cuanto enciendas <code className="codigo">bots/analista_apuestas/</code> con tus claves de Telegram, IA y Supabase, aparecerá aquí automáticamente en menos de 30 segundos.</>}
             </p>
           </Tarjeta>
         ) : (
@@ -244,15 +308,25 @@ export default function Bots() {
                     <Boton
                       tipo="primario"
                       onClick={() => mandarComando(bot.bot_id, pausado ? "reanudar" : "pausar", pausado ? "Reanudar" : "Pausar")}
-                      disabled={Boolean(enviandoCmd)}
+                      disabled={Boolean(enviandoCmd[bot.bot_id])}
                     >
-                      {pausado ? "Reanudar análisis" : "Pausar análisis"}
+                      {enviandoCmd[bot.bot_id] === (pausado ? "reanudar" : "pausar")
+                        ? "Enviando…"
+                        : pausado
+                          ? "Reanudar análisis"
+                          : "Pausar análisis"}
                     </Boton>
-                    <Boton onClick={() => mandarComando(bot.bot_id, "tanda_propios", "Lanzar Picks Propios")} disabled={Boolean(enviandoCmd)}>
-                      Lanzar Picks Propios ahora
+                    <Boton
+                      onClick={() => mandarComando(bot.bot_id, "tanda_propios", "Lanzar Picks Propios")}
+                      disabled={Boolean(enviandoCmd[bot.bot_id])}
+                    >
+                      {enviandoCmd[bot.bot_id] === "tanda_propios" ? "Enviando…" : "Lanzar Picks Propios ahora"}
                     </Boton>
-                    <Boton onClick={() => mandarComando(bot.bot_id, "repasar", "Repasar últimas 6h")} disabled={Boolean(enviandoCmd)}>
-                      Repasar últimas 6h
+                    <Boton
+                      onClick={() => mandarComando(bot.bot_id, "repasar", "Repasar últimas 6h")}
+                      disabled={Boolean(enviandoCmd[bot.bot_id])}
+                    >
+                      {enviandoCmd[bot.bot_id] === "repasar" ? "Enviando…" : "Repasar últimas 6h"}
                     </Boton>
                   </div>
 
@@ -261,7 +335,8 @@ export default function Bots() {
                       <div>
                         <div className="fuerte">Grupos y canales de Telegram</div>
                         <div className="chico suave">
-                          Activa los grupos de apuestas o pulsa <strong>Ocultar</strong> en los que no tengan nada que ver (facturas, personales, etc.).
+                          <strong>Activar / Quitar</strong> cambia la <strong>Escucha del equipo</strong> (afecta a todos los socios).{" "}
+                          <strong>Ocultar solo aquí</strong> esconde el grupo únicamente en tu navegador.
                         </div>
                       </div>
                       <div className="fila" style={{ gap: 8 }}>
@@ -270,9 +345,24 @@ export default function Bots() {
                             {verOcultos ? "Esconder ocultos" : `Ver ocultos (${gruposOcultos.length})`}
                           </Boton>
                         ) : null}
-                        <Insignia tono="info">{activosIds.length} activados</Insignia>
+                        <Insignia tono="info">{activosIds.length} en escucha del equipo</Insignia>
                       </div>
                     </div>
+
+                    {gruposError ? (
+                      <div className="banner aviso" style={{ marginBottom: 10 }}>
+                        <div className="crece">
+                          <p className="fuerte" style={{ margin: 0 }}>
+                            No se pudo leer la configuración actual de grupos
+                          </p>
+                          <p className="chico" style={{ margin: "3px 0 0" }}>
+                            Los botones Activar/Quitar y Añadir grupo están deshabilitados para evitar sobrescribir o borrar grupos activos accidentalmente.
+                            {gruposErrorMensaje ? ` (${gruposErrorMensaje})` : ""}
+                          </p>
+                        </div>
+                        <Boton onClick={refrescar} disabled={cargando}>Reintentar</Boton>
+                      </div>
+                    ) : null}
 
                     <div className="fila" style={{ gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
                       <input
@@ -281,11 +371,12 @@ export default function Bots() {
                         placeholder="Pega enlace de Telegram (https://web.telegram.org/a/#-100...) o ID del grupo"
                         value={nuevoLinkGrupo[bot.bot_id] || ""}
                         onChange={(e) => setNuevoLinkGrupo((prev) => ({ ...prev, [bot.bot_id]: e.target.value }))}
+                        disabled={gruposError}
                       />
                       <Boton
                         tipo="primario"
                         onClick={() => agregarGrupoPorLink(bot.bot_id)}
-                        disabled={guardandoGrupos === bot.bot_id}
+                        disabled={gruposError || guardandoGrupos === bot.bot_id}
                       >
                         Añadir grupo
                       </Boton>
@@ -322,19 +413,26 @@ export default function Bots() {
                                     <div className="fuerte chico" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                       {g.nombre}
                                     </div>
-                                    <div className="chico tenue num">{g.tipo || "Grupo"} · {gid}</div>
+                                    <div className="chico tenue num">
+                                      {g.tipo || "Grupo"} · {gid}
+                                      {activoPorHq ? " · Escucha del equipo" : ""}
+                                    </div>
                                   </div>
                                 </div>
                                 <div className="fila" style={{ gap: 6 }}>
                                   {!activoPorHq ? (
-                                    <Boton onClick={() => toggleOcultarGrupo(gid)}>
-                                      {oculto ? "Mostrar" : "Ocultar"}
+                                    <Boton
+                                      onClick={() => toggleOcultarGrupo(gid)}
+                                      title="Solo cambia tu vista local en este navegador"
+                                    >
+                                      {oculto ? "Mostrar" : "Ocultar solo aquí"}
                                     </Boton>
                                   ) : null}
                                   <Boton
                                     tipo={activoPorHq ? undefined : "primario"}
                                     onClick={() => toggleGrupo(bot.bot_id, gid)}
-                                    disabled={guardandoGrupos === bot.bot_id}
+                                    disabled={gruposError || guardandoGrupos === bot.bot_id}
+                                    title="Escucha del equipo (compartido con todos los socios)"
                                   >
                                     {activoPorHq ? "Quitar" : "Activar"}
                                   </Boton>

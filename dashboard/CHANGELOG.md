@@ -1,5 +1,13 @@
 # Cambios — dashboard
 
+## 0.21.0 · 2026-12-10 · Samuel
+- **Renovación visual, organizacional y de UX en todo HeadQuarters (Olas 1, 2 y 3 del enjambre; respaldo en tag `respaldo-hq-v0.20.2`):**
+  - **Diseño y navegación (`globals.css`, `Marco.jsx`, `ui.jsx`, `Tabla.jsx`, `Icono.jsx`, `navegacion.json`, `page.js`, `login/page.js`):** menú agrupado en *Operación*, *Partidos en vivo* y *Capital y equipo* con iconos propios; corregido desplegable de búsqueda, popovers móviles y backdrop del drawer; títulos `h1` a `20px`, contraste AA y `:focus-visible` global; retirada la píldora falsa de asistente IA sustituida por accesos rápidos reales en Inicio; deep-link desde la campana de alertas a `/senales?id=...`; pulido de `/login` (iconos SVG en sonido, scrim en footer y badges diferenciados).
+  - **Señales, KingDeportes y Bots (`senales/page.js`, `bots/page.js`, `bots_hq.js`, `analista-craft/page.js`):** filtrado multiusuario en `ordenes_boleto` (carga y Realtime), confirmación segura que exige guardado en Mis Apuestas y muestra `cuota_encontrada` + EV recalculado, botón Cancelar orden, columna izquierda scrolleable + panel derecho sticky con acción rápida arriba de Razones/Riesgos, buscador + orden por EV + conteos en pestañas/grupos, estado Realtime real + reloj vivo + botón «Ver señal» en alertas EV+; protección contra borrado accidental de `bots_grupos_config` y bloqueo por `bot_id`.
+  - **Analítica en vivo (`jugada-del-dia`, `espejo`, `historial`, `PartidoVivo`, `EspejoPartido`, `MiniNavegador`):** eliminado `volver="/analitica"` hacia página demo, eliminada duplicación de eventos/stats en `PartidoVivo`, `MiniNavegador` general plegado por defecto, 4 KPIs + detalle inline + confirmación al descartar + filtros en `Historial`, botón «Conectar extensión» y fix móvil de bajas del visitante en `Espejo`.
+  - **Apuestas, Finanzas y Configuración:** `casaPorDefecto` real en `/apuestas`, liquidación inline real en `/apuestas/pendientes`, enlaces limpios en `/apuestas/[id]` y navegación cruzada `/finanzas` ↔ `/configuracion`.
+- Probado: `next build` (35/35 rutas), `pytest dashboard/tests` (38 passed) y `herramientas/verificar.py`.
+
 ## 0.20.2 · 2026-12-10 · Samuel
 - **Reintento rápido en `/senales`:** si una orden en KingDeportes lleva más de 45 segundos en `en_proceso`, el botón vuelve a habilitarse como **Reintentar en KingDeportes** para que nunca quede bloqueado aunque se reinicie el asistente.
 - Probado: `next build`, `pytest dashboard/tests` y `herramientas/verificar.py`.

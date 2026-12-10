@@ -4,7 +4,7 @@
 // No toca bots/analista_apuestas/: permite validar el flujo completo de 5 bloques (Poisson,
 // Prob. Real vs Implícita, EV+, Kelly fraccionado y riesgos) y registrar picks en la sesión
 // personal de cada usuario en Supabase sin pisar los datos de los demás.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Icono from "@/components/Icono";
 import { useSesion } from "@/components/SesionContext";
@@ -15,6 +15,7 @@ import {
   PASOS_PIPELINE,
   analizarPartidoCraft,
 } from "@/lib/motor_craft";
+import { PREFS_DEFECTO, leerPreferencias } from "@/lib/preferencias";
 import { dinero } from "@/lib/formato";
 
 const FRACCIONES_KELLY = [
@@ -27,17 +28,40 @@ export default function AnalistaCraft() {
   const { usuario, datosVista, registrarEntrada } = useSesion();
   const [modoDatos, setModoDatos] = useState("maqueta"); // "maqueta" | "espn"
   const [ligaId, setLigaId] = useState("esp.2");
-  const [fraccionKelly, setFraccionKelly] = useState(0.25);
+  const [fraccionKelly, setFraccionKelly] = useState(PREFS_DEFECTO.fraccionKelly || 0.25);
   const [partidosEspn, setPartidosEspn] = useState([]);
   const [cargandoEspn, setCargandoEspn] = useState(false);
   const [avisoEspn, setAvisoEspn] = useState("");
   const [seleccionadoId, setSeleccionadoId] = useState(PARTIDOS_MAQUETA_LALIGA2[0].id);
   const [cuotasEditadas, setCuotasEditadas] = useState({});
-  const [casaElegida, setCasaElegida] = useState("Bet365");
+  const [montosEditados, setMontosEditados] = useState({});
+  const [casaElegida, setCasaElegida] = useState(PREFS_DEFECTO.casaPorDefecto || "KingDeportes");
   const [pasoActivo, setPasoActivo] = useState(PASOS_PIPELINE.length);
   const [estadoRegistro, setEstadoRegistro] = useState({});
 
   const bankrollPersonal = Number(datosVista?.bankroll) || Number(usuario?.bankroll) || 1000;
+
+  useEffect(() => {
+    const p = leerPreferencias(usuario?.id);
+    if (Number.isFinite(Number(p.fraccionKelly)) && Number(p.fraccionKelly) > 0) {
+      setFraccionKelly(Number(p.fraccionKelly));
+    }
+    if (p.casaPorDefecto) {
+      setCasaElegida(p.casaPorDefecto);
+    }
+    const onPrefs = (ev) => {
+      const det = ev?.detail;
+      if (!det) return;
+      if (Number.isFinite(Number(det.fraccionKelly)) && Number(det.fraccionKelly) > 0) {
+        setFraccionKelly(Number(det.fraccionKelly));
+      }
+      if (det.casaPorDefecto) {
+        setCasaElegida(det.casaPorDefecto);
+      }
+    };
+    window.addEventListener("hq:prefs", onPrefs);
+    return () => window.removeEventListener("hq:prefs", onPrefs);
+  }, [usuario?.id]);
 
   const listaBase = modoDatos === "espn" && partidosEspn.length > 0
     ? partidosEspn
@@ -118,6 +142,14 @@ export default function AnalistaCraft() {
   async function entrarEnPick(partido, pick) {
     const key = `${partido.id}:${pick.clave}`;
     const montoSugerido = Math.max(1, Math.round((bankrollPersonal * (pick.stake.unidades / 100)) * 100) / 100);
+    const montoNum = Number(montosEditados[key] !== undefined ? montosEditados[key] : montoSugerido);
+    if (!Number.isFinite(montoNum) || montoNum <= 0) {
+      setEstadoRegistro((prev) => ({
+        ...prev,
+        [key]: { estado: "error", mensaje: "Escribe un monto mayor a 0." },
+      }));
+      return;
+    }
     setEstadoRegistro((prev) => ({ ...prev, [key]: { estado: "guardando" } }));
 
     const r = await registrarEntrada({
@@ -126,7 +158,7 @@ export default function AnalistaCraft() {
       detalle: `${pick.mercado} · C.R.A.F.T. EV +${(pick.ev * 100).toFixed(1)}% (${pick.stake.unidades}u)`,
       fuente: `Analista C.R.A.F.T. (${partido.liga})`,
       casa: casaElegida,
-      monto: montoSugerido,
+      monto: montoNum,
       cuota: pick.cuotaActual,
       veredicto: "BUENA",
       notas: pick.justificacion || pick.nota,
@@ -135,7 +167,7 @@ export default function AnalistaCraft() {
     if (r?.ok) {
       setEstadoRegistro((prev) => ({
         ...prev,
-        [key]: { estado: "ok", monto: montoSugerido },
+        [key]: { estado: "ok", monto: montoNum },
       }));
     } else {
       setEstadoRegistro((prev) => ({
@@ -215,12 +247,16 @@ export default function AnalistaCraft() {
               {FRACCIONES_KELLY.map((f) => (
                 <option key={f.valor} value={f.valor}>{f.etiqueta}</option>
               ))}
+              {!FRACCIONES_KELLY.some((f) => f.valor === fraccionKelly) ? (
+                <option value={fraccionKelly}>{fraccionKelly.toFixed(2)}× Kelly (Tu preferencia)</option>
+              ) : null}
             </select>
           </div>
 
           <div style={{ minWidth: 160, flex: "0 1 180px" }}>
             <label className="chico fuerte" style={{ display: "block", marginBottom: 4 }}>Casa para registrar</label>
             <select className="campo" value={casaElegida} onChange={(e) => setCasaElegida(e.target.value)}>
+              <option value="KingDeportes">KingDeportes</option>
               <option value="Bet365">Bet365</option>
               <option value="Pinnacle">Pinnacle</option>
               <option value="1xBet">1xBet</option>
@@ -445,6 +481,8 @@ export default function AnalistaCraft() {
                     const key = `${partidoActual.id}:${pick.clave}`;
                     const reg = estadoRegistro[key];
                     const montoSugerido = Math.max(1, Math.round((bankrollPersonal * (pick.stake.unidades / 100)) * 100) / 100);
+                    const montoValor = montosEditados[key] !== undefined ? montosEditados[key] : String(montoSugerido);
+                    const montoNum = Number(montoValor);
                     return (
                       <div
                         key={pick.clave}
@@ -483,15 +521,32 @@ export default function AnalistaCraft() {
                               <Link className="enlace" href="/apuestas/pendientes">Ver en Pendientes →</Link>
                             </span>
                           ) : (
-                            <Boton
-                              tipo="primario"
-                              onClick={() => entrarEnPick(partidoActual, pick)}
-                              disabled={reg?.estado === "guardando"}
-                            >
-                              {reg?.estado === "guardando"
-                                ? "Guardando…"
-                                : `Entrar en mi sesión (${dinero(montoSugerido)})`}
-                            </Boton>
+                            <div className="fila" style={{ gap: 8, flexWrap: "wrap" }}>
+                              <label className="fila chico suave" style={{ gap: 6 }}>
+                                <span>Monto ($)</span>
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min="0.01"
+                                  className="campo num"
+                                  style={{ width: 96, height: 30, padding: "0 8px" }}
+                                  value={montoValor}
+                                  onChange={(e) =>
+                                    setMontosEditados((prev) => ({ ...prev, [key]: e.target.value }))
+                                  }
+                                  aria-label={`Monto en dólares para ${pick.mercado}`}
+                                />
+                              </label>
+                              <Boton
+                                tipo="primario"
+                                onClick={() => entrarEnPick(partidoActual, pick)}
+                                disabled={reg?.estado === "guardando"}
+                              >
+                                {reg?.estado === "guardando"
+                                  ? "Guardando…"
+                                  : `Entrar en mi sesión (${dinero(Number.isFinite(montoNum) && montoNum > 0 ? montoNum : 0)})`}
+                              </Boton>
+                            </div>
                           )}
                         </div>
                         {reg?.estado === "error" ? (

@@ -87,7 +87,15 @@ export default function Tabla({
           </button>
         ))}
         <div className="herramientas">
-          <button className="boton plano icono" aria-label="Buscar y filtrar" onClick={() => setBuscando((v) => !v)} title="Buscar y filtrar">
+          <button
+            type="button"
+            className="boton plano"
+            style={{ width: "auto", padding: "0 8px", gap: 4 }}
+            aria-label="Buscar y filtrar"
+            aria-expanded={buscando}
+            onClick={() => setBuscando((v) => !v)}
+            title="Buscar y filtrar"
+          >
             <Icono nombre="buscar" tam={16} />
             <Icono nombre="filtro" tam={16} />
           </button>
@@ -110,6 +118,7 @@ export default function Tabla({
             />
           </label>
           <button
+            type="button"
             className="boton plano"
             onClick={() => {
               setTexto("");
@@ -127,7 +136,7 @@ export default function Tabla({
           <span className="fuerte">{seleccion.size} seleccionado(s)</span>
           <div className="fila" style={{ marginLeft: "auto" }}>
             {accionesMasivas.map((a) => (
-              <button key={a} className="boton" onClick={() => accion(a)}>
+              <button key={a} type="button" className="boton" onClick={() => accion(a)}>
                 {a}
               </button>
             ))}
@@ -143,16 +152,27 @@ export default function Tabla({
               <th className="check">
                 <input type="checkbox" className="casilla" checked={todasMarcadas} onChange={alternarTodas} aria-label="Seleccionar todo" />
               </th>
-              {columnas.map((c) => (
-                <th
-                  key={c.clave}
-                  className={`${c.ordenable !== false ? "ordenable" : ""} ${c.derecha ? "derecha" : ""}`}
-                  onClick={() => c.ordenable !== false && ordenarPor(c.clave)}
-                >
-                  {c.titulo}
-                  {orden?.clave === c.clave ? (orden.asc ? " ↑" : " ↓") : ""}
-                </th>
-              ))}
+              {columnas.map((c) => {
+                const ordenable = c.ordenable !== false;
+                const ariaSort = ordenable
+                  ? orden?.clave === c.clave
+                    ? orden.asc
+                      ? "ascending"
+                      : "descending"
+                    : "none"
+                  : undefined;
+                return (
+                  <th
+                    key={c.clave}
+                    aria-sort={ariaSort}
+                    className={`${ordenable ? "ordenable" : ""} ${c.derecha ? "derecha" : ""}`}
+                    onClick={() => ordenable && ordenarPor(c.clave)}
+                  >
+                    {c.titulo}
+                    {orden?.clave === c.clave ? (orden.asc ? " ↑" : " ↓") : ""}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>

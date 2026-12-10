@@ -110,7 +110,7 @@ def test_panel_con_sesion_y_sin_service_role():
     lib = _leer(PANEL, "lib/espejo_hq.js")
     assert 'from("espejo_partidos")' in lib and "espejo_crear_llave" in lib and "HQESPEJO1." in lib
     nav = json.loads(_leer(PANEL, "lib", "navegacion.json"))
-    assert any(i["href"] == "/analitica/espejo" for i in nav["principal"])
+    assert any(i["href"] == "/analitica/espejo" for i in nav["principal"] + nav.get("canales", []))
 
 
 def test_formato_del_codigo_igual_en_hq_y_extension():

@@ -3,16 +3,13 @@
 // INICIO — HeadQuarters (HQ) estilo Shopify 2026 con datos 100% reales de Supabase (0 relleno de ejemplo).
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import Icono from "@/components/Icono";
-import { Boton, Insignia } from "@/components/ui";
+import { Boton, Insignia, Tarjeta } from "@/components/ui";
 import { useSesion } from "@/components/SesionContext";
 import { cargarEstadoBots, cargarSenalesReales, esBotVivo } from "@/lib/bots_hq";
 import { dinero, hace, pct } from "@/lib/formato";
 
 export default function Inicio() {
-  const { usuario, alcance, setAlcance, datosVista, supabaseActivo } = useSesion();
-  const [consulta, setConsulta] = useState("");
-  const [respuesta, setRespuesta] = useState("");
+  const { usuario, alcance, datosVista, supabaseActivo } = useSesion();
   const [botsReales, setBotsReales] = useState([]);
   const [senalesReales, setSenalesReales] = useState([]);
 
@@ -33,22 +30,13 @@ export default function Inicio() {
   const picks = datosVista.movimientos.length;
   const vivos = botsReales.filter((b) => esBotVivo(b.ultimo_latido) && b.estado !== "pausado").length;
 
-  const preguntar = (e) => {
-    e.preventDefault();
-    if (!consulta.trim()) return;
-    setRespuesta(
-      `Vista ${alcance === "personal" ? `de ${usuario?.nombre}` : "de todo el equipo"}: ${datosVista.pendientes.length} pendientes, beneficio ${dinero(beneficio, true)} (ROI ${pct(datosVista.roi, true)}), bankroll ${dinero(datosVista.bankroll)} y ${vivos} bot(s) en vivo.`
-    );
-    setConsulta("");
-  };
-
   return (
     <div className="aparecer">
       <div className="inicio-top">
         <div className="fila">
-          <Link href="/leaderboard" className="boton" style={{ height: 24, padding: "0 10px", fontSize: 11 }}>
+          <Boton href="/leaderboard" tam="sm">
             Ver Leaderboard del equipo
-          </Link>
+          </Boton>
         </div>
 
         <div className="inicio-kpis">
@@ -90,56 +78,29 @@ export default function Inicio() {
           {alcance === "personal" ? "Tu panel real en HeadQuarters." : "Resumen real de todo el equipo."}
         </h1>
 
-        <form className="caja-ia" onSubmit={preguntar}>
-          <input
-            id="asistente-input"
-            placeholder="Pregunta sobre tus apuestas, cuánto llevas ganado o el estado de los bots…"
-            value={consulta}
-            onChange={(e) => setConsulta(e.target.value)}
-          />
-          <div className="caja-ia-pie">
-            <span className="asistente-icono">
-              <Icono nombre="ia" tam={13} />
-            </span>
-            <div className="fila">
-              <span className="chico tenue">{alcance === "personal" ? `Sesión de ${usuario?.nombre}` : "Consolidado equipo"}</span>
-              <button type="submit" className="boton primario" style={{ height: 26, padding: "0 12px" }}>
-                Preguntar
-              </button>
-            </div>
-          </div>
-        </form>
-
-        {respuesta ? (
-          <div className="banner aparecer" style={{ marginTop: 12, textAlign: "left" }}>
-            <Icono nombre="ia" tam={16} />
-            <div className="crece">
-              <p>{respuesta}</p>
-            </div>
-          </div>
-        ) : null}
-
         <div className="pildoras-accion">
-          <Boton href="/apuestas/pendientes">
-            {alcance === "personal" ? "Mis pendientes" : "Pendientes equipo"} <span className="codigo">{datosVista.pendientes.length}</span>
+          <Boton href="/senales" tipo="primario" icono="senales">
+            Señales en vivo <span className="codigo" style={{ background: "rgba(255,255,255,0.16)", color: "#fff" }}>{senalesReales.length}</span>
           </Boton>
-          <Boton href="/senales">
-            Señales en vivo <span className="codigo">{senalesReales.length}</span>
-          </Boton>
-          <Boton href="/analitica/jugada-del-dia">
+          <Boton href="/analitica/jugada-del-dia" icono="jugada">
             Jugada del día
+          </Boton>
+          <Boton href="/apuestas" icono="pedidos">
+            {alcance === "personal" ? "Mis Apuestas" : "Apuestas equipo"} <span className="codigo">{datosVista.pendientes.length}</span>
+          </Boton>
+          <Boton href="/bots" icono="bots">
+            Bots <span className="codigo">{vivos}</span>
           </Boton>
         </div>
       </div>
 
       <div className="inicio-grilla">
         <div className="rejilla-2">
-          <section className="tarjeta">
-            <div className="tarjeta-cuerpo pila" style={{ gap: 12 }}>
-              <div className="fila entre">
-                <span className="fuerte">Bots conectados</span>
-                <Insignia tono={vivos > 0 ? "exito" : "info"}>{vivos} en vivo</Insignia>
-              </div>
+          <Tarjeta
+            titulo="Bots conectados"
+            accion={<Insignia tono={vivos > 0 ? "exito" : "info"}>{vivos} en vivo</Insignia>}
+          >
+            <div className="pila" style={{ gap: 12 }}>
               {botsReales.length === 0 ? (
                 <p className="suave chico" style={{ margin: 0 }}>
                   Ningún bot conectado todavía. Cuando enciendas tu bot en la nube (Railway/Render), aparecerá aquí con su señal de vida en tiempo real.
@@ -163,14 +124,13 @@ export default function Inicio() {
                 <Boton href="/bots">Abrir bots</Boton>
               </div>
             </div>
-          </section>
+          </Tarjeta>
 
-          <section className="tarjeta">
-            <div className="tarjeta-cuerpo pila" style={{ gap: 12 }}>
-              <div className="fila entre">
-                <span className="fuerte">Últimas señales reales</span>
-                <Link href="/senales" className="enlace chico">Ver todas</Link>
-              </div>
+          <Tarjeta
+            titulo="Últimas señales reales"
+            accion={<Link href="/senales" className="enlace chico">Ver todas</Link>}
+          >
+            <div className="pila" style={{ gap: 12 }}>
               {senalesReales.length === 0 ? (
                 <p className="suave chico" style={{ margin: 0 }}>
                   Sin señales todavía. En cuanto el bot detecte un pick en tus grupos de Telegram, aparecerá aquí listo para entrar con tu bankroll.
@@ -191,24 +151,22 @@ export default function Inicio() {
                 <Boton href="/senales">Ir a señales</Boton>
               </div>
             </div>
-          </section>
+          </Tarjeta>
         </div>
 
         <div className="rejilla-2">
-          <section className="tarjeta">
-            <div className="tarjeta-cuerpo pila" style={{ gap: 10 }}>
-              <span className="fuerte">{alcance === "personal" ? "Mi bankroll" : "Bankroll del equipo"}</span>
+          <Tarjeta titulo={alcance === "personal" ? "Mi bankroll" : "Bankroll del equipo"}>
+            <div className="pila" style={{ gap: 10 }}>
               <div className="metrica-valor num">{dinero(datosVista.bankroll)}</div>
               <p className="chico suave" style={{ margin: 0 }}>
                 {alcance === "personal" ? `Capital independiente de ${usuario?.nombre}.` : "Suma del capital de los socios."}
               </p>
               <div><Boton href="/finanzas">Ver finanzas</Boton></div>
             </div>
-          </section>
+          </Tarjeta>
 
-          <section className="tarjeta">
-            <div className="tarjeta-cuerpo pila" style={{ gap: 10 }}>
-              <span className="fuerte">Jugada del día e historial</span>
+          <Tarjeta titulo="Jugada del día e historial">
+            <div className="pila" style={{ gap: 10 }}>
               <p className="chico suave" style={{ margin: 0 }}>
                 Seguimiento en vivo con marcadores de ESPN y registro verificado de aciertos por mercado y liga.
               </p>
@@ -217,7 +175,7 @@ export default function Inicio() {
                 <Boton href="/analitica/historial">Historial</Boton>
               </div>
             </div>
-          </section>
+          </Tarjeta>
         </div>
       </div>
     </div>

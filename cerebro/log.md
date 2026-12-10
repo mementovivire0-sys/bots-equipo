@@ -331,4 +331,12 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - `dashboard/panel` (v0.20.2): en `/senales` el botón pasa a **Reintentar en KingDeportes** si una orden lleva >45s en `en_proceso`.
 - versión: asistente_boleto 1.1.3 · dashboard 0.20.2
 
+## [2026-12-10] samuel | dashboard | cambio | Renovación integral de HeadQuarters (Olas 1, 2 y 3 con enjambre · respaldo en tag `respaldo-hq-v0.20.2`)
+- Creado tag de respaldo `respaldo-hq-v0.20.2` en GitHub antes de los cambios para poder volver en 1 paso si algo no convence.
+- Visual y menú: sidebar agrupado (*Operación*, *Partidos en vivo*, *Capital y equipo*) con iconos únicos, dropdown de búsqueda y popovers móviles corregidos, títulos `20px`, contraste AA, accesos rápidos reales en Inicio (sin píldora IA falsa), deep-link de alertas (`/senales?id=...`) y pulido de `/login`.
+- Señales y Bots: `ordenes_boleto` filtradas por `usuario_id`, cuota real + EV al confirmar KingDeportes, botón Cancelar, panel `/senales` reordenado (acción rápida arriba, lista con scroll propio, buscador, orden por EV y conteos), estado Realtime real y protección de `bots_grupos_config`.
+- Analítica en vivo y Apuestas/Finanzas: eliminado `volver="/analitica"` a página demo, quitada duplicación en `PartidoVivo`, detalle inline + 4 KPIs + filtros en `Historial`, fix móvil de bajas en `Espejo`, liquidación inline real en `/apuestas/pendientes` y enlaces cruzados `/finanzas` ↔ `/configuracion`.
+- versión: dashboard 0.21.0
+
+
 

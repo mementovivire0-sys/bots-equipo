@@ -176,6 +176,14 @@ export default function Marco({ children }) {
 
   return (
     <div className={`marco hq-zoom-entrada ${colapsado ? "colapsado" : ""}`}>
+      {menuAbierto ? (
+        <button
+          type="button"
+          className="lateral-backdrop"
+          aria-label="Cerrar menú"
+          onClick={cerrar}
+        />
+      ) : null}
       <aside className={`lateral ${menuAbierto ? "abierto" : ""}`} aria-label="Menú principal">
         <div className="lateral-top">
           {colapsado ? (
@@ -257,9 +265,11 @@ export default function Marco({ children }) {
 
         {nav.canales.length > 0 ? (
           <>
-            <div className="nav-titulo">
-              {nav.canales_titulo} <Icono nombre="flecha_der" tam={12} />
-            </div>
+            {!colapsado && nav.canales_titulo ? (
+              <div className="nav-titulo">
+                {nav.canales_titulo}
+              </div>
+            ) : null}
             <div className="nav-grupo">
               {nav.canales.map((item) => (
                 <ItemNav key={item.id} item={item} ruta={ruta} alNavegar={cerrar} contadores={contadores} colapsado={colapsado} />
@@ -270,9 +280,11 @@ export default function Marco({ children }) {
 
         {nav.apps.length > 0 ? (
           <>
-            <div className="nav-titulo">
-              {nav.apps_titulo} <Icono nombre="flecha_der" tam={12} />
-            </div>
+            {!colapsado && nav.apps_titulo ? (
+              <div className="nav-titulo">
+                {nav.apps_titulo}
+              </div>
+            ) : null}
             <div className="nav-grupo">
               {nav.apps.map((item) => (
                 <ItemNav key={item.id} item={item} ruta={ruta} alNavegar={cerrar} contadores={contadores} colapsado={colapsado} />
@@ -298,6 +310,7 @@ export default function Marco({ children }) {
               <span className="cuenta-nombre" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{usuario.nombre}</span>
             </button>
             <button
+              type="button"
               id="boton-notificaciones"
               className="campana-lateral"
               aria-label="Alertas"
@@ -310,7 +323,7 @@ export default function Marco({ children }) {
             </button>
 
             {cuentaAbierta ? (
-              <div className="tarjeta aparecer" style={{ position: "fixed", left: colapsado ? 72 : 232, bottom: 16, width: 250, color: "var(--texto)", boxShadow: "var(--sombra-flotante)", zIndex: 55 }}>
+              <div className="tarjeta aparecer cuenta-popover" style={{ position: "fixed", left: colapsado ? 72 : 232, bottom: 16, width: 250, color: "var(--texto)", boxShadow: "var(--sombra-flotante)", zIndex: 55 }}>
                 <div className="tarjeta-cuerpo pila" style={{ gap: 10, padding: 14 }}>
                   <div>
                     <div className="fuerte">{usuario.nombre}</div>
@@ -369,13 +382,15 @@ export default function Marco({ children }) {
                   ) : (
                     avisosVisibles.map((a) => {
                       const noLeida = !leidasIds.includes(a.id);
+                      const destino = a.id ? `/senales?id=${encodeURIComponent(a.id)}` : "/senales";
                       return (
                         <Link
                           key={a.id}
-                          href="/senales"
+                          href={destino}
                           onClick={() => {
                             marcarLeida(a.id);
                             setNotiAbierta(false);
+                            cerrar();
                           }}
                           className="alerta-fila"
                         >
@@ -406,20 +421,12 @@ export default function Marco({ children }) {
 
       <main className="contenido" id="contenido">
         <div className="solo-movil" style={{ padding: "10px 14px", borderBottom: "1px solid var(--borde)", alignItems: "center", gap: 10 }}>
-          <button className="boton icono" aria-label="Abrir menú" onClick={() => setMenuAbierto(true)}>
+          <button type="button" className="boton icono" aria-label="Abrir menú" onClick={() => setMenuAbierto(true)}>
             <Icono nombre="menu" tam={16} />
           </button>
           <span className="fuerte">HeadQuarters</span>
         </div>
         {children}
-        {ruta !== "/" ? (
-          <Link href="/" className="asistente-flotante" title="Preguntar al asistente del equipo">
-            <span className="asistente-icono">
-              <Icono nombre="ia" tam={13} />
-            </span>
-            <span>Trabaja con tu asistente IA</span>
-          </Link>
-        ) : null}
       </main>
     </div>
   );

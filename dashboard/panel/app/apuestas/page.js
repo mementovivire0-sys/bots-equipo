@@ -2,11 +2,13 @@
 
 // APUESTAS Y OPERACIONES — permite registrar tus propias entradas (monto, cuota, casa) y liquidarlas en 1 clic.
 // Guarda en Supabase cuando está conectado, o en localStorage separado por usuario en modo demo.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import Tabla from "@/components/Tabla";
 import { Banner, Boton, Insignia, Metricas, Pagina, Tarjeta } from "@/components/ui";
 import { useSesion } from "@/components/SesionContext";
 import { dinero, fecha, pct } from "@/lib/formato";
+import { PREFS_DEFECTO, leerPreferencias } from "@/lib/preferencias";
 
 export default function Apuestas() {
   const { usuario, alcance, datosVista, registrarEntrada, marcarResultado, supabaseActivo } = useSesion();
@@ -15,13 +17,26 @@ export default function Apuestas() {
   const [titulo, setTitulo] = useState("");
   const [detalle, setDetalle] = useState("");
   const [fuente, setFuente] = useState("Manual");
-  const [casa, setCasa] = useState("KingDeportes");
+  const [casa, setCasa] = useState(PREFS_DEFECTO.casaPorDefecto);
   const [monto, setMonto] = useState("25");
   const [cuota, setCuota] = useState("2.10");
   const [msg, setMsg] = useState("");
   const [guardando, setGuardando] = useState(false);
 
+  useEffect(() => {
+    const prefs = leerPreferencias(usuario?.id);
+    if (prefs?.casaPorDefecto) setCasa(prefs.casaPorDefecto);
+    const alCambiar = (ev) => {
+      if (ev?.detail?.casaPorDefecto) setCasa(ev.detail.casaPorDefecto);
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener("hq:prefs", alCambiar);
+      return () => window.removeEventListener("hq:prefs", alCambiar);
+    }
+  }, [usuario?.id]);
+
   const lista = datosVista.movimientos;
+  const rutaDetalle = (m) => `/apuestas/${encodeURIComponent(m.numero ?? m.dbId ?? m.id)}`;
 
   const guardar = async (e) => {
     e.preventDefault();
@@ -36,14 +51,24 @@ export default function Apuestas() {
   };
 
   const columnas = [
-    { clave: "id", titulo: "Nº", render: (m) => <span className="fuerte">{m.id}</span> },
+    {
+      clave: "id",
+      titulo: "Nº",
+      render: (m) => (
+        <Link href={rutaDetalle(m)} className="fuerte">
+          {m.id}
+        </Link>
+      ),
+    },
     { clave: "fecha", titulo: "Fecha", render: (m) => <span className="suave chico">{fecha(m.fecha)}</span> },
     {
       clave: "titulo",
       titulo: "Evento / símbolo",
       render: (m) => (
         <div>
-          <div className="fuerte">{m.titulo}</div>
+          <Link href={rutaDetalle(m)} className="fuerte enlace">
+            {m.titulo}
+          </Link>
           <div className="chico suave">
             {m.tipo} · {m.detalle || m.casa}
             {m.cuota ? ` · @${m.cuota}` : ""}
@@ -178,6 +203,7 @@ export default function Apuestas() {
           filas={lista}
           columnas={columnas}
           buscarEn={["id", "titulo", "fuente", "detalle", "casa", "estado"]}
+          enlace={rutaDetalle}
           accionesMasivas={["Exportar"]}
           textoVacio="Todavía no tienes entradas registradas. Haz clic en “Registrar mi entrada” arriba."
           pestanas={[

@@ -2,7 +2,7 @@
 
 // SEÑALES — bandeja en tiempo real (Supabase Realtime) con logo propio HQ para Picks IA,
 // enlace directo al grupo/mensaje de Telegram (incluso para señales previas), filtro por grupo en chips,
-// ocultado automático de partidos ya finalizados en Activas, hover en Análisis del bot y KingDeportes por defecto.
+// buscador y ordenación, ocultado automático de partidos ya finalizados en Activas y KingDeportes por defecto.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AvatarGrupo from "@/components/AvatarGrupo";
@@ -15,7 +15,7 @@ import {
   cargarSenalesReales,
   enviarOrdenBoleto,
 } from "@/lib/bots_hq";
-import { PREFS_DEFECTO, leerPreferencias } from "@/lib/preferencias";
+import { PREFS_DEFECTO, guardarPreferencias, leerPreferencias } from "@/lib/preferencias";
 import { supabase, SUPABASE_ACTIVO } from "@/lib/supabase";
 import { sonidoExito } from "@/lib/sonidos";
 import { dinero, hace, pct } from "@/lib/formato";
@@ -26,8 +26,25 @@ const FILTROS = [
   { id: "JUSTA", label: "Sin valor" },
   { id: "NO", label: "No apostar" },
   { id: "REVISAR", label: "Sin cuota" },
-  { id: "FINALIZADAS", label: "Finalizadas / Caducadas" },
+  { id: "FINALIZADAS", label: "Finalizadas" },
 ];
+
+function etiquetaVeredicto(v) {
+  if (v === "BUENA") return "Buena (EV+)";
+  if (v === "JUSTA") return "Sin valor";
+  if (v === "NO") return "No apostar";
+  if (v === "REVISAR") return "Sin cuota";
+  if (v === "CADUCADA") return "Caducada";
+  return v || "Sin cuota";
+}
+
+function tonoVeredicto(v) {
+  if (v === "BUENA") return "exito";
+  if (v === "JUSTA") return "atencion";
+  if (v === "NO") return "critico";
+  if (v === "REVISAR") return "info";
+  return undefined;
+}
 
 function calcularKellyUnidades(probReal, cuota, fraccion = 0.25) {
   if (!probReal || !cuota || cuota <= 1) return 0;
@@ -38,12 +55,12 @@ function calcularKellyUnidades(probReal, cuota, fraccion = 0.25) {
   return Math.max(0.5, Math.min(tope, Math.round(kelly * fraccion * 100 * 2) / 2));
 }
 
-function esFinalizadaOCaducada(s) {
+function esFinalizadaOCaducada(s, ahoraMs = Date.now()) {
   if (s.veredicto === "CADUCADA") return true;
   if (s.resultadoPick && s.resultadoPick !== "pendiente") return true;
   if (s.inicioEvento) {
     const ts = Date.parse(s.inicioEvento);
-    if (!Number.isNaN(ts) && Date.now() - ts > 2.5 * 3600 * 1000) return true;
+    if (!Number.isNaN(ts) && ahoraMs - ts > 2.5 * 3600 * 1000) return true;
   }
   return false;
 }
@@ -59,21 +76,49 @@ export default function Senales() {
   const [mapaGrupoAvatar, setMapaGrupoAvatar] = useState({});
   const [ordenesPorSenal, setOrdenesPorSenal] = useState({});
   const [enviandoOrden, setEnviandoOrden] = useState({});
+  const [cancelandoOrden, setCancelandoOrden] = useState({});
   const [cargando, setCargando] = useState(false);
+  const [errorCarga, setErrorCarga] = useState("");
+  const [estadoRealtime, setEstadoRealtime] = useState("conectando");
+  const [ahoraTick, setAhoraTick] = useState(() => Date.now());
   const [vista, setVista] = useState("bandeja"); // "bandeja" | "ranking"
   const [filtro, setFiltro] = useState("Activas");
   const [grupoFiltro, setGrupoFiltro] = useState("TODOS");
+  const [busqueda, setBusqueda] = useState("");
+  const [ordenLista, setOrdenLista] = useState("recientes"); // "recientes" | "ev"
   const [elegido, setElegido] = useState(null);
   const [prefs, setPrefs] = useState(PREFS_DEFECTO);
-  const [avisoRealtime, setAvisoRealtime] = useState("");
+  const [avisoRealtime, setAvisoRealtime] = useState(null); // { id, texto }
   const [casaElegida, setCasaElegida] = useState("KingDeportes");
   const [cuotasCustom, setCuotasCustom] = useState({});
   const [montosCustom, setMontosCustom] = useState({});
   const [estadoReg, setEstadoReg] = useState({});
   const prefsRef = useRef(PREFS_DEFECTO);
   prefsRef.current = prefs;
+  const usuarioIdRef = useRef(usuario?.id || null);
+  usuarioIdRef.current = usuario?.id || null;
+  const idUrlRef = useRef(null);
 
   const bankrollPersonal = Number(datosVista?.bankroll) || Number(usuario?.bankroll) || 1000;
+  const ahoraIso = useMemo(() => new Date(ahoraTick).toISOString(), [ahoraTick]);
+
+  // Leer ?id= al cargar para abrir directamente la señal enlazada desde la campana de alertas
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const idParam = params.get("id");
+    if (idParam) {
+      idUrlRef.current = idParam;
+      setElegido(idParam);
+      setVista("bandeja");
+    }
+  }, []);
+
+  // Refrescar tiempos relativos ("hace(...)") y ventanas de 45s cada 30s
+  useEffect(() => {
+    const t = setInterval(() => setAhoraTick(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     const p = leerPreferencias(usuario?.id);
@@ -95,9 +140,14 @@ export default function Senales() {
     const [res, botsRes, ordRes] = await Promise.all([
       cargarSenalesReales(120),
       cargarEstadoBots(),
-      cargarOrdenesBoleto(30),
+      cargarOrdenesBoleto(usuario?.id, 30),
     ]);
-    if (res.ok) setSenalesReales(res.senales);
+    if (res.ok) {
+      setErrorCarga("");
+      setSenalesReales(res.senales);
+    } else {
+      setErrorCarga(res.error || "No se pudieron cargar las señales desde Supabase.");
+    }
     if (botsRes.ok) {
       const mapa = {};
       const avatares = {};
@@ -116,17 +166,19 @@ export default function Senales() {
     if (ordRes.ok) {
       const porSenal = {};
       for (const o of ordRes.ordenes || []) {
+        if (o.usuario_id && usuario?.id && o.usuario_id !== usuario.id) continue;
         if (o.senal_id && !porSenal[o.senal_id]) porSenal[o.senal_id] = o;
       }
       setOrdenesPorSenal(porSenal);
     }
     setCargando(false);
-  }, [supabaseActivo]);
+  }, [supabaseActivo, usuario?.id]);
 
   useEffect(() => {
     refrescar();
     if (!SUPABASE_ACTIVO || !supabase) return;
 
+    setEstadoRealtime("conectando");
     const canal = supabase
       .channel("senales-hq-vivo")
       .on(
@@ -137,7 +189,10 @@ export default function Senales() {
             const nueva = payload.new;
             setSenalesReales((prev) => [nueva, ...prev.filter((x) => x.id !== nueva.id)].slice(0, 120));
             if (nueva.veredicto === "BUENA") {
-              setAvisoRealtime(`Nueva señal BUENA (EV+): ${nueva.evento} · ${nueva.seleccion}`);
+              setAvisoRealtime({
+                id: nueva.id,
+                texto: `Nueva señal Buena (EV+): ${nueva.evento} · ${nueva.seleccion}`,
+              });
               if (prefsRef.current.alertasSonorasEv) sonidoExito();
             }
           } else if (payload.eventType === "UPDATE" && payload.new) {
@@ -150,13 +205,15 @@ export default function Senales() {
         "postgres_changes",
         { event: "*", schema: "public", table: "ordenes_boleto" },
         (payload) => {
-          const o = payload.new;
-          if (o?.senal_id) {
-            setOrdenesPorSenal((prev) => ({ ...prev, [o.senal_id]: o }));
-          }
+          const row = payload.new;
+          if (!row?.senal_id) return;
+          if (row.usuario_id && usuarioIdRef.current && row.usuario_id !== usuarioIdRef.current) return;
+          setOrdenesPorSenal((prev) => ({ ...prev, [row.senal_id]: row }));
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        setEstadoRealtime(status);
+      });
 
     return () => {
       supabase.removeChannel(canal);
@@ -201,16 +258,59 @@ export default function Senales() {
     [senalesReales, mapaGrupoId, mapaGrupoAvatar]
   );
 
-  // Chips de grupos con el conteo real de señales de cada grupo
+  // Si llegamos con ?id= y la señal ya cargó pero está en Finalizadas, ajustamos el filtro una vez
+  useEffect(() => {
+    if (!idUrlRef.current || items.length === 0) return;
+    const encontrada = items.find((x) => String(x.id) === String(idUrlRef.current));
+    if (encontrada) {
+      if (esFinalizadaOCaducada(encontrada, ahoraTick)) {
+        setFiltro("FINALIZADAS");
+      } else {
+        setFiltro("Activas");
+      }
+      setGrupoFiltro("TODOS");
+      setElegido(encontrada.id);
+      idUrlRef.current = null;
+    }
+  }, [items, ahoraTick]);
+
+  const textoBusqueda = busqueda.trim().toLowerCase();
+
+  const itemsBuscados = useMemo(() => {
+    if (!textoBusqueda) return items;
+    return items.filter((m) => {
+      const hay = `${m.evento || ""} ${m.seleccion || ""} ${m.fuente || ""} ${m.deporte || ""}`.toLowerCase();
+      return hay.includes(textoBusqueda);
+    });
+  }, [items, textoBusqueda]);
+
+  // Chips de grupos con conteo activo real
   const gruposChips = useMemo(() => {
     const conteo = {};
-    for (const x of items) {
+    for (const x of itemsBuscados) {
       conteo[x.fuente] = (conteo[x.fuente] || 0) + 1;
     }
     return Object.entries(conteo)
       .map(([nombre, total]) => ({ nombre, total }))
       .sort((a, b) => b.total - a.total);
-  }, [items]);
+  }, [itemsBuscados]);
+
+  // Conteos activos por pestaña (respetando grupoFiltro y búsqueda)
+  const conteosFiltros = useMemo(() => {
+    const base = grupoFiltro === "TODOS" ? itemsBuscados : itemsBuscados.filter((m) => m.fuente === grupoFiltro);
+    const counts = { Activas: 0, BUENA: 0, JUSTA: 0, NO: 0, REVISAR: 0, FINALIZADAS: 0 };
+    for (const m of base) {
+      const terminada = esFinalizadaOCaducada(m, ahoraTick);
+      if (terminada) {
+        counts.FINALIZADAS += 1;
+        if (!prefs.ocultarCaducadas) counts.Activas += 1;
+      } else {
+        counts.Activas += 1;
+        if (counts[m.veredicto] !== undefined) counts[m.veredicto] += 1;
+      }
+    }
+    return counts;
+  }, [itemsBuscados, grupoFiltro, prefs.ocultarCaducadas, ahoraTick]);
 
   const rankingGrupos = useMemo(() => {
     const mapa = {};
@@ -257,16 +357,20 @@ export default function Senales() {
   }, [items]);
 
   const lista = useMemo(() => {
-    return items.filter((m) => {
+    const filtrada = itemsBuscados.filter((m) => {
       if (grupoFiltro !== "TODOS" && m.fuente !== grupoFiltro) return false;
-      const terminada = esFinalizadaOCaducada(m);
+      const terminada = esFinalizadaOCaducada(m, ahoraTick);
       if (filtro === "FINALIZADAS") return terminada;
       if (filtro === "Activas") return prefs.ocultarCaducadas ? !terminada : true;
       return !terminada && m.veredicto === filtro;
     });
-  }, [items, filtro, grupoFiltro, prefs.ocultarCaducadas]);
+    if (ordenLista === "ev") {
+      return [...filtrada].sort((a, b) => (b.ev ?? -999) - (a.ev ?? -999) || Date.parse(b.fecha || 0) - Date.parse(a.fecha || 0));
+    }
+    return filtrada;
+  }, [itemsBuscados, filtro, grupoFiltro, prefs.ocultarCaducadas, ordenLista, ahoraTick]);
 
-  const m = lista.find((x) => x.id === elegido) || lista[0];
+  const m = lista.find((x) => String(x.id) === String(elegido)) || lista[0];
 
   const cuotaActiva = m
     ? Number(cuotasCustom[m.id] ?? (m.cuota != null ? m.cuota : "")) || null
@@ -298,29 +402,47 @@ export default function Senales() {
     return Number.isFinite(n) && n > 1 ? n : null;
   }
 
+  function alternarSonidoEv() {
+    const siguiente = !prefs.alertasSonorasEv;
+    const actualizado = guardarPreferencias(usuario?.id, { alertasSonorasEv: siguiente });
+    setPrefs(actualizado);
+  }
+
+  function abrirSenalDesdeAviso(senalId) {
+    setVista("bandeja");
+    setGrupoFiltro("TODOS");
+    setBusqueda("");
+    setFiltro("Activas");
+    setElegido(senalId);
+    setAvisoRealtime(null);
+  }
+
   async function entrarEnSenal(s, cuotaOverride = null) {
     const montoNum = Number(montoFinal);
     if (!montoNum || montoNum <= 0) {
       setEstadoReg((prev) => ({ ...prev, [s.id]: { estado: "error", mensaje: "Escribe un monto mayor a 0." } }));
-      return;
+      return false;
     }
+    const cuotaFinal = cuotaOverride ?? cuotaActiva;
+    const evFinal = cuotaFinal && s.probReal ? s.probReal * cuotaFinal - 1 : evEnVivo;
     setEstadoReg((prev) => ({ ...prev, [s.id]: { estado: "guardando" } }));
     const r = await registrarEntrada({
       titulo: s.evento,
       tipo: "Apuesta",
-      detalle: `${s.seleccion}${evEnVivo != null ? ` · EV ${pct(evEnVivo, true)}` : ""}`,
+      detalle: `${s.seleccion}${evFinal != null ? ` · EV ${pct(evFinal, true)}` : ""}`,
       fuente: s.fuente,
       casa: casaElegida,
       monto: montoNum,
-      cuota: cuotaOverride ?? cuotaActiva,
+      cuota: cuotaFinal,
       veredicto: s.veredicto === "BUENA" ? "BUENA" : s.veredicto === "JUSTA" ? "REGULAR" : "MALA",
       notas: s.resumen,
     });
     if (r?.ok) {
       setEstadoReg((prev) => ({ ...prev, [s.id]: { estado: "ok", monto: montoNum } }));
-    } else {
-      setEstadoReg((prev) => ({ ...prev, [s.id]: { estado: "error", mensaje: r?.error || "No se pudo guardar." } }));
+      return true;
     }
+    setEstadoReg((prev) => ({ ...prev, [s.id]: { estado: "error", mensaje: r?.error || "No se pudo guardar." } }));
+    return false;
   }
 
   async function prepararEnKingDeportes(s) {
@@ -348,9 +470,32 @@ export default function Senales() {
     }
   }
 
+  async function cancelarOrdenBoleto(s, orden) {
+    if (!orden?.id) return;
+    setCancelandoOrden((prev) => ({ ...prev, [s.id]: true }));
+    const r = await actualizarEstadoOrdenBoleto({
+      ordenId: orden.id,
+      estado: "cancelada",
+      mensajeEstado: "Cancelada manualmente por el usuario.",
+    });
+    setCancelandoOrden((prev) => ({ ...prev, [s.id]: false }));
+    if (r.ok) {
+      setOrdenesPorSenal((prev) => ({
+        ...prev,
+        [s.id]: { ...orden, estado: "cancelada", mensaje_estado: "Cancelada manualmente por el usuario." },
+      }));
+    } else {
+      setEstadoReg((prev) => ({
+        ...prev,
+        [s.id]: { estado: "error", mensaje: r.error || "No se pudo cancelar la orden." },
+      }));
+    }
+  }
+
   async function confirmarBoletoHecho(s, orden) {
     const cuotaReal = parsearCuotaDecimal(orden?.cuota_encontrada);
-    await entrarEnSenal(s, cuotaReal);
+    const guardada = await entrarEnSenal(s, cuotaReal);
+    if (!guardada) return;
     if (orden?.id) {
       await actualizarEstadoOrdenBoleto({
         ordenId: orden.id,
@@ -364,14 +509,26 @@ export default function Senales() {
     }
   }
 
+  const realtimeVivo = estadoRealtime === "SUBSCRIBED";
+
   return (
     <Pagina
       titulo="Señales"
       subtitulo="Picks en tiempo real desde Telegram y Picks Propios IA"
       ancho="ancha"
-      insignia={<Insignia tono={items.length > 0 ? "exito" : "info"}>{lista.length} visibles · en vivo</Insignia>}
+      insignia={
+        <Insignia tono={realtimeVivo ? (items.length > 0 ? "exito" : "info") : "atencion"}>
+          {lista.length} visibles · {realtimeVivo ? "en vivo" : "reconectando…"}
+        </Insignia>
+      }
       acciones={
         <>
+          <Boton
+            onClick={alternarSonidoEv}
+            title="Activar o silenciar alertas sonoras para señales EV+"
+          >
+            {prefs.alertasSonorasEv ? "🔔 Sonido EV+" : "🔕 Silenciado"}
+          </Boton>
           <Boton onClick={() => setVista(vista === "bandeja" ? "ranking" : "bandeja")}>
             {vista === "bandeja" ? "Ver ranking de grupos" : "Volver a señales"}
           </Boton>
@@ -379,19 +536,36 @@ export default function Senales() {
         </>
       }
     >
-      {avisoRealtime ? (
-        <div className="banner" style={{ marginBottom: 14 }}>
+      {errorCarga ? (
+        <div className="banner critico" style={{ marginBottom: 14 }}>
           <div className="crece">
-            <p><strong>{avisoRealtime}</strong></p>
+            <p className="fuerte" style={{ margin: 0 }}>Error cargando señales</p>
+            <p className="chico" style={{ margin: "3px 0 0" }}>{errorCarga}</p>
           </div>
-          <Boton onClick={() => setAvisoRealtime("")}>Cerrar</Boton>
+          <Boton onClick={refrescar} disabled={cargando}>Reintentar</Boton>
+        </div>
+      ) : null}
+
+      {avisoRealtime ? (
+        <div className="banner exito" style={{ marginBottom: 14 }}>
+          <div className="crece">
+            <p style={{ margin: 0 }}><strong>{avisoRealtime.texto}</strong></p>
+          </div>
+          <div className="fila" style={{ gap: 6 }}>
+            <Boton tipo="primario" onClick={() => abrirSenalDesdeAviso(avisoRealtime.id)}>
+              Ver señal
+            </Boton>
+            <Boton tipo="plano" onClick={() => setAvisoRealtime(null)}>Cerrar</Boton>
+          </div>
         </div>
       ) : null}
 
       {items.length === 0 ? (
-        <Tarjeta titulo="Sin señales todavía">
+        <Tarjeta titulo={errorCarga ? "No se pudieron cargar las señales" : "Sin señales todavía"}>
           <p className="suave" style={{ margin: 0, lineHeight: 1.6 }}>
-            Esta bandeja está conectada en tiempo real a Supabase (<code className="codigo">senales_hq</code>). En cuanto tu bot analice un pick de Telegram, aparecerá aquí al instante.
+            {errorCarga
+              ? "Revisa tu conexión o pulsa Reintentar arriba para volver a consultar Supabase."
+              : <>Esta bandeja está conectada en tiempo real a Supabase (<code className="codigo">senales_hq</code>). En cuanto tu bot analice un pick de Telegram, aparecerá aquí al instante.</>}
           </p>
         </Tarjeta>
       ) : vista === "ranking" ? (
@@ -462,13 +636,40 @@ export default function Senales() {
           <section className="tarjeta">
             <div className="pestanas" style={{ flexWrap: "wrap" }}>
               {FILTROS.map((f) => (
-                <button key={f.id} className={`pestana ${f.id === filtro ? "activa" : ""}`} onClick={() => setFiltro(f.id)}>
-                  {f.label}
+                <button
+                  key={f.id}
+                  className={`pestana ${f.id === filtro ? "activa" : ""}`}
+                  onClick={() => setFiltro(f.id)}
+                >
+                  {f.label} ({conteosFiltros[f.id] ?? 0})
                 </button>
               ))}
             </div>
 
-            {/* Filtro limpio por grupo en chips */}
+            {/* Buscador rápido + ordenación */}
+            <div className="filtro" style={{ flexWrap: "wrap" }}>
+              <input
+                type="search"
+                className="campo"
+                style={{ minWidth: 160 }}
+                placeholder="Buscar equipo, selección o grupo…"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                aria-label="Buscar señales por equipo o selección"
+              />
+              <select
+                className="campo"
+                style={{ flex: "0 0 auto", width: 155 }}
+                value={ordenLista}
+                onChange={(e) => setOrdenLista(e.target.value)}
+                aria-label="Ordenar señales"
+              >
+                <option value="recientes">Más recientes</option>
+                <option value="ev">Mayor EV+</option>
+              </select>
+            </div>
+
+            {/* Filtro limpio por grupo en chips con conteo */}
             {gruposChips.length > 1 ? (
               <div className="chips-grupo">
                 <button
@@ -476,7 +677,7 @@ export default function Senales() {
                   className={`chip-grupo ${grupoFiltro === "TODOS" ? "activo" : ""}`}
                   onClick={() => setGrupoFiltro("TODOS")}
                 >
-                  Todos ({gruposChips.length} fuentes)
+                  Todos ({itemsBuscados.length})
                 </button>
                 {gruposChips.map((gr) => (
                   <button
@@ -485,13 +686,16 @@ export default function Senales() {
                     className={`chip-grupo ${grupoFiltro === gr.nombre ? "activo" : ""}`}
                     onClick={() => setGrupoFiltro(gr.nombre)}
                   >
-                    {gr.nombre}
+                    {gr.nombre} ({gr.total})
                   </button>
                 ))}
               </div>
             ) : null}
 
-            <div className="lista">
+            <div
+              className="lista senales-bandeja-lista"
+              style={{ maxHeight: "calc(100vh - 210px)", overflowY: "auto" }}
+            >
               {lista.length === 0 ? (
                 <div className="lista-item chico suave">No hay señales en este filtro.</div>
               ) : (
@@ -513,10 +717,13 @@ export default function Senales() {
                     <div className="crece" style={{ minWidth: 0 }}>
                       <div className="fila entre">
                         <span className="fuerte" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.evento}</span>
-                        <span className="chico tenue">{hace(x.fecha, new Date().toISOString())}</span>
+                        <span className="chico tenue">{hace(x.fecha, ahoraIso)}</span>
                       </div>
                       <div className="chico suave" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {x.fuente} · {x.seleccion}
+                        {x.ev != null ? (
+                          <span className={x.ev >= 0 ? " sube fuerte" : " baja"}> · EV {pct(x.ev, true)}</span>
+                        ) : null}
                       </div>
                     </div>
                     <div className="fila" style={{ gap: 4 }}>
@@ -525,7 +732,7 @@ export default function Senales() {
                           {x.resultadoPick.toUpperCase()}
                         </Insignia>
                       ) : null}
-                      <Insignia>{x.veredicto === "JUSTA" ? "REGULAR" : x.veredicto === "NO" ? "MALA" : x.veredicto}</Insignia>
+                      <Insignia tono={tonoVeredicto(x.veredicto)}>{etiquetaVeredicto(x.veredicto)}</Insignia>
                     </div>
                   </button>
                 ))
@@ -534,13 +741,13 @@ export default function Senales() {
           </section>
 
           {m ? (
-            <div className="pila">
+            <div className="pila" style={{ position: "sticky", top: 16, alignSelf: "start" }}>
               <Tarjeta
                 titulo={m.evento}
                 accion={
                   <div className="fila" style={{ gap: 8, flexWrap: "wrap" }}>
                     <AvatarGrupo origen={m.origen} nombre={m.fuente} avatarUrl={m.avatarUrl} tamano={24} />
-                    <span className="chico suave">{m.fuente} · {hace(m.fecha, new Date().toISOString())}</span>
+                    <span className="chico suave">{m.fuente} · {hace(m.fecha, ahoraIso)}</span>
                     {m.linkTelegram ? (
                       <a
                         href={m.linkTelegram}
@@ -555,9 +762,9 @@ export default function Senales() {
                   </div>
                 }
               >
-                <div className="burbuja">{m.texto}</div>
+                <div className="burbuja" style={{ padding: "8px 12px", fontSize: 12.5 }}>{m.texto}</div>
                 {m.resultadoPick !== "pendiente" ? (
-                  <div className="fila" style={{ marginTop: 10, gap: 8 }}>
+                  <div className="fila" style={{ marginTop: 8, gap: 8 }}>
                     <Insignia tono={m.resultadoPick === "ganada" ? "exito" : m.resultadoPick === "perdida" ? "critico" : "info"}>
                       Resultado: {m.resultadoPick.toUpperCase()}
                     </Insignia>
@@ -568,7 +775,7 @@ export default function Senales() {
 
               <Tarjeta
                 titulo="Análisis del bot"
-                accion={<Insignia>{m.veredicto === "JUSTA" ? "REGULAR" : m.veredicto === "NO" ? "MALA" : m.veredicto}</Insignia>}
+                accion={<Insignia tono={tonoVeredicto(m.veredicto)}>{etiquetaVeredicto(m.veredicto)}</Insignia>}
               >
                 <Datos
                   filas={[
@@ -588,27 +795,10 @@ export default function Senales() {
                   ]}
                 />
 
-                {m.razones.length > 0 ? (
-                  <div style={{ marginTop: 14 }}>
-                    <div className="chico fuerte" style={{ marginBottom: 6 }}>Razones</div>
-                    <ul className="lista-analisis">
-                      {m.razones.map((r, i) => <li key={i} className="chico suave">• {r}</li>)}
-                    </ul>
-                  </div>
-                ) : null}
-
-                {m.riesgos.length > 0 ? (
-                  <div style={{ marginTop: 12 }}>
-                    <div className="chico fuerte" style={{ marginBottom: 6 }}>Riesgos</div>
-                    <ul className="lista-analisis">
-                      {m.riesgos.map((r, i) => <li key={i} className="chico suave">• {r}</li>)}
-                    </ul>
-                  </div>
-                ) : null}
-
+                {/* Acción rápida ARRIBA de Razones y Riesgos */}
                 <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--borde)" }}>
                   <div className="fila entre" style={{ marginBottom: 8, flexWrap: "wrap", gap: 6 }}>
-                    <span className="chico suave">Prepara el boleto con el asistente en tu Chrome (tú das el clic final) o regístrala manualmente:</span>
+                    <span className="chico fuerte">Acción rápida</span>
                     <a
                       href="https://kingdeportes.com/altenar#/sport/66"
                       target="_blank"
@@ -659,17 +849,18 @@ export default function Senales() {
                       {casaElegida === "KingDeportes" ? (() => {
                         const ord = ordenesPorSenal[m.id];
                         const tsOrd = ord?.actualizado_en || ord?.creado_en;
-                        const edadMs = tsOrd ? Date.now() - new Date(tsOrd).getTime() : 0;
-                        const enProcesoReciente = ord?.estado === "en_proceso" && edadMs < 45000;
+                        const edadMs = tsOrd ? ahoraTick - new Date(tsOrd).getTime() : 0;
+                        const enCurso = ord?.estado === "pendiente" || ord?.estado === "en_proceso";
+                        const enCursoReciente = enCurso && edadMs < 45000;
                         return (
                           <Boton
                             tipo="primario"
                             onClick={() => prepararEnKingDeportes(m)}
-                            disabled={enviandoOrden[m.id] || enProcesoReciente}
+                            disabled={enviandoOrden[m.id] || enCursoReciente}
                           >
                             {enviandoOrden[m.id]
                               ? "Enviando…"
-                              : ord?.estado === "en_proceso" && !enProcesoReciente
+                              : enCurso && !enCursoReciente
                                 ? `Reintentar en KingDeportes (${dinero(montoFinal || 0)})`
                                 : `Preparar en KingDeportes (${dinero(montoFinal || 0)})`}
                           </Boton>
@@ -692,51 +883,103 @@ export default function Senales() {
                     </div>
                   </div>
 
-                  {ordenesPorSenal[m.id] ? (
-                    <div
-                      style={{
-                        marginTop: 10,
-                        padding: "10px 12px",
-                        borderRadius: 10,
-                        border: "1px solid var(--borde)",
-                        background:
-                          ordenesPorSenal[m.id].estado === "listo_para_confirmar"
-                            ? "#ecfdf5"
-                            : ordenesPorSenal[m.id].estado === "error"
-                              ? "#fef2f2"
-                              : "var(--fondo-suave)",
-                      }}
-                    >
-                      <div className="fila entre" style={{ gap: 8, flexWrap: "wrap" }}>
-                        <div className="chico" style={{ lineHeight: 1.45 }}>
-                          <strong>
-                            {ordenesPorSenal[m.id].estado === "pendiente"
-                              ? "⏳ En cola para tu asistente local"
-                              : ordenesPorSenal[m.id].estado === "en_proceso"
-                                ? "🔍 Preparando boleto en KingDeportes…"
-                                : ordenesPorSenal[m.id].estado === "listo_para_confirmar"
-                                  ? "✅ Boleto listo en tu Chrome — revisa y pulsa Realizar apuesta"
-                                  : ordenesPorSenal[m.id].estado === "completada"
-                                    ? "✓ Apuesta confirmada y guardada"
-                                    : "⚠️ No se pudo preparar automáticamente"}
-                          </strong>
-                          {ordenesPorSenal[m.id].mensaje_estado ? (
-                            <div className="suave" style={{ marginTop: 2 }}>{ordenesPorSenal[m.id].mensaje_estado}</div>
-                          ) : null}
+                  {ordenesPorSenal[m.id] ? (() => {
+                    const ord = ordenesPorSenal[m.id];
+                    const cuotaEncont = parsearCuotaDecimal(ord.cuota_encontrada);
+                    const cuotaEsp = ord.cuota_esperada != null ? Number(ord.cuota_esperada) : m.cuota;
+                    const difiereCuota = cuotaEncont != null && cuotaEsp != null && Math.abs(cuotaEncont - cuotaEsp) >= 0.01;
+                    const evRealBoleto = cuotaEncont != null && m.probReal != null ? m.probReal * cuotaEncont - 1 : null;
+                    const esPendienteOEnProceso = ord.estado === "pendiente" || ord.estado === "en_proceso";
+                    return (
+                      <div
+                        style={{
+                          marginTop: 10,
+                          padding: "10px 12px",
+                          borderRadius: 10,
+                          border: "1px solid var(--borde)",
+                          background:
+                            ord.estado === "listo_para_confirmar"
+                              ? "#ecfdf5"
+                              : ord.estado === "error"
+                                ? "#fef2f2"
+                                : "var(--fondo-suave)",
+                        }}
+                      >
+                        <div className="fila entre" style={{ gap: 8, flexWrap: "wrap" }}>
+                          <div className="chico" style={{ lineHeight: 1.45 }}>
+                            <strong>
+                              {ord.estado === "pendiente"
+                                ? "⏳ En cola para tu asistente local"
+                                : ord.estado === "en_proceso"
+                                  ? "🔍 Preparando boleto en KingDeportes…"
+                                  : ord.estado === "listo_para_confirmar"
+                                    ? "✅ Boleto listo en tu Chrome — revisa y pulsa Realizar apuesta"
+                                    : ord.estado === "completada"
+                                      ? "✓ Apuesta confirmada y guardada"
+                                      : ord.estado === "cancelada"
+                                        ? "🚫 Orden cancelada"
+                                        : "⚠️ No se pudo preparar automáticamente"}
+                            </strong>
+                            {ord.mensaje_estado ? (
+                              <div className="suave" style={{ marginTop: 2 }}>{ord.mensaje_estado}</div>
+                            ) : null}
+                            {ord.estado === "listo_para_confirmar" && cuotaEncont != null ? (
+                              <div className="fila" style={{ marginTop: 6, gap: 6, flexWrap: "wrap" }}>
+                                <Insignia tono="info">
+                                  Cuota en KingDeportes: @{cuotaEncont.toFixed(2)}
+                                  {difiereCuota ? ` (esperada @${cuotaEsp.toFixed(2)})` : ""}
+                                </Insignia>
+                                {evRealBoleto != null ? (
+                                  <Insignia tono={evRealBoleto >= 0 ? "exito" : "critico"}>
+                                    EV real: {pct(evRealBoleto, true)}
+                                  </Insignia>
+                                ) : null}
+                              </div>
+                            ) : null}
+                          </div>
+                          <div className="fila" style={{ gap: 6 }}>
+                            {esPendienteOEnProceso ? (
+                              <Boton
+                                tipo="plano"
+                                onClick={() => cancelarOrdenBoleto(m, ord)}
+                                disabled={Boolean(cancelandoOrden[m.id])}
+                              >
+                                {cancelandoOrden[m.id] ? "Cancelando…" : "Cancelar"}
+                              </Boton>
+                            ) : null}
+                            {ord.estado === "listo_para_confirmar" && estadoReg[m.id]?.estado !== "ok" ? (
+                              <Boton tipo="primario" onClick={() => confirmarBoletoHecho(m, ord)}>
+                                ✓ Ya la confirmé en KingDeportes
+                              </Boton>
+                            ) : null}
+                          </div>
                         </div>
-                        {ordenesPorSenal[m.id].estado === "listo_para_confirmar" && estadoReg[m.id]?.estado !== "ok" ? (
-                          <Boton tipo="primario" onClick={() => confirmarBoletoHecho(m, ordenesPorSenal[m.id])}>
-                            ✓ Ya la confirmé en KingDeportes
-                          </Boton>
-                        ) : null}
                       </div>
-                    </div>
-                  ) : null}
+                    );
+                  })() : null}
 
                   {estadoReg[m.id]?.estado === "error" ? (
                     <p className="chico baja" style={{ marginTop: 6, marginBottom: 0 }}>{estadoReg[m.id].mensaje}</p>
                   ) : null}
                 </div>
+
+                {m.razones.length > 0 ? (
+                  <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--borde)" }}>
+                    <div className="chico fuerte" style={{ marginBottom: 6 }}>Razones</div>
+                    <ul className="lista-analisis">
+                      {m.razones.map((r, i) => <li key={i} className="chico suave">• {r}</li>)}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {m.riesgos.length > 0 ? (
+                  <div style={{ marginTop: 12 }}>
+                    <div className="chico fuerte" style={{ marginBottom: 6 }}>Riesgos</div>
+                    <ul className="lista-analisis">
+                      {m.riesgos.map((r, i) => <li key={i} className="chico suave">• {r}</li>)}
+                    </ul>
+                  </div>
+                ) : null}
               </Tarjeta>
             </div>
           ) : null}

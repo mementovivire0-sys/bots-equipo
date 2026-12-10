@@ -33,7 +33,6 @@ function buscar(sitio, L, V) {
 
 const MARCHA_FINAL = { ganada: ["✅ Nuestra jugada: GANADA", "sube"], perdida: ["❌ Nuestra jugada: PERDIDA", "baja"], nula: ["➖ Nuestra jugada: NULA", "suave"] };
 const MARCHA_AHORA = { ganada: ["🟢 Ahora mismo la jugada se GANA", "sube"], perdida: ["🔴 Ahora mismo la jugada se PIERDE", "baja"], nula: ["➖ Ahora mismo sería NULA", "suave"] };
-const IC = { gol: "⚽", roja: "🟥", penal_fallado: "❌ penal fallado" };
 
 export default function PartidoVivo({ partido, onQuitar }) {
   const [v, setV] = useState(null);
@@ -113,33 +112,19 @@ export default function PartidoVivo({ partido, onQuitar }) {
         {v.estado !== "pre" ? (
           <div className={`pv-marcha ${m ? m[1] : "suave"}`}>{m ? m[0] : "Mercado que no sé seguir solo: " + (v.mercado || "")}</div>
         ) : null}
-        {v.eventos.length ? (
-          <div className="pila" style={{ gap: 3, marginTop: 8 }}>
-            {v.eventos.map((x, i) => (
-              <div key={i} className={`pv-evento ${x.lado === "v" ? "der" : ""}`}>
-                {IC[x.tipo] || "•"} <b>{x.min}</b> {x.jugador}
-                {x.detalle && !/^goal$/i.test(x.detalle) ? <span className="suave"> ({x.detalle})</span> : null}
-                {x.asist ? <span className="suave"> asist. {x.asist}</span> : null}
-              </div>
-            ))}
-          </div>
-        ) : v.estado !== "pre" ? (
-          <div className="suave" style={{ textAlign: "center", marginTop: 6 }}>Sin goles todavía</div>
-        ) : null}
-        {v.stats.length ? (
-          <div className="pv-stats num">
-            {v.stats.map((s) => (
-              <span key={s.n} style={{ display: "contents" }}>
-                <b style={{ textAlign: "right" }}>{s.l}</b>
-                <span className="suave" style={{ textAlign: "center" }}>{s.n}</span>
-                <b>{s.v}</b>
-              </span>
-            ))}
-          </div>
-        ) : null}
         <div className="chico suave derecha" style={{ marginTop: 6 }}>
           ESPN · actualizado {new Date(v.leido * 1000).toLocaleTimeString("es")}{" "}
-          <a href="#" className="enlace" onClick={(e) => { e.preventDefault(); cargar(); }}>{cargando ? "…" : "↻"}</a>
+          <button
+            type="button"
+            className="boton plano"
+            aria-label="Actualizar datos del partido"
+            title="Actualizar ahora"
+            disabled={cargando}
+            onClick={cargar}
+            style={{ padding: "2px 6px", minHeight: "auto" }}
+          >
+            {cargando ? "…" : "↻"}
+          </button>
         </div>
       </>
     );
