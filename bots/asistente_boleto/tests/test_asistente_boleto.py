@@ -153,3 +153,90 @@ def test_leer_ejecucion(tmp_path, monkeypatch):
     monkeypatch.setenv("HQ_EJECUCION_ARCHIVO", str(archivo))
     assert leer_ejecucion()["modo"] == "automatico"
 
+
+def test_recuperacion_pestana_y_navegador_cerrado(monkeypatch):
+    # A005: reproduce "Page.bring_to_front: Target page, context or browser has been closed"
+    from kingdeportes import AsistenteKingDeportes, URL_DEPORTES, _es_error_navegador_cerrado
+
+    assert _es_error_navegador_cerrado(RuntimeError("Page.bring_to_front: Target page, context or browser has been closed"))
+    assert not _es_error_navegador_cerrado(RuntimeError("Timeout esperando buscador"))
+
+    class PaginaMuerta:
+        url = URL_DEPORTES
+
+        def is_closed(self):
+            return False  # Simula estado desactualizado de Playwright tras cerrar ventana en Mac
+
+        def evaluate(self, _js):
+            raise RuntimeError("Target page, context or browser has been closed")
+
+        def bring_to_front(self):
+            raise RuntimeError("Page.bring_to_front: Target page, context or browser has been closed")
+
+    class PaginaViva:
+        def __init__(self):
+            self.url = "about:blank"
+            self.visito = []
+            self.al_frente = False
+
+        def is_closed(self):
+            return False
+
+        def evaluate(self, _js):
+            return True
+
+        def goto(self, url, **_kwargs):
+            self.url = url
+            self.visito.append(url)
+
+        def bring_to_front(self):
+            self.al_frente = True
+
+    class ContextoVivo:
+        def __init__(self):
+            self.pages = []
+            self.nueva = PaginaViva()
+
+        def new_page(self):
+            self.pages.append(self.nueva)
+            return self.nueva
+
+    asistente = AsistenteKingDeportes()
+    asistente._page = PaginaMuerta()
+    asistente._ctx = ContextoVivo()
+
+    monkeypatch.setattr("kingdeportes._pausa", lambda *_a, **_kw: None)
+    page = asistente.abrir_kingdeportes()
+    assert isinstance(page, PaginaViva)
+    assert page.al_frente is True
+    assert URL_DEPORTES in page.visito
+
+    # Caso 2: falla justo dentro de bring_to_front en el primer intento -> reinicia y reabre en el segundo
+    class PaginaFallaEnBring:
+        url = URL_DEPORTES
+
+        def is_closed(self):
+            return False
+
+        def evaluate(self, _js):
+            return True
+
+        def bring_to_front(self):
+            raise RuntimeError("Page.bring_to_front: Target page, context or browser has been closed")
+
+    llamadas = {"n": 0}
+    pagina_ok = PaginaViva()
+    pagina_ok.url = URL_DEPORTES
+
+    def fake_asegurar():
+        llamadas["n"] += 1
+        return PaginaFallaEnBring() if llamadas["n"] == 1 else pagina_ok
+
+    asistente2 = AsistenteKingDeportes()
+    monkeypatch.setattr(asistente2, "asegurar_navegador", fake_asegurar)
+    res = asistente2.abrir_kingdeportes()
+    assert res is pagina_ok
+    assert llamadas["n"] == 2
+    assert pagina_ok.al_frente is True
+
+

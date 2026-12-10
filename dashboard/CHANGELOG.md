@@ -1,5 +1,10 @@
 # Cambios — dashboard
 
+## 0.20.1 · 2026-12-10 · Samuel
+- **`/senales` más claro para KingDeportes:** oculta la casilla editable «Tu cuota» cuando la casa seleccionada es KingDeportes (la cuota la fija el casino automáticamente; solo se edita al registrar manualmente en otras casas).
+- Al pulsar «Ya la confirmé en KingDeportes», guarda automáticamente la cuota real encontrada por el asistente (`cuota_encontrada`, decimal o americana) en **Mis Apuestas**, y el campo `Monto ($)` ahora permite decimales (`0.10`, etc.).
+- Probado: `next build`, `pytest dashboard/tests` y `herramientas/verificar.py`.
+
 ## 0.20.0 · 2026-12-09 · Rafa
 - **HQ → Bots dice qué versión corre cada bot y si va atrasado.** Cada tarjeta muestra versión + commit, «Al día» / «Atrasado · la última es vX» y si el bot se actualiza solo (actualizador automático, ADR 0005) o a mano. Arriba sale un aviso si algún bot va atrasado.
 - La «última versión» solo la cuentan los bots con actualizador (miran `main` con pruebas en verde); un bot abierto a mano puede correr código sin publicar y no sirve de referencia → sin falsos «atrasado».
