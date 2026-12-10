@@ -326,3 +326,9 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - `dashboard/panel` (v0.20.1): en `/senales` se oculta la casilla editable «Tu cuota» cuando la casa es KingDeportes (la cuota la fija el casino), `Monto ($)` admite decimales (`0.10`) y al confirmar el boleto guarda la cuota real reportada por KingDeportes en Mis Apuestas.
 - versión: asistente_boleto 1.1.2 · dashboard 0.20.1
 
+## [2026-12-10] samuel | asistente_boleto + dashboard | arreglo | Sesión persistente en KingDeportes y desbloqueo de órdenes en_proceso
+- `bots/asistente_boleto` (v1.1.3): respaldo/restauración de cookies en `datos/sesion_kingdeportes.json` (7 días) + keep-alive cada 8 min, timeouts anti-bloqueo (`wait_for_function` 2.5s, contexto 15s), limpieza de `SingletonLock` huérfano y `liberar_ordenes_atascadas()` al arrancar y cada 60s (aviso `A006` + test).
+- `dashboard/panel` (v0.20.2): en `/senales` el botón pasa a **Reintentar en KingDeportes** si una orden lleva >45s en `en_proceso`.
+- versión: asistente_boleto 1.1.3 · dashboard 0.20.2
+
+

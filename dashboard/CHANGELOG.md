@@ -1,5 +1,9 @@
 # Cambios — dashboard
 
+## 0.20.2 · 2026-12-10 · Samuel
+- **Reintento rápido en `/senales`:** si una orden en KingDeportes lleva más de 45 segundos en `en_proceso`, el botón vuelve a habilitarse como **Reintentar en KingDeportes** para que nunca quede bloqueado aunque se reinicie el asistente.
+- Probado: `next build`, `pytest dashboard/tests` y `herramientas/verificar.py`.
+
 ## 0.20.1 · 2026-12-10 · Samuel
 - **`/senales` más claro para KingDeportes:** oculta la casilla editable «Tu cuota» cuando la casa seleccionada es KingDeportes (la cuota la fija el casino automáticamente; solo se edita al registrar manualmente en otras casas).
 - Al pulsar «Ya la confirmé en KingDeportes», guarda automáticamente la cuota real encontrada por el asistente (`cuota_encontrada`, decimal o americana) en **Mis Apuestas**, y el campo `Monto ($)` ahora permite decimales (`0.10`, etc.).

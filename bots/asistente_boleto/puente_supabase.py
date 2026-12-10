@@ -135,3 +135,55 @@ class PuenteSupabase:
         except Exception as e:
             log.warning("Error actualizando orden %s: %s", orden_id, e)
             return False
+
+    def liberar_ordenes_atascadas(self, max_seg: int = 90) -> int:
+        """Marca como error órdenes que quedaron colgadas en 'en_proceso' (por reinicio o cierre de Chrome)."""
+        if not self.activo:
+            return 0
+        params = {
+            "select": "id,actualizado_en,creado_en",
+            "estado": "eq.en_proceso",
+            "casa": "eq.KingDeportes",
+            "limit": "20",
+        }
+        if self.usuario_id:
+            params["usuario_id"] = f"eq.{self.usuario_id}"
+        try:
+            r = httpx.get(
+                f"{self.url}/rest/v1/ordenes_boleto",
+                headers=self._headers(),
+                params=params,
+                timeout=10,
+            )
+            if r.status_code >= 300:
+                return 0
+            filas = r.json() or []
+        except Exception as e:
+            log.warning("Error revisando órdenes atascadas: %s", e)
+            return 0
+
+        ahora = dt.datetime.now(dt.timezone.utc)
+        liberadas = 0
+        for fila in filas:
+            oid = fila.get("id")
+            if not oid:
+                continue
+            if max_seg > 0:
+                ts_txt = fila.get("actualizado_en") or fila.get("creado_en") or ""
+                try:
+                    ts = dt.datetime.fromisoformat(ts_txt.replace("Z", "+00:00"))
+                    if (ahora - ts).total_seconds() < max_seg:
+                        continue
+                except Exception:
+                    pass
+            ok = self.actualizar_orden(
+                oid,
+                "error",
+                "La preparación anterior se interrumpió o tardó demasiado. Pulsa Preparar de nuevo (no hace falta cerrar Chrome).",
+            )
+            if ok:
+                liberadas += 1
+        if liberadas:
+            log.info("Liberadas %d orden(es) que habían quedado en_proceso.", liberadas)
+        return liberadas
+

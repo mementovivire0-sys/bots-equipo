@@ -10,6 +10,7 @@ Modo asistente de boleto (Opción A):
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import random
@@ -60,6 +61,7 @@ def _es_error_navegador_cerrado(exc: Exception) -> bool:
 class AsistenteKingDeportes:
     def __init__(self, perfil_dir: str = "", cdp_url: str = ""):
         self.perfil_dir = perfil_dir or os.path.join(os.path.dirname(__file__), "datos", "perfil_chrome")
+        self.sesion_archivo = os.path.join(os.path.dirname(self.perfil_dir), "sesion_kingdeportes.json")
         self.cdp_url = (cdp_url or "").strip()
         self._pw = None
         self._ctx = None
@@ -67,19 +69,33 @@ class AsistenteKingDeportes:
         self._page = None
 
     def _pagina_viva(self, page) -> bool:
-        """Comprueba realmente contra Chrome si la pestaña sigue viva (page.is_closed/url pueden quedar viejos)."""
+        """Comprueba realmente contra Chrome si la pestaña sigue viva con timeout corto (nunca se cuelga)."""
         if page is None:
             return False
         try:
             if page.is_closed():
                 return False
-            page.evaluate("() => true")
+            if hasattr(page, "wait_for_function"):
+                page.wait_for_function("() => true", timeout=2500)
+            else:
+                page.evaluate("() => true")
             return True
         except Exception:
             return False
 
+    def _limpiar_candados_perfil(self):
+        """Elimina archivos Singleton* huérfanos si Chrome se cerró de golpe y dejó el perfil bloqueado."""
+        for nombre in ("SingletonLock", "SingletonSocket", "SingletonCookie"):
+            ruta = os.path.join(self.perfil_dir, nombre)
+            try:
+                if os.path.lexists(ruta):
+                    os.unlink(ruta)
+            except OSError:
+                pass
+
     def _reiniciar_navegador(self):
         """Limpia referencias a pestaña/contexto cerrados para poder reabrir Chrome limpio."""
+        self.guardar_sesion()
         self._page = None
         if self._ctx and not self.cdp_url:
             try:
@@ -93,6 +109,70 @@ class AsistenteKingDeportes:
             except Exception:
                 pass
         self._browser = None
+
+    def guardar_sesion(self) -> bool:
+        """Guarda cookies de KingDeportes/Altenar (convirtiendo cookies de sesión a persistentes de 7 días)."""
+        if not self._ctx:
+            return False
+        try:
+            cookies = self._ctx.cookies()
+            expira_7d = int(time.time()) + 7 * 86400
+            filtradas = []
+            for c in cookies or []:
+                dom = (c.get("domain") or "").lower()
+                if "kingdeportes" in dom or "altenar" in dom:
+                    copia = dict(c)
+                    if copia.get("expires", -1) in (-1, 0, None):
+                        copia["expires"] = expira_7d
+                    filtradas.append(copia)
+            if not filtradas:
+                return False
+            os.makedirs(os.path.dirname(self.sesion_archivo), exist_ok=True)
+            with open(self.sesion_archivo, "w", encoding="utf-8") as f:
+                json.dump({"cookies": filtradas, "guardado_en": int(time.time())}, f)
+            return True
+        except Exception:
+            return False
+
+    def restaurar_sesion(self) -> bool:
+        """Restaura cookies guardadas de KingDeportes si existen en datos/sesion_kingdeportes.json."""
+        if not self._ctx or not os.path.isfile(self.sesion_archivo):
+            return False
+        try:
+            with open(self.sesion_archivo, encoding="utf-8") as f:
+                data = json.load(f)
+            cookies = data.get("cookies") or []
+            ahora = time.time()
+            vigentes = [c for c in cookies if not c.get("expires") or c["expires"] == -1 or c["expires"] > ahora]
+            if vigentes:
+                self._ctx.add_cookies(vigentes)
+                log.info("Sesión de KingDeportes restaurada (%d cookies).", len(vigentes))
+                return True
+        except Exception as e:
+            log.debug("No se pudo restaurar sesión guardada: %s", e)
+        return False
+
+    def mantener_sesion_viva(self):
+        """Ping ligero en segundo plano para evitar cierre por inactividad y refrescar cookies guardadas."""
+        if not self._pagina_viva(self._page):
+            return
+        try:
+            if "kingdeportes.com" in (self._page.url or ""):
+                self._page.evaluate(
+                    "() => fetch(window.location.href, { method: 'GET', credentials: 'include' }).catch(() => null)"
+                )
+                self.guardar_sesion()
+        except Exception:
+            pass
+
+    def _configurar_timeouts(self):
+        if not self._ctx:
+            return
+        try:
+            self._ctx.set_default_timeout(15000)
+            self._ctx.set_default_navigation_timeout(35000)
+        except Exception:
+            pass
 
     def asegurar_navegador(self):
         """Abre Chrome persistente (o se conecta a un Chrome existente por CDP), reabriendo si se cerró."""
@@ -125,14 +205,29 @@ class AsistenteKingDeportes:
             self._page = self._ctx.pages[0] if self._ctx.pages else self._ctx.new_page()
         else:
             os.makedirs(self.perfil_dir, exist_ok=True)
-            self._ctx = self._pw.chromium.launch_persistent_context(
-                user_data_dir=self.perfil_dir,
-                headless=False,
-                viewport={"width": 1360, "height": 860},
-                args=["--disable-blink-features=AutomationControlled"],
-            )
+            try:
+                self._ctx = self._pw.chromium.launch_persistent_context(
+                    user_data_dir=self.perfil_dir,
+                    headless=False,
+                    viewport={"width": 1360, "height": 860},
+                    args=["--disable-blink-features=AutomationControlled"],
+                )
+            except Exception as e:
+                if "singleton" in str(e).lower() or "lock" in str(e).lower() or "in use" in str(e).lower():
+                    log.warning("Perfil de Chrome tenía candado huérfano; limpiando y reintentando...")
+                    self._limpiar_candados_perfil()
+                    self._ctx = self._pw.chromium.launch_persistent_context(
+                        user_data_dir=self.perfil_dir,
+                        headless=False,
+                        viewport={"width": 1360, "height": 860},
+                        args=["--disable-blink-features=AutomationControlled"],
+                    )
+                else:
+                    raise
             self._page = self._ctx.pages[0] if self._ctx.pages else self._ctx.new_page()
+            self.restaurar_sesion()
 
+        self._configurar_timeouts()
         return self._page
 
     def abrir_kingdeportes(self):
@@ -141,9 +236,10 @@ class AsistenteKingDeportes:
             try:
                 if "kingdeportes.com/altenar" not in (page.url or ""):
                     log.info("Abriendo KingDeportes...")
-                    page.goto(URL_DEPORTES, wait_until="domcontentloaded", timeout=45000)
+                    page.goto(URL_DEPORTES, wait_until="domcontentloaded", timeout=35000)
                     _pausa(1.8, 2.8)
                 page.bring_to_front()
+                self.guardar_sesion()
                 return page
             except Exception as e:
                 if intento == 0 and _es_error_navegador_cerrado(e):
@@ -171,13 +267,22 @@ class AsistenteKingDeportes:
     def _buscar_y_abrir_partido(self, page, evento: str) -> bool:
         """Usa el buscador nativo de Altenar para encontrar y abrir la ficha del partido."""
         buscador = page.locator(SEL_BUSCADOR).first
-        buscador.wait_for(state="visible", timeout=20000)
+        try:
+            buscador.wait_for(state="visible", timeout=12000)
+        except Exception:
+            log.info("Buscador no visible; recargando KingDeportes Deportes...")
+            try:
+                page.goto(URL_DEPORTES, wait_until="domcontentloaded", timeout=30000)
+                _pausa(1.8, 2.6)
+                buscador.wait_for(state="visible", timeout=12000)
+            except Exception:
+                return False
 
         for termino in terminos_busqueda(evento):
             log.info("Buscando '%s' en KingDeportes...", termino)
-            buscador.click()
+            buscador.click(timeout=8000)
             _pausa(0.25, 0.45)
-            buscador.fill("")
+            buscador.fill("", timeout=8000)
             _pausa(0.2, 0.35)
             buscador.type(termino, delay=random.randint(55, 105))
             _pausa(2.0, 2.8)
@@ -414,6 +519,7 @@ class AsistenteKingDeportes:
             page.bring_to_front()
         except Exception:
             pass
+        self.guardar_sesion()
         cuota = agregadas[0].get("cuota") if len(agregadas) == 1 else f"{len(agregadas)} selecciones"
         necesita_login = any(k in texto_boton.lower() for k in ("sign in", "iniciar", "login", "entrar"))
         resumen_sel = ", ".join(a["etiqueta"] for a in agregadas)
