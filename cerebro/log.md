@@ -298,6 +298,7 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - `herramientas/actualizador.py` (+ `bots_ejecucion.json`): cada PC corre sus bots desde `~/HQ_bots/repo`, que solo avanza a commits de main con `verificar` y `secretos` en verde, probados antes en ese PC; reinicia el bot, espera su latido y si falla vuelve solo a la anterior. ADR [[0005 Actualización automática de los bots]], guía [[Actualizador automático]].
 - Analista 1.7.0: latido local para el actualizador y `ejecucion` en el latido a HQ. HQ 0.20.0: «Al día / Atrasado» y «Se actualiza solo / a mano» en `/bots` (hay que correr `dashboard/supabase/bots_ejecucion.sql` una vez).
 - Probado: 23 tests del actualizador (rama sin unir, CI rojo/pendiente, sin red, cambios a mano, versión que no arranca/no late/se cae → vuelta atrás, PC roto no culpa a la versión, auto-actualización y lanzador) + prueba real contra GitHub. `verificar.py` ahora también corre `herramientas/tests`.
+- Lector y Asistente guardan su sesión de Chrome en `datos/` dentro de su carpeta: la copia de ejecución la usa por enlace (no se pierde) y no se instalan solos (`auto: false`).
 - Falta: que Samuel e Italo lo instalen (1 paso, ver la guía).
 - versión: analista_apuestas 1.7.0 · dashboard 0.20.0
 
