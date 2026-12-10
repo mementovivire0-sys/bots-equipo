@@ -63,9 +63,10 @@
       return i ? i.currentSrc || i.src || "" : "";
     };
     const [gl, gv] = H.marcadorDe(txt($(".detailScore__wrapper")));
-    const estadoTxt = txt($(".detailScore__status")) || txt($(".fixedHeaderDuel__detailStatus"));
-    const tiempo = txt($(".eventAndAddedTime")) || txt($(".eventTime"));
-    const minuto = /\d/.test(tiempo) ? tiempo : "";
+    // En vivo .detailScore__status trae «1st Half6:53»: el estado va en .fixedHeaderDuel__detailStatus
+    // y el reloj en .eventTime (v0.17.1).
+    const estadoTxt = txt($(".fixedHeaderDuel__detailStatus")) || txt($(".detailScore__status"));
+    const minuto = H.minutoDe(txt($(".eventTime")) || txt($(".eventAndAddedTime")));
     const migas = $$('[data-testid="wcl-breadcrumbsItem"]').map(txt).filter(Boolean);
     return {
       local: nombre(casa),
