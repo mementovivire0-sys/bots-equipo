@@ -15,6 +15,7 @@ Memoria compartida de los 3 devs y sus IAs. **Las IAs leen esto primero.** Una l
 - [[Copytrading]] — bot de copytrading (esperando código)
 - [[Lector de jugadas]] — jugada diaria del grupo de WhatsApp → HQ
 - [[Dashboard]] — panel general (por empezar)
+- [[Espejo en vivo]] — Flashscore/WhoScored → HQ con la extensión HQ Espejo (tabla espejo_partidos)
 
 ## Conceptos
 - [[Flujo de trabajo]] — empezar → cambio + test → publicar (equipo.py se turna solo)

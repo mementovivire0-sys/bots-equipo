@@ -11,6 +11,7 @@
     {"id": "finanzas", "titulo": "Finanzas", "icono": "finanzas", "href": "/finanzas", "shopify": "Finances"},
     {"id": "leaderboard", "titulo": "Leaderboard", "icono": "fuentes", "href": "/leaderboard", "shopify": "Customers"},
     {"id": "jugada", "titulo": "Jugada del día", "icono": "analitica", "href": "/analitica/jugada-del-dia", "shopify": "Live View (partido)"},
+    {"id": "espejo", "titulo": "Espejo en vivo", "icono": "analitica", "href": "/analitica/espejo", "shopify": "Live View (Flashscore/WhoScored)"},
     {"id": "historial", "titulo": "Historial de jugadas", "icono": "analitica", "href": "/analitica/historial", "shopify": "Reports (jugadas)"}
   ],
   "canales_titulo": "",
