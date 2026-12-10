@@ -41,22 +41,23 @@ export function Tarjeta({ titulo, accion, children, pie, sinPadding, style, id }
   );
 }
 
-export function Boton({ children, tipo, icono, href, id, onClick, ...resto }) {
-  const clase = `boton ${tipo || ""} ${!children ? "icono" : ""}`;
+export function Boton({ children, tipo, tam, icono, href, id, onClick, type, className = "", ...resto }) {
+  const clase = `boton ${tipo || ""} ${tam === "sm" ? "sm" : ""} ${!children ? "icono" : ""} ${className}`.trim();
+  const tamIcono = tam === "sm" ? 14 : 16;
   const dentro = (
     <>
-      {icono ? <Icono nombre={icono} tam={16} /> : null}
+      {icono ? <Icono nombre={icono} tam={tamIcono} /> : null}
       {children}
     </>
   );
   if (href)
     return (
-      <Link href={href} className={clase} id={id}>
+      <Link href={href} className={clase} id={id} onClick={onClick} {...resto}>
         {dentro}
       </Link>
     );
   return (
-    <button className={clase} id={id} onClick={onClick} {...resto}>
+    <button type={type || "button"} className={clase} id={id} onClick={onClick} {...resto}>
       {dentro}
     </button>
   );

@@ -35,7 +35,7 @@ function WebFija({ ejemplo }) {
     setOk(valor ? "✅ Guardada. Los mini navegadores la abrirán solos." : "✅ Sin web fija.");
   };
   return (
-    <Tarjeta titulo="⚙️ Web fija del mini navegador">
+    <div>
       <p className="chico suave" style={{ marginTop: 0 }}>
         Se abre sola al desplegar el mini navegador de un partido (si no tiene ya otra web) y con el botón 🏠.
         Para que caiga directo en el partido, pon en la dirección las piezas de la tarjeta (clic para añadirlas):
@@ -56,8 +56,8 @@ function WebFija({ ejemplo }) {
         Así quedaría con <b>{ejemplo.local} vs {ejemplo.visitante}</b>: {vista ? <a className="enlace" href={vista} target="_blank" rel="noopener">{vista}</a> : "—"}
       </p>
       {ok ? <p className="chico">{ok}</p> : null}
-      <p className="chico suave">Lo que navegas se queda solo en este navegador: el panel no lo guarda ni lo envía.</p>
-    </Tarjeta>
+      <p className="chico suave" style={{ marginBottom: 0 }}>Lo que navegas se queda solo en este navegador: el panel no lo guarda ni lo envía.</p>
+    </div>
   );
 }
 
@@ -108,7 +108,7 @@ export default function JugadaDelDia() {
   const ejemplo = partidos[0] ? { ...partidos[0], liga: "", hora: "", mercado: "" } : { local: "Aston Villa", visitante: "PSG", liga: "Champions League", fecha: hoy(), hora: "21:00", mercado: "1X2" };
 
   return (
-    <Pagina titulo="Jugada del día" volver="/analitica" ancho="estrecha" subtitulo="Partido en vivo con datos de ESPN (gratis), estadísticas y mini navegador">
+    <Pagina titulo="Jugada del día" subtitulo="Partido en vivo con datos de ESPN (gratis), estadísticas y mini navegador">
       <div className="pila">
         {/* v0.8.0: las jugadas del grupo, solas (lector de WhatsApp + DeepSeek, comprobadas en ESPN) */}
         {!HQ_ACTIVO ? (
@@ -179,11 +179,11 @@ export default function JugadaDelDia() {
           </div>
         </Tarjeta>
 
-        {/* v0.7.4: Rafa, 8 dic «haz que el mini navegador igual aparezca»: uno general, siempre visible y abierto,
-            aunque no haya partidos. Los de cada partido siguen dentro de su tarjeta. */}
+        {/* v0.7.4: Rafa, 8 dic «haz que el mini navegador igual aparezca»: uno general, siempre visible,
+            plegado por defecto para no saturar la vista. Los de cada partido siguen dentro de su tarjeta. */}
         {listo ? (
           <Tarjeta>
-            <MiniNavegador id="general" info={{ ...ejemplo, liga: "", hora: "", mercado: "" }} abiertoPorDefecto />
+            <MiniNavegador id="general" info={{ ...ejemplo, liga: "", hora: "", mercado: "" }} abiertoPorDefecto={false} />
           </Tarjeta>
         ) : null}
 
@@ -196,7 +196,16 @@ export default function JugadaDelDia() {
           <PartidoVivo key={p.id} partido={p} onQuitar={() => guardar(partidos.filter((x) => x.id !== p.id))} />
         ))}
 
-        {listo ? <WebFija ejemplo={ejemplo} /> : null}
+        {listo ? (
+          <details className="tarjeta" style={{ padding: "10px 14px" }}>
+            <summary className="chico suave" style={{ cursor: "pointer", fontWeight: 500 }}>
+              ⚙️ Ajustes del mini navegador (web fija)
+            </summary>
+            <div style={{ marginTop: 10 }}>
+              <WebFija ejemplo={ejemplo} />
+            </div>
+          </details>
+        ) : null}
       </div>
     </Pagina>
   );

@@ -53,7 +53,7 @@ function Previa({ v, p }) {
         </div>
       ) : null}
       {(v.no_juegan || []).length ? (
-        <div className="esp-h2h" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 8 }}>
+        <div className="esp-bajas-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 8 }}>
           {[["local", p.local], ["visitante", p.visitante]].map(([lado, nombre]) => (
             <div key={lado}>
               <div className="fzG">Bajas · {nombre}</div>
@@ -233,6 +233,7 @@ export default function EspejoPartido({ p }) {
     ["ws", "WhoScored", Boolean(d.whoscored)],
   ].filter((x) => x[2]);
   const [actual, setActual] = useState((pestanas[0] || [])[0] || "");
+  const activa = pestanas.some(([k]) => k === actual) ? actual : (pestanas[0] || [])[0] || "";
   if (d.diagnostico && !pestanas.length) {
     return (
       <p className="chico suave">
@@ -246,15 +247,15 @@ export default function EspejoPartido({ p }) {
     <div>
       <div className="fzTabs">
         {pestanas.map(([k, t]) => (
-          <button key={k} type="button" className={actual === k ? "on" : ""} onClick={() => setActual(k)}>{t}</button>
+          <button key={k} type="button" className={activa === k ? "on" : ""} onClick={() => setActual(k)}>{t}</button>
         ))}
       </div>
-      {actual === "resumen" ? <Resumen d={d} p={p} /> : null}
-      {actual === "stats" ? <Barras grupos={d.estadisticas} local={p.local} visitante={p.visitante} /> : null}
-      {actual === "alin" ? <Alineaciones a={d.alineaciones} p={p} /> : null}
-      {actual === "jug" ? <Jugadores j={d.jugadores} /> : null}
-      {actual === "h2h" ? <H2H h={d.h2h} /> : null}
-      {actual === "ws" ? <WhoScored w={d.whoscored} p={p} /> : null}
+      {activa === "resumen" ? <Resumen d={d} p={p} /> : null}
+      {activa === "stats" ? <Barras grupos={d.estadisticas} local={p.local} visitante={p.visitante} /> : null}
+      {activa === "alin" ? <Alineaciones a={d.alineaciones} p={p} /> : null}
+      {activa === "jug" ? <Jugadores j={d.jugadores} /> : null}
+      {activa === "h2h" ? <H2H h={d.h2h} /> : null}
+      {activa === "ws" ? <WhoScored w={d.whoscored} p={p} /> : null}
     </div>
   );
 }

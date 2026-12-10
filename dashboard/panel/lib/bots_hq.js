@@ -10,20 +10,38 @@ export function esBotVivo(ultimoLatidoIso, ventanaSegundos = 180) {
 }
 
 export async function cargarEstadoBots() {
-  if (!SUPABASE_ACTIVO || !supabase) return { ok: false, bots: [], comandos: [], gruposConfig: {} };
-  const [{ data: bots, error: e1 }, { data: comandos, error: e2 }, { data: gCfg }] = await Promise.all([
+  if (!SUPABASE_ACTIVO || !supabase) {
+    return { ok: false, bots: [], comandos: [], gruposConfig: {}, gruposError: false };
+  }
+  const [{ data: bots, error: e1 }, { data: comandos, error: e2 }, { data: gCfg, error: e3 }] = await Promise.all([
     supabase.from("bots_estado").select("*").order("actualizado_en", { ascending: false }),
     supabase.from("bots_comandos").select("*").order("creado_en", { ascending: false }).limit(15),
     supabase.from("bots_grupos_config").select("bot_id, grupos_ids"),
   ]);
   if (e1 || e2) {
-    return { ok: false, error: (e1 || e2)?.message || "Error leyendo bots", bots: [], comandos: [], gruposConfig: {} };
+    return {
+      ok: false,
+      error: (e1 || e2)?.message || "Error leyendo bots",
+      bots: [],
+      comandos: [],
+      gruposConfig: {},
+      gruposError: Boolean(e3),
+    };
   }
   const gruposConfig = {};
-  for (const row of gCfg || []) {
-    gruposConfig[row.bot_id] = Array.isArray(row.grupos_ids) ? row.grupos_ids.map(Number).filter(Number.isFinite) : [];
+  if (!e3) {
+    for (const row of gCfg || []) {
+      gruposConfig[row.bot_id] = Array.isArray(row.grupos_ids) ? row.grupos_ids.map(Number).filter(Number.isFinite) : [];
+    }
   }
-  return { ok: true, bots: bots || [], comandos: comandos || [], gruposConfig };
+  return {
+    ok: true,
+    bots: bots || [],
+    comandos: comandos || [],
+    gruposConfig,
+    gruposError: Boolean(e3),
+    gruposErrorMensaje: e3?.message || "",
+  };
 }
 
 export async function guardarGruposBot({ botId, gruposIds, usuario }) {
@@ -77,13 +95,23 @@ export async function enviarComandoBot({ botId, comando, usuario, payload = {} }
   return { ok: true };
 }
 
-export async function cargarOrdenesBoleto(limite = 20) {
+export async function cargarOrdenesBoleto(usuarioId = null, limite = 20) {
   if (!SUPABASE_ACTIVO || !supabase) return { ok: false, ordenes: [] };
-  const { data, error } = await supabase
+  let uid = usuarioId;
+  let lim = limite;
+  if (typeof usuarioId === "number") {
+    lim = usuarioId;
+    uid = null;
+  }
+  let query = supabase
     .from("ordenes_boleto")
     .select("*")
     .order("creado_en", { ascending: false })
-    .limit(limite);
+    .limit(lim);
+  if (uid) {
+    query = query.eq("usuario_id", uid);
+  }
+  const { data, error } = await query;
   if (error) return { ok: false, error: error.message, ordenes: [] };
   return { ok: true, ordenes: data || [] };
 }

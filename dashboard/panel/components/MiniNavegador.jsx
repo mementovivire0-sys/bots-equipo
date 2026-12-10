@@ -160,9 +160,8 @@ export default function MiniNavegador({ id, info, abiertoPorDefecto = false }) {
           {libre ? "🔓 Sin protección" : "🔒 Protegido"}
         </button>
       </div>
-      <div className="fila envolver chico suave" style={{ marginBottom: 6 }}>
-        Si se ve en blanco o sale una carita triste, esta web no se deja mostrar aquí:
-        <button type="button" className="boton primario" onClick={() => { const n = mnNorm(txt) || u; if (n) window.open(n, "_blank", "noopener"); }}>↗ Abrir aparte</button>
+      <div className="chico suave" style={{ marginBottom: 6 }}>
+        Si se ve en blanco o sale una carita triste, esta web no se deja mostrar aquí: usa «↗ Abrir aparte» arriba.
       </div>
       {!u ? (
         <div className="suave mn-vacio">Pega la URL arriba (por ejemplo el directo de YouTube) y pulsa Ir.</div>

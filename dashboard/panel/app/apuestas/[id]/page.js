@@ -7,16 +7,19 @@ import { useState } from "react";
 import Icono from "@/components/Icono";
 import { Boton, Datos, Insignia, Miniatura, Pagina, Tarjeta, Vacio } from "@/components/ui";
 import { useSesion } from "@/components/SesionContext";
-import { FUENTES, MOVIMIENTOS } from "@/lib/demo";
 import { dinero, fecha, pct, unidades } from "@/lib/formato";
 
 export default function DetalleApuesta() {
   const { id } = useParams();
   const { usuario, datosVista, marcarResultado } = useSesion();
-  const lista = datosVista.movimientos.length ? datosVista.movimientos : MOVIMIENTOS;
-  const m =
-    lista.find((x) => String(x.numero) === String(id) || String(x.dbId) === String(id)) ||
-    MOVIMIENTOS.find((x) => String(x.numero) === String(id));
+  const lista = datosVista.movimientos;
+  const idDecodificado = decodeURIComponent(String(id || ""));
+  const m = lista.find(
+    (x) =>
+      String(x.numero) === idDecodificado ||
+      String(x.dbId) === idDecodificado ||
+      String(x.id) === idDecodificado
+  );
   const [nota, setNota] = useState("");
   const [notas, setNotas] = useState([]);
 
@@ -29,7 +32,7 @@ export default function DetalleApuesta() {
       </Pagina>
     );
 
-  const fuente = FUENTES.find((f) => f.id === m.fuenteId);
+  const rutaDe = (x) => `/apuestas/${encodeURIComponent(x.numero ?? x.dbId ?? x.id)}`;
   const i = lista.indexOf(m);
   const anterior = i >= 0 ? lista[i + 1] : null;
   const siguiente = i > 0 ? lista[i - 1] : null;
@@ -55,9 +58,9 @@ export default function DetalleApuesta() {
       subtitulo={`${fecha(m.fecha)} · desde ${m.fuente}`}
       acciones={
         <>
-          <Boton icono="copiar">Duplicar</Boton>
-          {anterior ? <Boton icono="flecha_izq" href={`/apuestas/${anterior.numero}`} aria-label="Anterior" /> : null}
-          {siguiente ? <Boton icono="flecha_der" href={`/apuestas/${siguiente.numero}`} aria-label="Siguiente" /> : null}
+          <Boton href="/apuestas">Todas las apuestas</Boton>
+          {anterior ? <Boton icono="flecha_izq" href={rutaDe(anterior)} aria-label="Anterior" /> : null}
+          {siguiente ? <Boton icono="flecha_der" href={rutaDe(siguiente)} aria-label="Siguiente" /> : null}
         </>
       }
     >
@@ -77,7 +80,8 @@ export default function DetalleApuesta() {
               </div>
             </div>
             {puedeLiquidar ? (
-              <div className="fila" style={{ marginTop: 16, justifyContent: "flex-end" }}>
+              <div className="fila" style={{ marginTop: 16, justifyContent: "flex-end", gap: 8 }}>
+                <Boton onClick={() => marcarResultado(m, "Nula")}>Marcar nula</Boton>
                 <Boton onClick={() => marcarResultado(m, m.tipo === "Operación" ? "Cerrada en pérdida" : "Perdida")}>Marcar perdida</Boton>
                 <Boton tipo="primario" onClick={() => marcarResultado(m, m.tipo === "Operación" ? "Cerrada en ganancia" : "Ganada")}>Marcar ganada</Boton>
               </div>
@@ -95,20 +99,22 @@ export default function DetalleApuesta() {
             />
           </Tarjeta>
 
-          {m.tipo === "Apuesta" ? (
+          {m.tipo === "Apuesta" && (m.cuotaJusta != null || m.ev != null) ? (
             <Tarjeta titulo="Análisis de la IA" accion={<Insignia>{m.veredicto}</Insignia>}>
               <Datos
                 filas={[
-                  ["Cuota justa (sin margen de la casa)", m.cuotaJusta],
-                  ["Valor esperado (EV)", <span className={m.ev >= 0 ? "sube" : "baja"}>{pct(m.ev, true)}</span>],
-                  ["Stake sugerido (Kelly fraccional)", unidades(m.stakeU)],
+                  ["Cuota justa (sin margen de la casa)", m.cuotaJusta ?? "—"],
+                  ["Valor esperado (EV)", m.ev != null ? <span className={m.ev >= 0 ? "sube" : "baja"}>{pct(m.ev, true)}</span> : "—"],
+                  ["Stake sugerido (Kelly fraccional)", m.stakeU != null ? unidades(m.stakeU) : dinero(m.stake)],
                 ]}
               />
-              <p className="suave" style={{ marginTop: 12 }}>
-                {m.ev >= 0
-                  ? "La cuota ofrecida está por encima de la probabilidad real estimada: a la larga, este tipo de apuesta debería dar ganancia."
-                  : "La cuota ofrecida está por debajo de lo que vale: a la larga, este tipo de apuesta pierde dinero."}
-              </p>
+              {m.ev != null ? (
+                <p className="suave" style={{ marginTop: 12 }}>
+                  {m.ev >= 0
+                    ? "La cuota ofrecida está por encima de la probabilidad real estimada: a la larga, este tipo de apuesta debería dar ganancia."
+                    : "La cuota ofrecida está por debajo de lo que vale: a la larga, este tipo de apuesta pierde dinero."}
+                </p>
+              ) : null}
             </Tarjeta>
           ) : null}
 
@@ -153,17 +159,14 @@ export default function DetalleApuesta() {
 
         <div className="pila">
           <Tarjeta titulo="Fuente">
-            {fuente ? (
-              <div className="pila" style={{ gap: 8 }}>
-                <Link href={`/fuentes/${fuente.id}`} className="enlace">{fuente.nombre}</Link>
-                <span className="suave">{fuente.tipo} · {fuente.picks} picks</span>
-                <span>ROI <span className={fuente.roi >= 0 ? "sube fuerte" : "baja fuerte"}>{pct(fuente.roi, true)}</span> · acierto {pct(fuente.acierto)}</span>
-              </div>
-            ) : null}
+            <div className="pila" style={{ gap: 6 }}>
+              <span className="fuerte">{m.fuente || "Manual"}</span>
+              <Link href="/apuestas" className="enlace chico">Ver historial de apuestas →</Link>
+            </div>
           </Tarjeta>
           <Tarjeta titulo="Casa / exchange">
             <div className="pila" style={{ gap: 6 }}>
-              <Link href="/casas" className="enlace">{m.casa}</Link>
+              <span className="fuerte">{m.casa || "—"}</span>
               <span className="suave">Bot: {m.bot === "copytrading" ? "Copytrading" : "Analista de apuestas"}</span>
             </div>
           </Tarjeta>

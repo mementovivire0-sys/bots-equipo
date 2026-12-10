@@ -279,7 +279,7 @@ export default function Login() {
             title={conSonido ? "Silenciar sonidos" : "Activar sonidos"}
             onClick={() => setConSonido(alternarSonidos())}
           >
-            <span>{conSonido ? "🔊" : "🔇"}</span>
+            <Icono nombre={conSonido ? "sonido" : "silencio"} tam={15} />
             <span>{conSonido ? "Sonido" : "Silencio"}</span>
           </button>
         </div>
@@ -585,7 +585,7 @@ export default function Login() {
                     {ultimoMetodo === "codigo" ? (
                       <span className="auth-etiqueta-pill">Último uso</span>
                     ) : (
-                      <span className="auth-etiqueta-pill">Sin contraseña</span>
+                      <span className="auth-etiqueta-pill neutra">Sin contraseña</span>
                     )}
                     <IconoCorreo />
                     Entrar con código al correo
@@ -667,10 +667,12 @@ export default function Login() {
       </div>
 
       <footer className="auth-pie">
-        HeadQuarters (HQ) · Acceso privado del equipo ·{" "}
-        <a href="/privacidad" style={{ color: "#9ca3af", textDecoration: "none" }}>Privacidad</a>
-        {" · "}
-        <a href="/terminos" style={{ color: "#9ca3af", textDecoration: "none" }}>Términos</a>
+        <span>HeadQuarters (HQ) · Acceso privado del equipo</span>
+        <span className="auth-pie-enlaces">
+          <a href="/privacidad">Privacidad</a>
+          <span aria-hidden="true">·</span>
+          <a href="/terminos">Términos</a>
+        </span>
       </footer>
     </div>
   );

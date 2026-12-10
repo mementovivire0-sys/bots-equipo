@@ -2,6 +2,7 @@
 
 // FINANZAS — bankroll y movimientos 100% reales del socio activo guardados en Supabase (sin relleno de demo.js).
 import { useState } from "react";
+import Link from "next/link";
 import { Banner, Boton, Insignia, Pagina, Tarjeta } from "@/components/ui";
 import { useSesion } from "@/components/SesionContext";
 import { dinero, fecha } from "@/lib/formato";
@@ -61,7 +62,14 @@ export default function Finanzas() {
           </Tarjeta>
         ) : null}
 
-        <Tarjeta titulo={alcance === "personal" ? `Saldo actual de ${usuario?.nombre}` : "Saldo consolidado del equipo"}>
+        <Tarjeta
+          titulo={alcance === "personal" ? `Saldo actual de ${usuario?.nombre}` : "Saldo consolidado del equipo"}
+          accion={
+            <Link href="/configuracion" className="enlace chico">
+              Ajustar Kelly y casa por defecto →
+            </Link>
+          }
+        >
           <div className="fila entre envolver" style={{ gap: 16 }}>
             <div>
               <div style={{ fontSize: 26, fontWeight: 650, letterSpacing: "-0.02em" }} className="num">
@@ -82,7 +90,15 @@ export default function Finanzas() {
           </div>
         </Tarjeta>
 
-        <Tarjeta titulo="Movimientos recientes" sinPadding={recientes.length > 0}>
+        <Tarjeta
+          titulo="Movimientos recientes"
+          accion={
+            <Link href="/apuestas" className="enlace chico">
+              Ver y liquidar en Apuestas →
+            </Link>
+          }
+          sinPadding={recientes.length > 0}
+        >
           {recientes.length === 0 ? (
             <p className="suave" style={{ margin: 0 }}>
               Sin movimientos registrados todavía. Cuando entres en una apuesta o registres una entrada, aparecerá aquí.
@@ -104,7 +120,11 @@ export default function Finanzas() {
                   {recientes.map((m) => (
                     <tr key={m.dbId || m.id}>
                       <td className="suave chico">{fecha(m.fecha)}</td>
-                      <td className="fuerte">{m.titulo}</td>
+                      <td className="fuerte">
+                        <Link href={`/apuestas/${encodeURIComponent(m.numero ?? m.dbId ?? m.id)}`} className="enlace">
+                          {m.titulo}
+                        </Link>
+                      </td>
                       <td><Insignia>{m.casa}</Insignia></td>
                       <td><Insignia>{m.estado}</Insignia></td>
                       <td className="derecha num">{dinero(m.stake)}</td>

@@ -3,6 +3,7 @@
 // CONFIGURACIÓN (estilo Shopify) — ajustes reales de tu cuenta en HeadQuarters:
 // alertas sonoras EV+, casa por defecto, gestión de Kelly y grupos ocultos.
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useSesion } from "@/components/SesionContext";
 import { Boton, Insignia, Pagina, Tarjeta } from "@/components/ui";
 import { PREFS_DEFECTO, guardarPreferencias, leerPreferencias } from "@/lib/preferencias";
@@ -153,6 +154,16 @@ export default function Configuracion() {
                     <option value={0.35}>0.35× Kelly (Equilibrado)</option>
                     <option value={0.5}>0.50× Kelly (Agresivo)</option>
                   </select>
+                </div>
+
+                <div className="fila entre" style={{ paddingTop: 12, borderTop: "1px solid var(--borde)", flexWrap: "wrap", gap: 10 }}>
+                  <div>
+                    <div className="fuerte">Bankroll inicial</div>
+                    <div className="chico suave">Actualiza tu capital base y revisa tu saldo disponible en Finanzas.</div>
+                  </div>
+                  <Link href="/finanzas" className="enlace fuerte">
+                    Editar mi bankroll →
+                  </Link>
                 </div>
               </div>
             </Tarjeta>

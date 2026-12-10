@@ -102,6 +102,7 @@ export default function Espejo() {
   const [abiertos, setAbiertos] = useState({});
   const [filtro, setFiltro] = useState("todos");
   const [ahora, setAhora] = useState(0);
+  const [mostrarConectar, setMostrarConectar] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -138,10 +139,17 @@ export default function Espejo() {
   return (
     <Pagina
       titulo="Espejo en vivo"
-      volver="/analitica"
-      ancho="estrecha"
       insignia={enVivo ? <span className="esp-vivo" style={{ marginLeft: 8 }}>● {enVivo} en vivo</span> : null}
       subtitulo="Flashscore y WhoScored dentro de HQ: lo que abres en tu Chrome llega aquí al instante (y a los bots)."
+      acciones={
+        <button
+          type="button"
+          className={`boton${mostrarConectar ? " primario" : ""}`}
+          onClick={() => setMostrarConectar((v) => !v)}
+        >
+          🔌 Conectar extensión
+        </button>
+      }
     >
       <div className="pila">
         {!ESPEJO_ACTIVO ? (
@@ -153,6 +161,8 @@ export default function Espejo() {
           </Banner>
         ) : null}
 
+        {mostrarConectar ? <Conectar nombre={nombre} /> : null}
+
         <div className="pestanas">
           {[["todos", "Todos"], ["vivo", "En vivo"], ["flashscore", "Flashscore"], ["whoscored", "WhoScored"]].map(([k, t]) => (
             <button key={k} type="button" className={`pestana ${filtro === k ? "activa" : ""}`} onClick={() => setFiltro(k)}>{t}</button>
@@ -161,21 +171,32 @@ export default function Espejo() {
 
         {res === null ? <p className="suave">Cargando…</p> : null}
         {res && res.ok && !partidos.length ? (
-          <Vacio titulo="Todavía no llegó ningún partido" texto="Abre un partido en Flashscore o WhoScored con la extensión HQ Espejo conectada." />
+          <Vacio
+            titulo="Todavía no llegó ningún partido"
+            texto="Abre un partido en Flashscore o WhoScored con la extensión HQ Espejo conectada."
+            accion={
+              !mostrarConectar ? (
+                <button type="button" className="boton primario" onClick={() => setMostrarConectar(true)}>
+                  🔌 Conectar extensión
+                </button>
+              ) : null
+            }
+          />
         ) : null}
         {partidos.map((p) => (
           <Partido key={p.id} p={p} ahora={ahora} abierto={Boolean(abiertos[p.id])} alternar={() => setAbiertos((a) => ({ ...a, [p.id]: !a[p.id] }))} />
         ))}
 
-        <Conectar nombre={nombre} />
-
-        <Tarjeta titulo="🤖 Para los bots">
-          <p className="chico" style={{ margin: 0 }}>
+        <details className="tarjeta" style={{ padding: "10px 14px" }}>
+          <summary className="chico suave" style={{ cursor: "pointer", fontWeight: 500 }}>
+            🤖 Para los bots (información técnica)
+          </summary>
+          <p className="chico" style={{ margin: "10px 0 0" }}>
             Todo queda en la tabla <code>espejo_partidos</code> de Supabase (una fila por partido y fuente; <code>datos</code> trae
             incidentes, estadísticas, alineaciones con notas, jugadores, H2H y lo de WhoScored). Los bots la leen con su
             clave <i>service_role</i>, igual que <code>jugadas_hq</code>.
           </p>
-        </Tarjeta>
+        </details>
       </div>
     </Pagina>
   );
