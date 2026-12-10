@@ -1,5 +1,10 @@
 # Cambios — asistente_boleto
 
+## 1.1.3 · 2026-12-10 · Samuel
+- **Sesión persistente de KingDeportes (`kingdeportes.py` + `asistente.py`):** guarda y restaura las cookies de KingDeportes/Altenar en `datos/sesion_kingdeportes.json` (convirtiendo cookies de sesión temporal en persistentes de 7 días) y envía un keep-alive silencioso cada 8 minutos para evitar que el casino cierre la sesión por inactividad o al reiniciar el bot.
+- **Anti-bloqueos (`kingdeportes.py` + `puente_supabase.py`):** `_pagina_viva()` usa timeout corto de 2.5s (`wait_for_function`), el contexto aplica timeout por defecto de 15s, limpia `SingletonLock` huérfanos si Chrome se cerró de golpe y `liberar_ordenes_atascadas()` destraba automáticamente cualquier orden que quedara en `en_proceso` (aviso `A006`).
+- Probado: `pytest bots/asistente_boleto/tests` (13 tests) y `herramientas/verificar.py`.
+
 ## 1.1.2 · 2026-12-10 · Samuel
 - **Recuperación automática si se cierra Chrome o la pestaña de KingDeportes (`kingdeportes.py`):** soluciona el error `Page.bring_to_front: Target page, context or browser has been closed` comprobando con `_pagina_viva()` si la pestaña sigue realmente activa; si el usuario cerró la pestaña o la ventana, reabre automáticamente la pestaña o Chrome y continúa preparando el boleto sin fallar (aviso `A005`).
 - Probado: `pytest bots/asistente_boleto/tests` (12 tests, incluido `test_recuperacion_pestana_y_navegador_cerrado`) y `herramientas/verificar.py`.

@@ -656,17 +656,25 @@ export default function Senales() {
                       </select>
                     </div>
                     <div style={{ flex: "1 1 240px", display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
-                      {casaElegida === "KingDeportes" ? (
-                        <Boton
-                          tipo="primario"
-                          onClick={() => prepararEnKingDeportes(m)}
-                          disabled={enviandoOrden[m.id] || ordenesPorSenal[m.id]?.estado === "en_proceso"}
-                        >
-                          {enviandoOrden[m.id]
-                            ? "Enviando…"
-                            : `Preparar en KingDeportes (${dinero(montoFinal || 0)})`}
-                        </Boton>
-                      ) : null}
+                      {casaElegida === "KingDeportes" ? (() => {
+                        const ord = ordenesPorSenal[m.id];
+                        const tsOrd = ord?.actualizado_en || ord?.creado_en;
+                        const edadMs = tsOrd ? Date.now() - new Date(tsOrd).getTime() : 0;
+                        const enProcesoReciente = ord?.estado === "en_proceso" && edadMs < 45000;
+                        return (
+                          <Boton
+                            tipo="primario"
+                            onClick={() => prepararEnKingDeportes(m)}
+                            disabled={enviandoOrden[m.id] || enProcesoReciente}
+                          >
+                            {enviandoOrden[m.id]
+                              ? "Enviando…"
+                              : ord?.estado === "en_proceso" && !enProcesoReciente
+                                ? `Reintentar en KingDeportes (${dinero(montoFinal || 0)})`
+                                : `Preparar en KingDeportes (${dinero(montoFinal || 0)})`}
+                          </Boton>
+                        );
+                      })() : null}
                       {estadoReg[m.id]?.estado === "ok" ? (
                         <span className="chico fuerte" style={{ color: "#047857", alignSelf: "center" }}>
                           ✓ Registrada ({dinero(estadoReg[m.id].monto)}) ·{" "}

@@ -98,14 +98,26 @@ def bucle_principal():
     log.info("Asistente de Boleto · KingDeportes v%s iniciado.", leer_version())
     log.info("Abriendo Chrome con tu perfil persistente (si es la 1ª vez, inicia sesión en KingDeportes).")
     asistente.abrir_kingdeportes()
+    puente.liberar_ordenes_atascadas(max_seg=0)
     puente.latir("activo")
 
     ultimo_latido = time.time()
+    ultimo_keepalive = time.time()
+    ultima_limpieza = time.time()
     try:
         while True:
-            if time.time() - ultimo_latido >= 45:
+            ahora = time.time()
+            if ahora - ultimo_latido >= 45:
                 puente.latir("activo")
-                ultimo_latido = time.time()
+                ultimo_latido = ahora
+
+            if ahora - ultimo_keepalive >= 480:
+                asistente.mantener_sesion_viva()
+                ultimo_keepalive = ahora
+
+            if ahora - ultima_limpieza >= 60:
+                puente.liberar_ordenes_atascadas(max_seg=120)
+                ultima_limpieza = ahora
 
             ordenes = puente.leer_ordenes_pendientes()
             for orden in ordenes:
@@ -115,6 +127,7 @@ def bucle_principal():
     except KeyboardInterrupt:
         log.info("Cerrando Asistente de Boleto...")
     finally:
+        asistente.guardar_sesion()
         asistente.cerrar()
 
 

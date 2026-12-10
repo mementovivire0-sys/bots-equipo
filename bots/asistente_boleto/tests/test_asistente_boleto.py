@@ -240,3 +240,42 @@ def test_recuperacion_pestana_y_navegador_cerrado(monkeypatch):
     assert pagina_ok.al_frente is True
 
 
+def test_guardar_y_restaurar_sesion_y_liberar_atascadas(tmp_path):
+    # A006: cookies de sesión (-1) se guardan como persistentes y se restauran al reiniciar
+    from kingdeportes import AsistenteKingDeportes
+
+    class CtxFake:
+        def __init__(self):
+            self.cookies_guardadas = [
+                {"name": "sid", "value": "abc", "domain": ".kingdeportes.com", "path": "/", "expires": -1},
+                {"name": "otro", "value": "xyz", "domain": ".google.com", "path": "/", "expires": -1},
+            ]
+            self.restauradas = []
+
+        def cookies(self):
+            return self.cookies_guardadas
+
+        def add_cookies(self, lista):
+            self.restauradas.extend(lista)
+
+    perfil = tmp_path / "datos" / "perfil_chrome"
+    asistente = AsistenteKingDeportes(perfil_dir=str(perfil))
+    ctx = CtxFake()
+    asistente._ctx = ctx
+
+    assert asistente.guardar_sesion() is True
+    assert os.path.isfile(asistente.sesion_archivo)
+
+    ctx2 = CtxFake()
+    asistente._ctx = ctx2
+    assert asistente.restaurar_sesion() is True
+    assert len(ctx2.restauradas) == 1
+    assert ctx2.restauradas[0]["name"] == "sid"
+    assert ctx2.restauradas[0]["expires"] > 0
+
+    # Sin claves de Supabase, liberar_ordenes_atascadas devuelve 0 sin fallar
+    p = PuenteSupabase({})
+    assert p.liberar_ordenes_atascadas(max_seg=0) == 0
+
+
+
