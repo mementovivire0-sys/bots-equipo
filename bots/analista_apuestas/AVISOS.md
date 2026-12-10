@@ -10,3 +10,4 @@
 - **A006 — Se reinicia solo** cuando cambia un `.py` o `config.json` (`Iniciar_Bot.bat` lo vuelve a abrir). Un error de sintaxis = bucle de reinicios: corre los tests antes.
 - **A007 — Matemática protegida.** `devig_power`, `calcular_stake`, `_anclar`, `calcular` y `clave_pick` deciden qué se publica como BUENA APUESTA. Cualquier cambio necesita test con números.
 - **A008 — Datos de picks** en `~/.analista_apuestas/picks.db`. Si cambias tablas de `db.py`, la migración debe conservar los datos viejos.
+- **A009 — Flashscore vía HQ Espejo.** `espejo.py` solo lee/escribe `espejo_partidos` y `espejo_pedidos` en Supabase; los datos los trae la extensión de Chrome de Rafa (dashboard/extension_espejo). Nunca pidas Flashscore directo desde el bot (bloquean bots y Rafa lo decidió así, aviso A004 del dashboard). Si Chrome está cerrado, el análisis sigue sin Flashscore tras `espejo_espera_seg`.

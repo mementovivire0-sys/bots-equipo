@@ -26,6 +26,10 @@ Datos de partido de **Flashscore** y **WhoScored** dentro de HQ y para los bots,
 - WhoScored: `whoscored` (equipos con nota media, formación, estadísticas sumadas por minuto, jugadores con nota y MVP,
   eventos) o `diagnostico` si la página no trajo el Match Centre.
 
+## Pedidos del Analista (dashboard 0.18.0 · Analista 1.6.0)
+- El Analista (`bots/analista_apuestas/espejo.py`) pide cada partido de fútbol en `espejo_pedidos`; la extensión lo busca en una pestaña de fondo (`buscador_flashscore.js`) y lo lee; el bot lo recibe resumido en `contexto.flashscore_por_seleccion` (bajas, forma, tabla, H2H, previa, alineaciones, stats en vivo).
+- Necesita el Chrome de Rafa abierto con la extensión. Si no, el bot espera 90 s y sigue sin Flashscore.
+
 ## Límites conocidos
 - Necesita el PC con Chrome encendido y la pestaña del partido abierta.
 - Si las webs cambian su página, hay que ajustar el lector (aviso naranja en la página / «no encontré los datos»).

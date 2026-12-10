@@ -39,6 +39,21 @@ igual("cambio", H.tipoIncidente("incidents_substitution", ""), "cambio");
 igual("gol", H.tipoIncidente("incidents_soccer-ball", ""), "gol");
 igual("autogol", H.tipoIncidente("incidents_soccer-ball-own-goal", ""), "autogol");
 
+// Buscar el partido que pide el Analista (v0.18.0)
+igual("iniciales SG", H.parecidoEquipo("Union Saint-Gilloise", "Royale Union SG") >= 0.9, true);
+igual("PSG", H.parecidoEquipo("Paris Saint Germain", "PSG") >= 0.9, true);
+igual("Lyon ≠ Lille", H.parecidoEquipo("Lyon", "Lille"), 0);
+igual("partido directo", H.parecidoPartido("Lyon", "Union Saint-Gilloise", "Lyon", "Royale Union SG"), 1);
+igual("partido al revés", H.parecidoPartido("Union Saint-Gilloise", "Lyon", "Lyon", "Royale Union SG") < 1, true);
+igual("otro partido", H.parecidoPartido("Arsenal", "Real Madrid", "Lyon", "Royale Union SG") < 0.5, true);
+igual("días hoy", H.diasHasta("2026-12-09T20:00:00", "2026-12-09T08:00:00"), 0);
+igual("días mañana", H.diasHasta("2026-12-10T16:00:00", "2026-12-09T23:00:00"), 1);
+igual("días sin fecha", H.diasHasta("", "2026-12-09T08:00:00"), null);
+igual("forma", JSON.stringify(H.formaDe(["FORM", "14.", "Lyon", "W", "L", "D", "W", "L", "6.", "Royale Union SG", "W", "W", "D", "W", "W"])),
+  JSON.stringify([{ pos: 14, equipo: "Lyon", forma: "WLDWL" }, { pos: 6, equipo: "Royale Union SG", forma: "WWDWW" }]));
+igual("fila tabla", JSON.stringify(H.filaTabla("6.|Royale Union SG|5|3|2|0|12:4|8|11|?|D|W|W|D|W".split("|"))),
+  JSON.stringify({ pos: 6, equipo: "Royale Union SG", pj: 5, g: 3, e: 2, p: 0, goles: "12:4", dif: "8", pts: 11, forma: "DWWDW" }));
+
 // Minuto en vivo (reloj de Flashscore → minuto de fútbol)
 igual("reloj → minuto", H.minutoDe("6:53"), "7'");
 igual("reloj añadido", H.minutoDe("45+1:23"), "45+2'");

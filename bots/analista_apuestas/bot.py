@@ -54,6 +54,7 @@ import formato  # noqa: E402
 from cuotas import Cuotas  # noqa: E402
 from db import DB  # noqa: E402
 from estadisticas import Estadisticas  # noqa: E402
+from espejo import EspejoFlashscore  # noqa: E402
 from puente_hq import PuenteHQ, construir_fila_senal  # noqa: E402
 
 RUTA_CFG = os.path.join(CARPETA, "config.json")
@@ -315,6 +316,7 @@ async def main():
     except OSError:
         version_bot = "1.1.0"
     puente = PuenteHQ(cfg, version=version_bot)
+    espejo = EspejoFlashscore(puente, cfg)   # datos de Flashscore vía HQ Espejo (v1.6.0)
 
     api_id, api_hash = api_telegram(cfg)
     if not api_id:
@@ -736,7 +738,16 @@ async def main():
         }
         if sesgo_bot:
             contexto["sesgo_historico_bot"] = sesgo_bot
+        fs = []
+        if espejo.activo:   # Flashscore (bajas, forma, tabla, H2H, previa, stats en vivo) — v1.6.0
+            fs = await asyncio.gather(*[espejo.contexto(s, formato.inicio_ts(s, m, e_))
+                                        for s, m, e_ in list(zip(sels, mercados, ests))[:4]])
+            fs = [x for x in fs if x]
+            if fs:
+                contexto["flashscore_por_seleccion"] = fs
         an = await ia.analizar(pick, mercados, contexto, ahora_txt(), estadisticas=ests)
+        if isinstance(an, dict):
+            an.setdefault("_meta", {})["flashscore_ok"] = bool(fs)
         c = formato.calcular(pick, mercados, an, cfg, estadisticas=ests)
         origen = {
             "tipster": tipster,
@@ -767,7 +778,7 @@ async def main():
             "cuota": c["cuota"], "prob": c["p"], "p_ia_cruda": c["p_ia_cruda"],
             "prob_mercado": c["p_mercado"], "ev": c["ev"], "tuvo_web": 1 if c["web_ok"] else 0,
             "confianza": c["conf"], "veredicto": c["veredicto"], "stake": c["stake"],
-            "datos": {"pick": pick, "mercados": mercados, "estadisticas": ests, "analisis": an},
+            "datos": {"pick": pick, "mercados": mercados, "estadisticas": ests, "analisis": an, "flashscore": fs},
             "fuentes": [fuente], "link": origen["link"]})
         if puente.activo:
             try:

@@ -221,6 +221,36 @@
     }));
   }
 
+  /** Secciones del resumen por título («Will not play», «Form»…): el bloque que las contiene. */
+  function seccion(re) {
+    const h = $$('[data-testid="wcl-headerSection-text"]').find((x) => re.test(txt(x)));
+    let n = h;
+    for (let i = 0; n && i < 6; i++) {
+      n = n.parentElement;
+      if (n && (n.innerText || "").length > txt(h).length + 10) return n;
+    }
+    return null;
+  }
+
+  /** Resumen previo: texto de la previa, bajas, forma y puesto en la tabla (v0.18.0). */
+  function leerPrevia() {
+    const res = {};
+    const pv = $(".section--preview") || seccion(/preview|previa/i);
+    if (pv) res.texto = H.limpiar((pv.innerText || "").replace(/^\s*flashscore preview\s*/i, "")).slice(0, 4000);
+    const nj = seccion(/will not play|missing players|no jugar|bajas|ausentes/i);
+    if (nj) {
+      res.no_juegan = $$('[data-testid^="wcl-lineupsParticipantGeneral-"]', nj).map((e) => {
+        const l = (e.innerText || "").split("\n").map(H.limpiar).filter(Boolean);
+        return { lado: /right/.test(e.getAttribute("data-testid")) ? "visitante" : "local", jugador: l[0] || "", motivo: l.slice(1).join(" ") };
+      }).filter((x) => x.jugador);
+    }
+    const fo = seccion(/^form$|^forma$/i);
+    if (fo) res.forma = H.formaDe((fo.innerText || "").split("\n"));
+    const filas = $$(".table__row--selected").map((r) => H.filaTabla((r.innerText || "").split("\n"))).filter(Boolean);
+    if (filas.length) res.tabla = filas;
+    return Object.keys(res).length ? res : null;
+  }
+
   function leerInfo() {
     const el = $('[data-testid="wcl-summaryMatchInformation"]');
     if (!el) return null;
@@ -262,6 +292,8 @@
     if (h2h) datos.h2h = h2h;
     const info = leerInfo();
     if (info) datos.info = info;
+    const previa = leerPrevia();
+    if (previa) datos.previa = previa;
     delete cab.escudos;
     return { fuente: "flashscore", partido_id: pid, url: urlPartido(pid), ...cab, datos };
   }
@@ -366,6 +398,8 @@
     } finally {
       estado.rotando = false;
       pintarAviso();
+      // Si esta pestaña la abrió la extensión por un pedido del bot, fondo.js la cierra al terminar.
+      try { chrome.runtime.sendMessage({ tipo: "ciclo_listo", partido_id: idPartido() }, () => void chrome.runtime.lastError); } catch (e) { /* extensión recargada */ }
     }
   }
 

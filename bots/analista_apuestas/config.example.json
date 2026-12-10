@@ -49,6 +49,10 @@
   "busquedas_web_por_pick": 3,
   // Tope de analisis por dia (para controlar el gasto).
   "max_analisis_por_dia": 120,
+  // Datos de Flashscore vía HQ Espejo (extensión de Chrome en el PC de Rafa). Necesita supabase_url/service_key.
+  "usar_flashscore": true,
+  // Cuánto espera (segundos) a que la extensión lea el partido antes de analizar sin Flashscore.
+  "espejo_espera_seg": 90,
 
   // --- Criterios (Value Betting Puro) ----------------------------------
   // Valor minimo para marcar una apuesta como BUENA (0.03 = 3% de ventaja con referencia de mercado).

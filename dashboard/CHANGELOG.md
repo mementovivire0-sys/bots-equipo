@@ -1,5 +1,11 @@
 # Cambios — dashboard
 
+## 0.18.0 · 2026-12-09 · Rafa
+- **Espejo para el Analista.** Nueva tabla `espejo_pedidos` (`supabase/espejo_pedidos.sql`, correr después de `espejo_hq.sql`): el Analista pide un partido y la extensión lo toma con su llave (`espejo_tomar_pedido` / `espejo_cerrar_pedido`, security definer, `for update skip locked`).
+- Extensión 1.1.0: `buscador_flashscore.js` busca el partido en la lista del día (pasa de día, abre ligas plegadas, compara nombres con iniciales: «Union SG» = «Union Saint-Gilloise») en una pestaña de fondo que abre y cierra `fondo.js`. Interruptor nuevo en la ventanita. El lector ahora lee la **previa**: texto de Flashscore, bajas («Will not play»), forma, puesto en la tabla.
+- HQ: la ficha del Espejo muestra forma, bajas, tabla y la previa.
+- Probado: `pruebas/prueba_node.js` (11 casos nuevos), `pytest dashboard/tests` (2 tests nuevos de seguridad), `next build`; selectores revisados en Flashscore real (Lyon–Royale Union SG).
+
 ## 0.17.2 · 2026-12-09 · Rafa
 - Espejo: la asistencia salía «((Zegarra M.))» porque Flashscore ya trae los paréntesis. Se quitan al leer (extensión 1.0.2) y al pintar (para lo ya guardado).
 - Probado en vivo de punta a punta con Perú–Panamá (Chrome de Rafa → Supabase → HQ): marcador, minuto, goles, cambios, xG, estadio y árbitro.

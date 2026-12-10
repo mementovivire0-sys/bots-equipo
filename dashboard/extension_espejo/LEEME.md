@@ -34,8 +34,16 @@ Para actualizarla: baja `main` (o `herramientas/actualizar.ps1`) y pulsa ⟳ en 
 | `comun.js` | Funciones sin DOM (fases, valores, WhoScored → HQ). Pruebas: `node pruebas/prueba_node.js` |
 | `lector_flashscore.js` | Lee la página de partido de Flashscore y recorre sus pestañas |
 | `lector_whoscored.js` | Lee el `matchCentreData` de WhoScored; si no lo encuentra, manda un diagnóstico de la estructura |
+| `buscador_flashscore.js` | Solo en la pestaña que abre la extensión por un pedido del Analista: busca el partido en la lista del día y entra |
 | `fondo.js` | Sube a Supabase (`espejo_subir`), latido cada 30 s, no deja que Chrome duerma la pestaña |
 | `ventana.*` | Conectar con el código de HQ, opciones y últimos envíos |
 
 Si Flashscore o WhoScored cambian su página, se ajusta el lector correspondiente (el aviso de la página se pone
 naranja o HQ muestra «no encontré los datos del partido»).
+
+## Pedidos del Analista (v1.1.0)
+Cuando al Analista de apuestas le llega un pick de fútbol, deja un pedido en Supabase (`espejo_pedidos`). Si este Chrome
+está abierto con la extensión conectada, cada 30 s mira si hay pedidos: abre Flashscore en una **pestaña de fondo**
+(no te quita la tuya), busca el partido, lo lee entero (previa, bajas, forma, tabla, H2H, alineaciones) y la cierra sola.
+El bot espera hasta 90 s; si Chrome está cerrado, analiza sin Flashscore. Se apaga en la ventanita:
+«Buscar solo los partidos que pida el Analista».

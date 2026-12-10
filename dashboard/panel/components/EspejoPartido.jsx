@@ -40,6 +40,40 @@ function Barras({ grupos, local, visitante }) {
   );
 }
 
+/** Antes del partido (v0.18.0): bajas, forma, tabla y la previa de Flashscore — lo que usa el Analista. */
+function Previa({ v, p }) {
+  const bajas = (lado) => (v.no_juegan || []).filter((x) => x.lado === lado);
+  return (
+    <div style={{ marginBottom: 12 }}>
+      {(v.forma || []).length ? (
+        <div className="chico" style={{ marginBottom: 8 }}>
+          {v.forma.map((f) => (
+            <div key={f.equipo}><b>{f.pos ? `${f.pos}. ` : ""}{f.equipo}</b> · forma <span className="esp-forma">{f.forma}</span></div>
+          ))}
+        </div>
+      ) : null}
+      {(v.no_juegan || []).length ? (
+        <div className="esp-h2h" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 8 }}>
+          {[["local", p.local], ["visitante", p.visitante]].map(([lado, nombre]) => (
+            <div key={lado}>
+              <div className="fzG">Bajas · {nombre}</div>
+              {bajas(lado).length ? bajas(lado).map((x) => (
+                <div key={x.jugador} className="chico">{x.jugador} <span className="suave">{x.motivo}</span></div>
+              )) : <div className="chico suave">Ninguna</div>}
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {(v.tabla || []).length ? (
+        <div className="chico suave" style={{ marginBottom: 8 }}>
+          Tabla: {v.tabla.map((t) => `${t.pos}. ${t.equipo} (${t.pts} pts, ${t.goles})`).join(" · ")}
+        </div>
+      ) : null}
+      {v.texto ? <details className="chico"><summary>Previa de Flashscore</summary><p style={{ whiteSpace: "pre-wrap" }}>{v.texto}</p></details> : null}
+    </div>
+  );
+}
+
 function Resumen({ d, p }) {
   const inc = d.incidentes || [];
   const porPeriodo = [];
@@ -51,6 +85,7 @@ function Resumen({ d, p }) {
   const marc = Object.fromEntries((d.periodos || []).map((x) => [x.nombre, x.marcador]));
   return (
     <>
+      {d.previa ? <Previa v={d.previa} p={p} /> : null}
       {porPeriodo.length ? porPeriodo.map((g) => (
         <div key={g.periodo || "p"}>
           <div className="fzG">{g.periodo || "Partido"}{marc[g.periodo] ? ` · ${marc[g.periodo]}` : ""}</div>
@@ -67,7 +102,7 @@ function Resumen({ d, p }) {
             </div>
           ))}
         </div>
-      )) : <div className="suave fz-vacio">Sin incidentes todavía.</div>}
+      )) : d.previa ? null : <div className="suave fz-vacio">Sin incidentes todavía.</div>}
       {d.estadisticas_resumen ? <Barras grupos={d.estadisticas_resumen} local={p.local} visitante={p.visitante} /> : null}
       {d.info ? (
         <div className="chico suave" style={{ marginTop: 10 }}>
@@ -190,7 +225,7 @@ function WhoScored({ w, p }) {
 export default function EspejoPartido({ p }) {
   const d = p.datos || {};
   const pestanas = [
-    ["resumen", "Resumen", Boolean(d.incidentes || d.estadisticas_resumen || d.info)],
+    ["resumen", "Resumen", Boolean(d.incidentes || d.estadisticas_resumen || d.info || d.previa)],
     ["stats", "Estadísticas", Boolean(d.estadisticas)],
     ["alin", "Alineaciones", Boolean(d.alineaciones)],
     ["jug", "Jugadores", Boolean(d.jugadores && d.jugadores.filas && d.jugadores.filas.length)],
