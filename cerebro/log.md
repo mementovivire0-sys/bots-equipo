@@ -307,3 +307,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Arreglado un test que en Linux miraba el proceso antes de que arrancara.
 - versión: sin cambio de módulo (herramientas/)
 - Probado: 25 tests del actualizador en Windows y Linux (CI), prueba real contra GitHub en este PC.
+
+## [2026-12-09] samuel | asistente_boleto | cambio | Emparejador universal de mercados (1X2 con iniciales/posición, DNB, Doble Oportunidad, Córners, Tarjetas, Hándicap y Combinadas)
+- Solucionado el fallo al abrir partidos con nombres abreviados (ej. «Union Saint-Gilloise» ↔ «Royale Union SG») mediante emparejamiento por iniciales y respaldo posicional en mercados `1X2`, `Draw no bet`, `Double chance` y `BTTS`.
+- Añadido soporte para Apuesta sin empate (DNB), Doble Oportunidad, Hándicap/Spread, Totales de córners/tarjetas/remates (con cambio automático de pestaña en Altenar), espera real de carga de mercados y Combinadas (` + `).
+- versión: 1.1.0

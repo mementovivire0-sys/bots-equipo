@@ -1,7 +1,17 @@
 # -*- coding: utf-8 -*-
 """
-Emparejador de partidos y mercados para KingDeportes (Altenar).
+Emparejador universal de partidos y mercados para KingDeportes (Altenar).
 Funciones puras sin navegador para poder probarlas con pytest.
+
+Soporta:
+  - 1X2 / Ganador / Moneyline (por nombre, iniciales o posición 1 / X / 2)
+  - Apuesta sin empate / Draw No Bet (DNB / PK)
+  - Doble oportunidad (1X, X2, 12, "X o empate", "Empate o X")
+  - Totales (Over/Under, Más/Menos) de goles, puntos, córners, tarjetas y remates a puerta
+  - Hándicap / Asian Handicap / Spread (+0.5, -1.5, AH +0.25, etc.)
+  - Ambos equipos marcan (BTTS / GG / NG)
+  - Periodos (1er tiempo / 2do tiempo / partido completo)
+  - Combinadas / Parlays separadas por " + "
 """
 from __future__ import annotations
 
@@ -10,9 +20,10 @@ import unicodedata
 
 
 PALABRAS_RUIDO = {
-    "fc", "cf", "sc", "ac", "cd", "ud", "sd", "rc", "rcd", "ca", "club",
-    "de", "del", "la", "el", "los", "las", "the", "united", "city", "real",
-    "atletico", "sporting", "deportivo", "vs", "v", "u20", "u21", "u23",
+    "fc", "cf", "sc", "ac", "cd", "ud", "sd", "rc", "rcd", "ca", "club", "jk", "fk", "sk",
+    "de", "del", "la", "el", "los", "las", "the", "united", "city", "real", "royale",
+    "atletico", "sporting", "deportivo", "vs", "v", "u20", "u21", "u23", "vfb", "rb", "sv",
+    "gana", "victoria", "triunfo", "ml", "moneyline", "win", "winner", "goles", "goals", "puntos",
 }
 
 
@@ -37,6 +48,16 @@ def separar_equipos(evento: str) -> tuple[str, str]:
     return str(evento).strip(), ""
 
 
+def iniciales_equipo(nombre: str) -> set[str]:
+    """Genera abreviaturas por iniciales (ej. 'Union Saint-Gilloise' -> {'usg', 'sg'})."""
+    palabras = [p for p in re.split(r"[\s-]+", normalizar(nombre)) if p and p not in ("fc", "cf", "sc", "ac", "rc")]
+    out = set()
+    if len(palabras) >= 2:
+        out.add("".join(p[0] for p in palabras))
+        out.add("".join(p[0] for p in palabras[-2:]))
+    return {x for x in out if len(x) >= 2}
+
+
 def terminos_busqueda(evento: str) -> list[str]:
     """Devuelve términos ordenados para buscar el partido en la caja de búsqueda de KingDeportes."""
     local, visita = separar_equipos(evento)
@@ -47,7 +68,7 @@ def terminos_busqueda(evento: str) -> list[str]:
         limpio = re.sub(r"\([^)]*\)", "", eq).strip()
         if limpio:
             candidatos.append(limpio)
-        palabras = [p for p in normalizar(limpio).split() if len(p) >= 4 and p not in PALABRAS_RUIDO]
+        palabras = [p for p in re.split(r"[\s-]+", normalizar(limpio)) if len(p) >= 4 and p not in PALABRAS_RUIDO]
         if palabras:
             mejor = max(palabras, key=len)
             if mejor not in [normalizar(c) for c in candidatos]:
@@ -63,39 +84,90 @@ def terminos_busqueda(evento: str) -> list[str]:
 
 
 def tokens_equipo(nombre: str) -> set[str]:
-    """Tokens representativos de un equipo."""
-    toks = [t for t in normalizar(nombre).split() if len(t) >= 3]
+    """Tokens representativos de un equipo (partiendo guiones como Saint-Gilloise)."""
+    toks = [t for t in re.split(r"[\s-]+", normalizar(nombre)) if len(t) >= 3]
     filtrados = [t for t in toks if t not in PALABRAS_RUIDO]
     return set(filtrados or toks)
+
+
+def similitud_equipo(equipo: str, texto_candidato: str) -> float:
+    """Puntaje 0..1 entre un nombre de equipo y un texto candidato (soporta iniciales como Union SG)."""
+    if not equipo or not texto_candidato:
+        return 0.0
+    n_eq = normalizar(equipo)
+    n_cand = normalizar(texto_candidato)
+    if not n_eq or not n_cand:
+        return 0.0
+    if n_eq in n_cand or (len(n_cand) >= 4 and n_cand in n_eq):
+        return 1.0
+
+    toks_eq = tokens_equipo(equipo)
+    toks_cand = set(re.split(r"[\s-]+", n_cand))
+    if not toks_eq:
+        return 0.0
+
+    aciertos = 0.0
+    inics_eq = iniciales_equipo(equipo)
+    inics_cand = iniciales_equipo(texto_candidato)
+
+    for t in toks_eq:
+        if t in toks_cand:
+            aciertos += 1.0
+        elif any((len(c) >= 4 and (t in c or c in t)) for c in toks_cand):
+            aciertos += 0.85
+
+    score = aciertos / len(toks_eq)
+    # Bono si coinciden iniciales (ej. "Union Saint-Gilloise" vs "Royale Union SG")
+    if (inics_eq & toks_cand) or (inics_cand & toks_eq) or (inics_eq & inics_cand):
+        score = min(1.0, score + 0.45)
+    return min(1.0, score)
 
 
 def puntaje_partido(evento_buscado: str, equipos_candidato: list[str]) -> float:
     """Devuelve un puntaje 0..1 indicando qué tan bien coincide un partido candidato."""
     local, visita = separar_equipos(evento_buscado)
     texto_cand = normalizar(" ".join(equipos_candidato))
-    toks_cand = set(texto_cand.split())
     if not texto_cand:
         return 0.0
 
-    def match_uno(eq: str) -> float:
-        if not eq:
-            return 0.0
-        n = normalizar(eq)
-        if n and n in texto_cand:
-            return 1.0
-        toks = tokens_equipo(eq)
-        if not toks:
-            return 0.0
-        aciertos = sum(1 for t in toks if t in toks_cand or any(t in c or c in t for c in toks_cand if len(c) >= 4))
-        return aciertos / len(toks)
-
-    p1 = match_uno(local)
-    p2 = match_uno(visita) if visita else p1
+    p1 = similitud_equipo(local, texto_cand)
+    p2 = similitud_equipo(visita, texto_cand) if visita else p1
     if visita:
         if p1 == 0 or p2 == 0:
             return (p1 + p2) * 0.25
         return (p1 + p2) / 2.0
     return p1
+
+
+def _detectar_periodo(n: str) -> str:
+    if any(k in n for k in ("1er tiempo", "1st half", "primera mitad", "primer tiempo", "1h", "mt", "al descanso")):
+        return "1h"
+    if any(k in n for k in ("2do tiempo", "2nd half", "segunda mitad", "segundo tiempo", "2h")):
+        return "2h"
+    return "full"
+
+
+def _detectar_lado(texto: str, local: str, visita: str) -> str:
+    """Devuelve 'local', 'visita' o '' según qué equipo del partido aparece en texto."""
+    n = normalizar(texto)
+    s_loc = similitud_equipo(local, n) if local else 0.0
+    s_vis = similitud_equipo(visita, n) if visita else 0.0
+    if s_loc >= 0.4 and s_loc > s_vis:
+        return "local"
+    if s_vis >= 0.4 and s_vis > s_loc:
+        return "visita"
+    if re.search(r"\b(local|home)\b", n):
+        return "local"
+    if re.search(r"\b(visitante|visita|away)\b", n):
+        return "visita"
+    return ""
+
+
+def _limpiar_numero(val: str) -> str:
+    s = str(val).replace(",", ".").strip()
+    if s.endswith(".0"):
+        s = s[:-2]
+    return s
 
 
 def interpretar_seleccion(seleccion: str, evento: str = "") -> dict:
@@ -106,98 +178,247 @@ def interpretar_seleccion(seleccion: str, evento: str = "") -> dict:
     raw = str(seleccion or "").strip()
     n = normalizar(raw)
     local, visita = separar_equipos(evento)
+    periodo = _detectar_periodo(n)
+    lado = _detectar_lado(raw, local, visita)
 
-    # 1. Totales (Over / Under / Más de / Menos de)
-    m_over = re.search(r"(?:over|mas de|mas|\+|o)\s*(\d+(?:[.,]\d+)?)", n)
-    m_under = re.search(r"(?:under|menos de|menos|u)\s*(\d+(?:[.,]\d+)?)", n)
-    if re.search(r"\b(over|mas de|mas)\b", n) and m_over:
-        linea = m_over.group(1).replace(",", ".")
+    # 1. Apuesta sin empate / Draw No Bet (DNB)
+    if any(k in n for k in ("sin empate", "draw no bet", "dnb", "empate no apuesta")):
+        etiquetas = []
+        if lado == "local" and local:
+            etiquetas = [normalizar(local), "1"]
+        elif lado == "visita" and visita:
+            etiquetas = [normalizar(visita), "2"]
+        else:
+            etiquetas = [re.sub(r"\b(apuesta|sin|empate|draw|no|bet|dnb)\b", "", n).strip()]
+        return {
+            "tipo": "dnb",
+            "lado": lado,
+            "periodo": periodo,
+            "pestanas": ["Main", "Principal", "All", "Todos"],
+            "mercados": ["draw no bet", "apuesta sin empate", "empate no apuesta", "dnb"],
+            "etiquetas": [e for e in etiquetas if e],
+            "pos_en_mercado": {2: 0 if lado == "local" else (1 if lado == "visita" else None)},
+        }
+
+    # 2. Doble oportunidad (1X, X2, 12, "X o empate", "Empate o X")
+    m_dc = re.search(r"\b(1x|x2|12)\b", n)
+    tiene_o_empate = bool(re.search(r"\b(o empate|empate o|or draw|draw or)\b", n))
+    if m_dc or tiene_o_empate or "doble oportunidad" in n or "double chance" in n:
+        cod = m_dc.group(1) if m_dc else ""
+        if not cod and tiene_o_empate:
+            if lado == "local":
+                cod = "1x"
+            elif lado == "visita":
+                cod = "x2"
+        etiquetas = [cod] if cod else []
+        pos_map = {}
+        if cod == "1x":
+            pos_map = {3: 0}
+            if local:
+                etiquetas.extend([f"{normalizar(local)} or draw", f"{normalizar(local)} o empate", "1x"])
+        elif cod == "12":
+            pos_map = {3: 1}
+            etiquetas.append("12")
+        elif cod == "x2":
+            pos_map = {3: 2}
+            if visita:
+                etiquetas.extend([f"draw or {normalizar(visita)}", f"empate o {normalizar(visita)}", "x2"])
+        return {
+            "tipo": "doble_oportunidad",
+            "codigo": cod,
+            "lado": lado,
+            "periodo": periodo,
+            "pestanas": ["Main", "Principal", "All", "Todos"],
+            "mercados": ["double chance", "doble oportunidad"],
+            "etiquetas": etiquetas,
+            "pos_en_mercado": pos_map,
+        }
+
+    # 3. Totales (Goles, Puntos, Córners, Tarjetas, Remates a puerta)
+    m_over = re.search(r"\b(?:over|mas de|mas)\s*(\d+(?:[.,]\d+)?)", n) or re.search(r"(?:^|\s)\+(\d+(?:[.,]\d+)?)\s*(?:goles|goals|corners|tarjetas|puntos|remates)", n)
+    m_under = re.search(r"\b(?:under|menos de|menos)\s*(\d+(?:[.,]\d+)?)", n)
+    if m_over or m_under:
+        es_over = bool(m_over)
+        linea = _limpiar_numero((m_over or m_under).group(1))
+        etiquetas = (
+            [f"over {linea}", f"mas de {linea}", f"mas {linea}", f"o {linea}"]
+            if es_over
+            else [f"under {linea}", f"menos de {linea}", f"menos {linea}", f"u {linea}"]
+        )
+
+        if any(k in n for k in ("corner", "esquina")):
+            subtipo = "corners"
+            pestanas = ["Corners", "Córners", "Esquinas", "All", "Todos"]
+            mercados = ["total corners", "corners total", "total de corners", "corners", "tiros de esquina"]
+        elif any(k in n for k in ("tarjeta", "card", "amarilla", "booking")):
+            subtipo = "cards"
+            pestanas = ["Cards", "Tarjetas", "Bookings", "All", "Todos"]
+            mercados = ["total cards", "cards total", "total tarjetas", "tarjetas", "booking"]
+        elif any(k in n for k in ("remate", "tiro a puerta", "tiros a puerta", "shot")):
+            subtipo = "shots"
+            pestanas = ["Shots", "Remates", "Stats", "Estadísticas", "All", "Todos"]
+            mercados = ["shots on target", "total shots on target", "remates a puerta", "tiros a puerta", "total shots"]
+        else:
+            subtipo = "goles"
+            pestanas = ["Main", "Principal", "Totals", "Totales", "All", "Todos"]
+            mercados = ["total", "totales", "goals", "goles", "total points", "puntos totales", "over/under"]
+
         return {
             "tipo": "total",
-            "direccion": "over",
+            "subtipo": subtipo,
+            "direccion": "over" if es_over else "under",
             "linea": linea,
-            "mercados": ["total", "totales", "goals", "goles"],
-            "etiquetas": [f"over {linea}", f"mas de {linea}", f"mas {linea}", f"+{linea}"],
-        }
-    if re.search(r"\b(under|menos de|menos)\b", n) and m_under:
-        linea = m_under.group(1).replace(",", ".")
-        return {
-            "tipo": "total",
-            "direccion": "under",
-            "linea": linea,
-            "mercados": ["total", "totales", "goals", "goles"],
-            "etiquetas": [f"under {linea}", f"menos de {linea}", f"menos {linea}", f"-{linea}"],
+            "periodo": periodo,
+            "pestanas": pestanas,
+            "mercados": mercados,
+            "etiquetas": etiquetas,
         }
 
-    # 2. Ambos equipos marcan (BTTS)
+    # 4. Hándicap / Asian Handicap / Spread (ej. "Arsenal -1.5", "AH +0.25", "Spread +4.5")
+    m_ah = re.search(r"([+-]\d+(?:[.,]\d+)?)", n)
+    if m_ah and (any(k in n for k in ("handicap", "ah", "asian", "asiatico", "spread")) or lado):
+        linea = _limpiar_numero(m_ah.group(1))
+        etiquetas = [linea]
+        if lado == "local" and local:
+            etiquetas.extend([f"{normalizar(local)} {linea}", f"1 {linea}", f"({linea})"])
+        elif lado == "visita" and visita:
+            etiquetas.extend([f"{normalizar(visita)} {linea}", f"2 {linea}", f"({linea})"])
+        return {
+            "tipo": "handicap",
+            "lado": lado,
+            "linea": linea,
+            "periodo": periodo,
+            "pestanas": ["Handicaps", "Hándicaps", "Asian", "Main", "Principal", "All", "Todos"],
+            "mercados": ["asian handicap", "handicap asiatico", "handicap", "hándicap", "spread", "point spread"],
+            "etiquetas": etiquetas,
+        }
+
+    # 5. Ambos equipos marcan (BTTS)
     if any(k in n for k in ("ambos marcan", "ambos anotan", "btts", "both teams to score", "gg", "ng")):
         es_no = bool(re.search(r"\b(no|ng)\b", n))
         return {
             "tipo": "btts",
             "valor": "no" if es_no else "si",
+            "periodo": periodo,
+            "pestanas": ["Main", "Principal", "All", "Todos"],
             "mercados": ["both teams to score", "ambos equipos marcan", "ambos marcan", "gg/ng"],
             "etiquetas": ["no"] if es_no else ["yes", "si"],
+            "pos_en_mercado": {2: 1 if es_no else 0},
         }
 
-    # 3. Doble oportunidad (1X, X2, 12)
-    m_dc = re.search(r"\b(1x|x2|12)\b", n)
-    if m_dc or "doble oportunidad" in n or "double chance" in n:
-        cod = m_dc.group(1) if m_dc else ""
-        etiquetas = [cod] if cod else []
-        if cod == "1x" and local:
-            etiquetas.extend([f"{normalizar(local)} or draw", f"{normalizar(local)} o empate"])
-        elif cod == "x2" and visita:
-            etiquetas.extend([f"draw or {normalizar(visita)}", f"empate o {normalizar(visita)}"])
-        return {
-            "tipo": "doble_oportunidad",
-            "codigo": cod,
-            "mercados": ["double chance", "doble oportunidad"],
-            "etiquetas": etiquetas,
-        }
-
-    # 4. Empate (Draw / X)
+    # 6. Empate (Draw / X)
     if n in ("empate", "draw", "x") or re.search(r"\b(empate|draw)\b", n):
         return {
             "tipo": "1x2",
             "lado": "empate",
-            "mercados": ["1x2", "resultado del partido", "match result", "moneyline", "ganador"],
+            "periodo": periodo,
+            "pestanas": ["Main", "Principal", "All", "Todos"],
+            "mercados": ["1x2", "resultado del partido", "match result", "resultado final", "winner", "ganador"],
             "etiquetas": ["draw", "empate", "x"],
+            "pos_en_mercado": {3: 1},
         }
 
-    # 5. Ganador (1X2 / Moneyline / nombre del equipo)
-    if local and puntaje_partido(local, [raw]) >= 0.5:
+    # 7. Ganador (1X2 / Moneyline / nombre del equipo)
+    if lado in ("local", "visita"):
+        equipo_obj = local if lado == "local" else visita
         return {
             "tipo": "1x2",
-            "lado": "local",
-            "mercados": ["1x2", "resultado del partido", "match result", "moneyline", "winner", "ganador"],
-            "etiquetas": [normalizar(local), "1"],
-        }
-    if visita and puntaje_partido(visita, [raw]) >= 0.5:
-        return {
-            "tipo": "1x2",
-            "lado": "visita",
-            "mercados": ["1x2", "resultado del partido", "match result", "moneyline", "winner", "ganador"],
-            "etiquetas": [normalizar(visita), "2"],
+            "lado": lado,
+            "equipo": equipo_obj,
+            "periodo": periodo,
+            "pestanas": ["Main", "Principal", "All", "Todos"],
+            "mercados": [
+                "1x2", "resultado del partido", "match result", "resultado final",
+                "moneyline", "winner", "ganador", "ganador del partido", "match winner",
+            ],
+            "etiquetas": [normalizar(equipo_obj), "1" if lado == "local" else "2"],
+            "pos_en_mercado": {3: 0 if lado == "local" else 2, 2: 0 if lado == "local" else 1},
         }
 
-    # Genérico: buscar por coincidencia textual directa en la etiqueta del botón
+    # 8. Genérico: búsqueda por coincidencia textual directa
     return {
         "tipo": "texto",
+        "periodo": periodo,
+        "pestanas": ["Main", "Principal", "All", "Todos"],
         "mercados": [],
         "etiquetas": [n],
     }
 
 
+def dividir_combinada(evento: str, seleccion: str) -> list[dict]:
+    """
+    Si la jugada es una combinada ("Combinada de 3" o selección con " + "),
+    separa cada pata en {"evento": ..., "seleccion": ...}.
+    Si es simple, devuelve [{"evento": evento, "seleccion": seleccion}].
+    """
+    sel = str(seleccion or "").strip()
+    ev = str(evento or "").strip()
+    if " + " not in sel and not re.match(r"combinada|parlay", normalizar(ev)):
+        return [{"evento": ev, "seleccion": sel}]
+
+    patas = [p.strip() for p in re.split(r"\s+\+\s+", sel) if p.strip()]
+    if len(patas) <= 1:
+        return [{"evento": ev, "seleccion": sel}]
+
+    resultado = []
+    for pata in patas:
+        # Intentar extraer "Equipo A vs. Equipo B" si viene dentro de la pata
+        m_vs = re.search(r"([A-Za-zÀ-ÿ0-9.'-]+(?:\s+[A-Za-zÀ-ÿ0-9.'-]+){0,3}\s+vs\.?\s+[A-Za-zÀ-ÿ0-9.'-]+(?:\s+[A-Za-zÀ-ÿ0-9.'-]+){0,3})", pata, flags=re.I)
+        if m_vs:
+            ev_pata = m_vs.group(1).strip()
+            sel_pata = pata.replace(m_vs.group(1), "").strip(" -·,") or pata
+            resultado.append({"evento": ev_pata, "seleccion": sel_pata})
+        else:
+            resultado.append({"evento": ev, "seleccion": pata})
+    return resultado
+
+
+def _compatibilidad_mercado(m_dom: str, objetivo: dict) -> float:
+    """Evalúa qué tan compatible es el título del mercado en Altenar con el objetivo."""
+    mercados_obj = [normalizar(m) for m in objetivo.get("mercados") or []]
+    periodo = objetivo.get("periodo", "full")
+    subtipo = objetivo.get("subtipo", "")
+
+    es_mitad = any(x in m_dom for x in ("1st half", "2nd half", "1er tiempo", "2do tiempo", "half", "mitad", "quarter", "cuarto"))
+    es_corner = any(x in m_dom for x in ("corner", "esquina"))
+    es_card = any(x in m_dom for x in ("card", "tarjeta", "booking"))
+    es_shot = any(x in m_dom for x in ("shot", "remate", "tiro"))
+    es_equipo_total = any(x in m_dom for x in ("home total", "away total", "team total", "total local", "total visitante"))
+
+    # Rechazos fuertes por categoría equivocada
+    if periodo == "full" and es_mitad:
+        return -1.0
+    if subtipo == "corners" and not es_corner:
+        return -0.8
+    if subtipo == "cards" and not es_card:
+        return -0.8
+    if subtipo == "shots" and not es_shot:
+        return -0.8
+    if subtipo == "goles" and (es_corner or es_card or es_shot or es_equipo_total):
+        return -1.0
+    if objetivo.get("tipo") in ("1x2", "dnb", "doble_oportunidad", "btts") and (es_corner or es_card or es_shot):
+        return -1.0
+
+    if not mercados_obj:
+        return 0.0
+    if any(m_dom == m for m in mercados_obj):
+        return 0.8
+    if any(m in m_dom for m in mercados_obj):
+        return 0.5
+    return -0.2
+
+
 def elegir_opcion_mercado(objetivo: dict, opciones: list[dict]) -> dict | None:
     """
     Dada una lista de opciones leídas del DOM:
-      [{"mercado": "Total", "etiqueta": "Over 2.5", "cuota": "-110", "indice": 0}, ...]
+      [{"mercado": "1x2", "etiqueta": "Royale Union SG", "cuota": "+210",
+        "indice": 2, "pos_en_mercado": 2, "total_en_mercado": 3}, ...]
     devuelve la mejor coincidencia o None.
     """
-    mercados_obj = [normalizar(m) for m in objetivo.get("mercados") or []]
     etiquetas_obj = [normalizar(e) for e in objetivo.get("etiquetas") or [] if e]
-    if not etiquetas_obj:
-        return None
+    pos_map = objetivo.get("pos_en_mercado") or {}
+    equipo_obj = objetivo.get("equipo") or ""
+    tipo = objetivo.get("tipo", "")
 
     mejor = None
     mejor_score = 0.0
@@ -208,35 +429,40 @@ def elegir_opcion_mercado(objetivo: dict, opciones: list[dict]) -> dict | None:
         if not e_dom:
             continue
 
-        # Coincidencia de etiqueta
+        score_m = _compatibilidad_mercado(m_dom, objetivo)
+        if score_m <= -0.8:
+            continue
+
+        # 1. Coincidencia directa o fuzzy de etiqueta
         score_e = 0.0
         for et in etiquetas_obj:
             if e_dom == et:
                 score_e = max(score_e, 1.0)
-            elif et in e_dom or e_dom in et:
-                # Evitar que "no" coincida dentro de "norwich" o "over 2.5" dentro de "over 12.5"
-                if re.search(rf"(?:^|\s){re.escape(et)}(?:$|\s)", e_dom):
-                    score_e = max(score_e, 0.85)
-                elif len(et) >= 5 and (et in e_dom or e_dom in et):
-                    score_e = max(score_e, 0.65)
+            elif re.search(rf"(?:^|\s){re.escape(et)}(?:$|\s)", e_dom):
+                score_e = max(score_e, 0.9)
+            elif len(et) >= 5 and (et in e_dom or e_dom in et):
+                score_e = max(score_e, 0.72)
+
+        # 2. Similitud de equipo con soporte de iniciales (ej. "Union Saint-Gilloise" -> "Royale Union SG")
+        if equipo_obj and score_e < 0.85:
+            sim = similitud_equipo(equipo_obj, e_dom)
+            if sim >= 0.55:
+                score_e = max(score_e, sim)
+
+        # 3. Respaldo posicional dentro del mercado correcto (ej. 1X2 botón 2 de 3 = visitante)
+        pos_dom = op.get("pos_en_mercado")
+        tot_dom = op.get("total_en_mercado")
+        if score_m >= 0.5 and pos_dom is not None and tot_dom in pos_map and pos_map[tot_dom] == pos_dom:
+            # Si además el tipo es 1x2/dnb/doble_oportunidad/btts, la posición dentro del mercado exacto es muy fiable
+            if tipo in ("1x2", "dnb", "doble_oportunidad", "btts"):
+                score_e = max(score_e, 0.88)
 
         if score_e <= 0:
             continue
-
-        # Bono por mercado compatible (evita elegir "Over 2.5" de 1er tiempo si existe Total del partido)
-        score_m = 0.0
-        if mercados_obj:
-            if any(m_dom == m for m in mercados_obj):
-                score_m = 0.5
-            elif any(m in m_dom for m in mercados_obj):
-                score_m = 0.3
-            # Penalizar mercados de 1ª mitad / 2ª mitad / corners si no se pidieron
-            if any(x in m_dom for x in ("1st half", "2nd half", "1er tiempo", "2do tiempo", "corner", "card", "tarjeta", "mitad")):
-                score_m -= 0.4
 
         total = score_e + score_m
         if total > mejor_score:
             mejor_score = total
             mejor = op
 
-    return mejor if mejor_score >= 0.6 else None
+    return mejor if mejor_score >= 0.65 else None
