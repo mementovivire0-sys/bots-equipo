@@ -1,0 +1,35 @@
+name: desplegar-analista-railway
+# Despliega bots/analista_apuestas automáticamente a Railway (Analista · Samuel)
+# en cada cambio aprobado en main.
+# Requiere el secreto RAILWAY_TOKEN_SAMUEL (Project Token de Railway para production)
+# en Settings -> Secrets and variables -> Actions del repositorio.
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "bots/analista_apuestas/**"
+      - ".github/workflows/desplegar_analista_railway.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Desplegar Analista de apuestas a Railway
+        working-directory: bots/analista_apuestas
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN_SAMUEL }}
+        run: |
+          if [ -z "$RAILWAY_TOKEN" ]; then
+            echo "RAILWAY_TOKEN_SAMUEL no configurado todavía en GitHub Secrets; se omite el despliegue automático."
+            exit 0
+          fi
+          npm install -g @railway/cli
+          railway up --service resplendent-acceptance --detach

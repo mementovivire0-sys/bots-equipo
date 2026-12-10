@@ -316,3 +316,7 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 ## [2026-12-09] samuel | asistente_boleto | arreglo | Reportar estado de ejecución del actualizador automático en HQ → Bots
 - `puente_supabase.py` lee `HQ_EJECUCION_ARCHIVO` y envía `ejecucion` en el latido de `bots_estado` para que el asistente aparezca como «Se actualiza solo» en HQ → Bots.
 - versión: 1.1.1
+
+## [2026-12-09] samuel | .github | cambio | Despliegue automático de Analista · Samuel a Railway vía GitHub Actions
+- Creado `.github/workflows/desplegar_analista_railway.yml`: al publicarse cambios en `bots/analista_apuestas/**` en `main`, despliega automáticamente al servicio `resplendent-acceptance` en Railway usando el secreto `RAILWAY_TOKEN_SAMUEL` (si aún no está configurado, omite sin fallar).
+- versión: workflow inicial
