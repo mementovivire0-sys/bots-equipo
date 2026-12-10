@@ -4,11 +4,13 @@
 // Guarda en Supabase cuando está conectado, o en localStorage separado por usuario en modo demo.
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { lanzarConfeti } from "@/components/Dopamina";
 import Tabla from "@/components/Tabla";
 import { Banner, Boton, Insignia, Metricas, Pagina, Tarjeta } from "@/components/ui";
 import { useSesion } from "@/components/SesionContext";
 import { dinero, fecha, pct } from "@/lib/formato";
 import { PREFS_DEFECTO, leerPreferencias } from "@/lib/preferencias";
+import { sonidoCelebracion } from "@/lib/sonidos";
 
 export default function Apuestas() {
   const { usuario, alcance, datosVista, registrarEntrada, marcarResultado, supabaseActivo } = useSesion();
@@ -37,6 +39,15 @@ export default function Apuestas() {
 
   const lista = datosVista.movimientos;
   const rutaDetalle = (m) => `/apuestas/${encodeURIComponent(m.numero ?? m.dbId ?? m.id)}`;
+
+  const liquidarGanada = async (m) => {
+    const estadoGanado = m.tipo === "Operación" ? "Cerrada en ganancia" : "Ganada";
+    const r = await marcarResultado(m, estadoGanado);
+    if (r?.ok !== false) {
+      sonidoCelebracion();
+      lanzarConfeti();
+    }
+  };
 
   const guardar = async (e) => {
     e.preventDefault();
@@ -94,7 +105,7 @@ export default function Apuestas() {
                 type="button"
                 className="boton"
                 style={{ height: 24, padding: "0 8px", fontSize: 11, color: "var(--sube)" }}
-                onClick={() => marcarResultado(m, m.tipo === "Operación" ? "Cerrada en ganancia" : "Ganada")}
+                onClick={() => liquidarGanada(m)}
               >
                 ✓ Ganada
               </button>

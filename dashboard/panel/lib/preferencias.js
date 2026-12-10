@@ -7,7 +7,15 @@ export const PREFS_DEFECTO = {
   fraccionKelly: 0.25,
   ocultarCaducadas: true,
   gruposOcultos: [],
+  tema: "claro",
+  metaBankroll: 1500,
 };
+
+export function aplicarTemaDocumento(tema) {
+  if (typeof document === "undefined") return;
+  const val = tema === "oscuro" ? "oscuro" : "claro";
+  document.documentElement.dataset.tema = val;
+}
 
 function claveDe(usuarioId) {
   return `hq_prefs_v1_${usuarioId || "anon"}`;
@@ -27,6 +35,7 @@ export function leerPreferencias(usuarioId) {
 export function guardarPreferencias(usuarioId, parcial) {
   const actual = leerPreferencias(usuarioId);
   const siguiente = { ...actual, ...parcial };
+  if (parcial?.tema) aplicarTemaDocumento(siguiente.tema);
   if (typeof window !== "undefined") {
     try {
       localStorage.setItem(claveDe(usuarioId), JSON.stringify(siguiente));

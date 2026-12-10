@@ -266,4 +266,28 @@ def test_puente_bots_supabase_en_hq():
     assert os.path.isfile(os.path.join(PANEL, "public", "avatares", "grupo-vip-diciembre.jpg"))
 
 
+def test_dopamina_y_modo_oscuro_hq():
+    dop = os.path.join(PANEL, "components", "Dopamina.jsx")
+    assert os.path.isfile(dop), "Falta components/Dopamina.jsx"
+    with open(dop, encoding="utf-8") as f:
+        d_txt = f.read()
+    for sym in ("lanzarConfeti", "NumeroAnimado", "MedidorEV", "StepperBoleto", "CurvaGanancias"):
+        assert f"export function {sym}" in d_txt, f"Falta {sym} en Dopamina.jsx"
+    assert "@/lib/demo" not in d_txt
+
+    with open(os.path.join(PANEL, "app", "globals.css"), encoding="utf-8") as f:
+        css = f.read()
+    assert '[data-tema="oscuro"]' in css, "Falta soporte de tema oscuro en globals.css"
+
+    with open(os.path.join(PANEL, "lib", "sonidos.js"), encoding="utf-8") as f:
+        son = f.read()
+    assert "export function sonidoCelebracion" in son
+
+    with open(os.path.join(PANEL, "app", "senales", "page.js"), encoding="utf-8") as f:
+        sen = f.read()
+    assert "/senales/analista-craft" in sen, "Señales debe enlazar limpio al Laboratorio C.R.A.F.T."
+    assert "StepperBoleto" in sen and "MedidorEV" in sen
+
+
+
 

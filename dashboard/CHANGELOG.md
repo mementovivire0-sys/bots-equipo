@@ -1,5 +1,12 @@
 # Cambios — dashboard
 
+## 0.22.0 · 2026-12-10 · Samuel
+- **Dopamina visual y Modo Oscuro Nocturno en HeadQuarters (respaldo previo en tag `respaldo-hq-v0.21.0`):**
+  - **Modo Oscuro / Claro (`globals.css`, `Marco.jsx`, `preferencias.js`, `configuracion/page.js`, `Icono.jsx`):** nuevo tema nocturno de alto contraste con interruptor rápido sol/luna en el menú lateral y selector en Configuración.
+  - **Componentes de dopamina (`components/Dopamina.jsx` + `lib/sonidos.js`):** `<CurvaGanancias />` (curva SVG de beneficio acumulado + `🔥 Racha` + barra de meta de bankroll editable) en Inicio y Finanzas, `<NumeroAnimado />` en KPIs, `<MedidorEV />` + resplandor esmeralda en señales EV+/Súper EV+, `<StepperBoleto />` en vivo de 4 pasos + alerta de bajada de cuota en `/senales`, y `lanzarConfeti()` + `sonidoCelebracion()` al marcar apuesta ganada, confirmar boleto o recibir señal Súper EV+ (`>= +8%`).
+  - Acceso directo limpio a **Laboratorio C.R.A.F.T.** desde la cabecera de `/senales`.
+- Probado: `next build` (35/35 rutas), `pytest dashboard/tests` (39 passed) y `herramientas/verificar.py`.
+
 ## 0.21.0 · 2026-12-10 · Samuel
 - **Renovación visual, organizacional y de UX en todo HeadQuarters (Olas 1, 2 y 3 del enjambre; respaldo en tag `respaldo-hq-v0.20.2`):**
   - **Diseño y navegación (`globals.css`, `Marco.jsx`, `ui.jsx`, `Tabla.jsx`, `Icono.jsx`, `navegacion.json`, `page.js`, `login/page.js`):** menú agrupado en *Operación*, *Partidos en vivo* y *Capital y equipo* con iconos propios; corregido desplegable de búsqueda, popovers móviles y backdrop del drawer; títulos `h1` a `20px`, contraste AA y `:focus-visible` global; retirada la píldora falsa de asistente IA sustituida por accesos rápidos reales en Inicio; deep-link desde la campana de alertas a `/senales?id=...`; pulido de `/login` (iconos SVG en sonido, scrim en footer y badges diferenciados).

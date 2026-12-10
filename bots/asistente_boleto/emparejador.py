@@ -4,14 +4,17 @@ Emparejador universal de partidos y mercados para KingDeportes (Altenar).
 Funciones puras sin navegador para poder probarlas con pytest.
 
 Soporta:
-  - 1X2 / Ganador / Moneyline (por nombre, iniciales o posición 1 / X / 2)
+  - Fútbol, NBA/Baloncesto, Tenis, MLB/Béisbol, NFL/Fútbol Americano y En Vivo
+  - 1X2 / Ganador / Moneyline / Winner (incl. overtime) (por nombre, iniciales o posición 1 / X / 2)
   - Apuesta sin empate / Draw No Bet (DNB / PK)
   - Doble oportunidad (1X, X2, 12, "X o empate", "Empate o X")
-  - Totales (Over/Under, Más/Menos) de goles, puntos, córners, tarjetas y remates a puerta
-  - Hándicap / Asian Handicap / Spread (+0.5, -1.5, AH +0.25, etc.)
+  - Totales (Over/Under, Más/Menos) de goles, puntos, carreras, juegos, córners, tarjetas y remates a puerta
+  - Totales por equipo (Home Total / Away Total)
+  - Hándicap / Asian Handicap / Spread / Run Line (+0.5, -1.5, AH +0.25, +1.75, etc.)
   - Ambos equipos marcan (BTTS / GG / NG)
-  - Periodos (1er tiempo / 2do tiempo / partido completo)
+  - Periodos (1er tiempo / 2do tiempo / partido completo incl. prórroga)
   - Combinadas / Parlays separadas por " + "
+  - Conversión automática de cuotas Americanas (+500 / -225) y Decimales (2.10)
 """
 from __future__ import annotations
 
@@ -24,25 +27,67 @@ PALABRAS_RUIDO = {
     "de", "del", "la", "el", "los", "las", "the", "united", "city", "real", "royale",
     "atletico", "sporting", "deportivo", "vs", "v", "u20", "u21", "u23", "vfb", "rb", "sv",
     "gana", "victoria", "triunfo", "ml", "moneyline", "win", "winner", "goles", "goals", "puntos",
+    "points", "runs", "carreras",
 }
 
 
 def normalizar(texto: str) -> str:
-    """Minúsculas, sin tildes ni símbolos extraños."""
+    """Minúsculas, sin tildes ni símbolos extraños; convierte guiones entre letras en espacio."""
     if not texto:
         return ""
     s = unicodedata.normalize("NFKD", str(texto))
     s = "".join(ch for ch in s if not unicodedata.combining(ch))
     s = s.lower()
+    # Convertir guiones entre palabras ("Ararat-Armenia", "Saint-Gilloise") en espacio,
+    # pero conservar signos de handicap/cuota pegados a dígitos ("-1.5", "+0.5", "-225").
+    s = re.sub(r"(?<=[a-z])[-–—]+(?=[a-z0-9])", " ", s)
+    s = re.sub(r"(?<=[0-9])[-–—]+(?=[a-z])", " ", s)
     s = re.sub(r"[^a-z0-9.+/-]+", " ", s)
     return re.sub(r"\s+", " ", s).strip()
+
+
+def parsear_cuota_decimal(cuota_txt: str | float | int | None) -> float | None:
+    """Convierte una cuota decimal ('2.10', '7,00') o americana ('+500', '-225') a float decimal."""
+    if cuota_txt is None:
+        return None
+    txt = str(cuota_txt).strip().replace(",", ".")
+    if not txt:
+        return None
+    m_am = re.match(r"^([+-]\d+)$", txt)
+    if m_am:
+        am = int(m_am.group(1))
+        if am >= 100:
+            return round(1.0 + am / 100.0, 2)
+        if am <= -100:
+            return round(1.0 + 100.0 / abs(am), 2)
+        return None
+    try:
+        val = float(txt)
+        return round(val, 3) if val > 1.0 else None
+    except ValueError:
+        return None
+
+
+def detectar_deporte_url(deporte: str = "", seleccion: str = "", evento: str = "") -> list[str]:
+    """Devuelve rutas hash de KingDeportes (Altenar) ordenadas para encontrar el partido."""
+    combo = normalizar(f"{deporte} {seleccion} {evento}")
+    if any(k in combo for k in ("nba", "baloncesto", "basketball", "basquet", "ncaa", "euroliga", "euroleague")):
+        return ["#/sport/67", "#/live", "#/overview"]
+    if any(k in combo for k in ("tenis", "tennis", "atp", "wta", "challenger", "itf", "set handicap", "juegos")):
+        return ["#/sport/68", "#/live", "#/overview"]
+    if any(k in combo for k in ("nfl", "futbol americano", "american football", "ncaaf")):
+        return ["#/sport/75", "#/live", "#/overview"]
+    if any(k in combo for k in ("mlb", "beisbol", "baseball", "innings", "extra innings", "run line", "carreras")):
+        return ["#/sport/76", "#/live", "#/overview"]
+    # Fútbol (por defecto): primero el cupón de partidos de hoy (lista 80-200 partidos directos), luego deporte 66 y en vivo
+    return ["#/coupon/66/1", "#/sport/66", "#/live", "#/overview"]
 
 
 def separar_equipos(evento: str) -> tuple[str, str]:
     """Separa 'Equipo A vs Equipo B' o 'Equipo A - Equipo B' en (local, visitante)."""
     if not evento:
         return "", ""
-    partes = re.split(r"\s+(?:vs\.?|v\.?|contra)\s+|\s+[–—-]\s+", str(evento).strip(), maxsplit=1, flags=re.I)
+    partes = re.split(r"\s+(?:vs\.?|v\.?|contra|@)\s+|\s+[–—-]\s+", str(evento).strip(), maxsplit=1, flags=re.I)
     if len(partes) == 2:
         return partes[0].strip(), partes[1].strip()
     return str(evento).strip(), ""
@@ -59,7 +104,7 @@ def iniciales_equipo(nombre: str) -> set[str]:
 
 
 def terminos_busqueda(evento: str) -> list[str]:
-    """Devuelve términos ordenados para buscar el partido en la caja de búsqueda de KingDeportes."""
+    """Devuelve términos ordenados para buscar el partido en KingDeportes."""
     local, visita = separar_equipos(evento)
     candidatos = []
     for eq in (local, visita):
@@ -91,7 +136,7 @@ def tokens_equipo(nombre: str) -> set[str]:
 
 
 def similitud_equipo(equipo: str, texto_candidato: str) -> float:
-    """Puntaje 0..1 entre un nombre de equipo y un texto candidato (soporta iniciales como Union SG)."""
+    """Puntaje 0..1 entre un nombre de equipo y un texto candidato (soporta iniciales y guiones)."""
     if not equipo or not texto_candidato:
         return 0.0
     n_eq = normalizar(equipo)
@@ -117,7 +162,6 @@ def similitud_equipo(equipo: str, texto_candidato: str) -> float:
             aciertos += 0.85
 
     score = aciertos / len(toks_eq)
-    # Bono si coinciden iniciales (ej. "Union Saint-Gilloise" vs "Royale Union SG")
     if (inics_eq & toks_cand) or (inics_cand & toks_eq) or (inics_eq & inics_cand):
         score = min(1.0, score + 0.45)
     return min(1.0, score)
@@ -140,9 +184,9 @@ def puntaje_partido(evento_buscado: str, equipos_candidato: list[str]) -> float:
 
 
 def _detectar_periodo(n: str) -> str:
-    if any(k in n for k in ("1er tiempo", "1st half", "primera mitad", "primer tiempo", "1h", "mt", "al descanso")):
+    if any(k in n for k in ("1er tiempo", "1st half", "primera mitad", "primer tiempo", "1h", "mt", "al descanso", "1er cuarto", "1st quarter", "1st set", "1er set", "first half")):
         return "1h"
-    if any(k in n for k in ("2do tiempo", "2nd half", "segunda mitad", "segundo tiempo", "2h")):
+    if any(k in n for k in ("2do tiempo", "2nd half", "segunda mitad", "segundo tiempo", "2h", "second half", "2nd quarter", "2nd set")):
         return "2h"
     return "full"
 
@@ -165,9 +209,20 @@ def _detectar_lado(texto: str, local: str, visita: str) -> str:
 
 def _limpiar_numero(val: str) -> str:
     s = str(val).replace(",", ".").strip()
-    if s.endswith(".0"):
-        s = s[:-2]
+    if re.match(r"^[+-]?\d+\.0+$", s):
+        s = s.split(".")[0]
     return s
+
+
+def _extraer_numero_linea(texto: str) -> float | None:
+    """Extrae el valor numérico de línea de total o handicap ('Over 2.5' -> 2.5, 'Team +1.75' -> 1.75)."""
+    m = re.search(r"([+-]?\d+(?:[.,]\d+)?)", str(texto or ""))
+    if not m:
+        return None
+    try:
+        return float(m.group(1).replace(",", "."))
+    except ValueError:
+        return None
 
 
 def interpretar_seleccion(seleccion: str, evento: str = "") -> dict:
@@ -193,6 +248,7 @@ def interpretar_seleccion(seleccion: str, evento: str = "") -> dict:
         return {
             "tipo": "dnb",
             "lado": lado,
+            "equipo": local if lado == "local" else (visita if lado == "visita" else ""),
             "periodo": periodo,
             "pestanas": ["Main", "Principal", "All", "Todos"],
             "mercados": ["draw no bet", "apuesta sin empate", "empate no apuesta", "dnb"],
@@ -218,6 +274,8 @@ def interpretar_seleccion(seleccion: str, evento: str = "") -> dict:
                 etiquetas.extend([f"{normalizar(local)} or draw", f"{normalizar(local)} o empate", "1x"])
         elif cod == "12":
             pos_map = {3: 1}
+            if local and visita:
+                etiquetas.extend([f"{normalizar(local)} or {normalizar(visita)}", f"{normalizar(local)} o {normalizar(visita)}"])
             etiquetas.append("12")
         elif cod == "x2":
             pos_map = {3: 2}
@@ -234,9 +292,12 @@ def interpretar_seleccion(seleccion: str, evento: str = "") -> dict:
             "pos_en_mercado": pos_map,
         }
 
-    # 3. Totales (Goles, Puntos, Córners, Tarjetas, Remates a puerta)
-    m_over = re.search(r"\b(?:over|mas de|mas)\s*(\d+(?:[.,]\d+)?)", n) or re.search(r"(?:^|\s)\+(\d+(?:[.,]\d+)?)\s*(?:goles|goals|corners|tarjetas|puntos|remates)", n)
-    m_under = re.search(r"\b(?:under|menos de|menos)\s*(\d+(?:[.,]\d+)?)", n)
+    # 3. Totales (Goles, Puntos NBA/NFL, Carreras MLB, Juegos Tenis, Córners, Tarjetas, Remates a puerta, Equipo)
+    m_over = re.search(r"\b(?:over|mas de|mas|o)\s*(\d+(?:[.,]\d+)?)", n) or re.search(
+        r"(?:^|\s)\+(\d+(?:[.,]\d+)?)\s*(?:goles|goals|corners|tarjetas|bookings|cards|puntos|points|carreras|runs|juegos|games|remates)",
+        n,
+    )
+    m_under = re.search(r"\b(?:under|menos de|menos|u)\s*(\d+(?:[.,]\d+)?)", n)
     if m_over or m_under:
         es_over = bool(m_over)
         linea = _limpiar_numero((m_over or m_under).group(1))
@@ -252,32 +313,65 @@ def interpretar_seleccion(seleccion: str, evento: str = "") -> dict:
             mercados = ["total corners", "corners total", "total de corners", "corners", "tiros de esquina"]
         elif any(k in n for k in ("tarjeta", "card", "amarilla", "booking")):
             subtipo = "cards"
-            pestanas = ["Cards", "Tarjetas", "Bookings", "All", "Todos"]
-            mercados = ["total cards", "cards total", "total tarjetas", "tarjetas", "booking"]
+            pestanas = ["Bookings", "Cards", "Tarjetas", "All", "Todos"]
+            mercados = ["total bookings", "bookings", "total cards", "cards total", "total tarjetas", "tarjetas"]
         elif any(k in n for k in ("remate", "tiro a puerta", "tiros a puerta", "shot")):
             subtipo = "shots"
-            pestanas = ["Shots", "Remates", "Stats", "Estadísticas", "All", "Todos"]
+            pestanas = ["Shots", "Remates", "Stats", "Estadísticas", "Teams", "All", "Todos"]
             mercados = ["shots on target", "total shots on target", "remates a puerta", "tiros a puerta", "total shots"]
+        elif lado in ("local", "visita"):
+            subtipo = "equipo_total"
+            eq_txt = normalizar(local if lado == "local" else visita)
+            etiquetas.extend([f"{eq_txt} over {linea}", f"{eq_txt} under {linea}"])
+            pestanas = ["Teams", "Equipos", "All", "Todos", "Main", "Principal"]
+            mercados = [
+                f"{eq_txt} total",
+                "home total" if lado == "local" else "away total",
+                "total local" if lado == "local" else "total visitante",
+                "team total",
+            ]
         else:
             subtipo = "goles"
             pestanas = ["Main", "Principal", "Totals", "Totales", "All", "Todos"]
-            mercados = ["total", "totales", "goals", "goles", "total points", "puntos totales", "over/under"]
+            mercados = [
+                "total",
+                "totales",
+                "total (incl. overtime)",
+                "total (incl. extra innings)",
+                "total (incl. prorroga)",
+                "total (incl. tiempo extra)",
+                "goals",
+                "goles",
+                "total points",
+                "puntos totales",
+                "total games",
+                "total de juegos",
+                "total runs",
+                "total de carreras",
+                "over/under",
+                "mas/menos",
+            ]
 
         return {
             "tipo": "total",
             "subtipo": subtipo,
             "direccion": "over" if es_over else "under",
             "linea": linea,
+            "lado": lado,
             "periodo": periodo,
             "pestanas": pestanas,
             "mercados": mercados,
             "etiquetas": etiquetas,
         }
 
-    # 4. Hándicap / Asian Handicap / Spread (ej. "Arsenal -1.5", "AH +0.25", "Spread +4.5")
+    # 4. Hándicap / Asian Handicap / Spread / Run Line (ej. "Arsenal -1.5", "AH +0.25", "Spread +4.5")
     m_ah = re.search(r"([+-]\d+(?:[.,]\d+)?)", n)
-    if m_ah and (any(k in n for k in ("handicap", "ah", "asian", "asiatico", "spread")) or lado):
-        linea = _limpiar_numero(m_ah.group(1))
+    if m_ah and (any(k in n for k in ("handicap", "ah", "asian", "asiatico", "spread", "run line")) or lado):
+        raw_num = m_ah.group(1)
+        signo = "+" if raw_num.startswith("+") else ("-" if raw_num.startswith("-") else "")
+        linea = _limpiar_numero(raw_num)
+        if signo and not linea.startswith(("+", "-")):
+            linea = signo + linea
         etiquetas = [linea]
         if lado == "local" and local:
             etiquetas.extend([f"{normalizar(local)} {linea}", f"1 {linea}", f"({linea})"])
@@ -286,10 +380,26 @@ def interpretar_seleccion(seleccion: str, evento: str = "") -> dict:
         return {
             "tipo": "handicap",
             "lado": lado,
+            "equipo": local if lado == "local" else (visita if lado == "visita" else ""),
             "linea": linea,
             "periodo": periodo,
-            "pestanas": ["Handicaps", "Hándicaps", "Asian", "Main", "Principal", "All", "Todos"],
-            "mercados": ["asian handicap", "handicap asiatico", "handicap", "hándicap", "spread", "point spread"],
+            "pestanas": ["Main", "Principal", "Handicaps", "Hándicaps", "Asian", "All", "Todos"],
+            "mercados": [
+                "handicap",
+                "asian handicap",
+                "handicap asiatico",
+                "handicap (incl. overtime)",
+                "handicap (incl. extra innings)",
+                "handicap (incl. prorroga)",
+                "spread",
+                "point spread",
+                "run line",
+                "linea de carreras",
+                "game handicap",
+                "set handicap",
+                "handicap de juegos",
+                "handicap de sets",
+            ],
             "etiquetas": etiquetas,
         }
 
@@ -318,7 +428,7 @@ def interpretar_seleccion(seleccion: str, evento: str = "") -> dict:
             "pos_en_mercado": {3: 1},
         }
 
-    # 7. Ganador (1X2 / Moneyline / nombre del equipo)
+    # 7. Ganador (1X2 / Moneyline / Winner incl. overtime / nombre del equipo)
     if lado in ("local", "visita"):
         equipo_obj = local if lado == "local" else visita
         return {
@@ -328,8 +438,21 @@ def interpretar_seleccion(seleccion: str, evento: str = "") -> dict:
             "periodo": periodo,
             "pestanas": ["Main", "Principal", "All", "Todos"],
             "mercados": [
-                "1x2", "resultado del partido", "match result", "resultado final",
-                "moneyline", "winner", "ganador", "ganador del partido", "match winner",
+                "1x2",
+                "resultado del partido",
+                "match result",
+                "resultado final",
+                "moneyline",
+                "linea de dinero",
+                "winner",
+                "winner (incl. overtime)",
+                "winner (incl. extra innings)",
+                "ganador",
+                "ganador del partido",
+                "match winner",
+                "ganador (incl. prorroga)",
+                "ganador (incl. tiempo extra)",
+                "ganador (incl. entradas extra)",
             ],
             "etiquetas": [normalizar(equipo_obj), "1" if lado == "local" else "2"],
             "pos_en_mercado": {3: 0 if lado == "local" else 2, 2: 0 if lado == "local" else 1},
@@ -362,8 +485,11 @@ def dividir_combinada(evento: str, seleccion: str) -> list[dict]:
 
     resultado = []
     for pata in patas:
-        # Intentar extraer "Equipo A vs. Equipo B" si viene dentro de la pata
-        m_vs = re.search(r"([A-Za-zÀ-ÿ0-9.'-]+(?:\s+[A-Za-zÀ-ÿ0-9.'-]+){0,3}\s+vs\.?\s+[A-Za-zÀ-ÿ0-9.'-]+(?:\s+[A-Za-zÀ-ÿ0-9.'-]+){0,3})", pata, flags=re.I)
+        m_vs = re.search(
+            r"([A-Za-zÀ-ÿ0-9.'-]+(?:\s+[A-Za-zÀ-ÿ0-9.'-]+){0,3}\s+vs\.?\s+[A-Za-zÀ-ÿ0-9.'-]+(?:\s+[A-Za-zÀ-ÿ0-9.'-]+){0,3})",
+            pata,
+            flags=re.I,
+        )
         if m_vs:
             ev_pata = m_vs.group(1).strip()
             sel_pata = pata.replace(m_vs.group(1), "").strip(" -·,") or pata
@@ -378,15 +504,33 @@ def _compatibilidad_mercado(m_dom: str, objetivo: dict) -> float:
     mercados_obj = [normalizar(m) for m in objetivo.get("mercados") or []]
     periodo = objetivo.get("periodo", "full")
     subtipo = objetivo.get("subtipo", "")
+    tipo = objetivo.get("tipo", "")
 
-    es_mitad = any(x in m_dom for x in ("1st half", "2nd half", "1er tiempo", "2do tiempo", "half", "mitad", "quarter", "cuarto"))
-    es_corner = any(x in m_dom for x in ("corner", "esquina"))
-    es_card = any(x in m_dom for x in ("card", "tarjeta", "booking"))
-    es_shot = any(x in m_dom for x in ("shot", "remate", "tiro"))
-    es_equipo_total = any(x in m_dom for x in ("home total", "away total", "team total", "total local", "total visitante"))
+    # Quitar insignias de oferta Altenar que a veces llegan pegadas ("1x2 bb ep" -> "1x2")
+    m_limpio = re.sub(r"\b(?:bb|ep)\b", "", m_dom).strip()
+    m_limpio = re.sub(r"\s+", " ", m_limpio)
 
-    # Rechazos fuertes por categoría equivocada
+    # Detectar mitades/cuartos/sets sin confundir "overtime" / "tiempo extra"
+    es_mitad = any(
+        x in m_limpio
+        for x in (
+            "1st half", "2nd half", "first half", "second half",
+            "1er tiempo", "2do tiempo", "primer tiempo", "segundo tiempo",
+            "primera mitad", "segunda mitad",
+            "1st quarter", "2nd quarter", "3rd quarter", "4th quarter",
+            "1er cuarto", "2do cuarto", "3er cuarto", "4to cuarto",
+            "1st set", "2nd set", "1st inning", "half time", "halftime",
+        )
+    )
+    es_corner = any(x in m_limpio for x in ("corner", "esquina"))
+    es_card = any(x in m_limpio for x in ("card", "tarjeta", "booking"))
+    es_shot = any(x in m_limpio for x in ("shot", "remate", "tiro"))
+    es_equipo_total = any(x in m_limpio for x in ("home total", "away total", "team total", "total local", "total visitante"))
+    es_combo_mercado = ("&" in m_limpio or " bet builder " in f" {m_limpio} " or " and both " in m_limpio or " y ambos " in m_limpio)
+
     if periodo == "full" and es_mitad:
+        return -1.0
+    if tipo in ("1x2", "dnb", "doble_oportunidad", "btts", "total", "handicap") and es_combo_mercado:
         return -1.0
     if subtipo == "corners" and not es_corner:
         return -0.8
@@ -394,16 +538,21 @@ def _compatibilidad_mercado(m_dom: str, objetivo: dict) -> float:
         return -0.8
     if subtipo == "shots" and not es_shot:
         return -0.8
+    if subtipo == "equipo_total" and not es_equipo_total and "total" not in m_limpio:
+        return -0.8
     if subtipo == "goles" and (es_corner or es_card or es_shot or es_equipo_total):
         return -1.0
-    if objetivo.get("tipo") in ("1x2", "dnb", "doble_oportunidad", "btts") and (es_corner or es_card or es_shot):
+    if tipo in ("1x2", "dnb", "doble_oportunidad", "btts") and (es_corner or es_card or es_shot):
         return -1.0
+    # Evitar confundir "Handicap 1x2" (3 vías) con Asian Handicap / Spread (2 vías)
+    if tipo == "handicap" and ("handicap 1x2" in m_limpio or "european" in m_limpio):
+        return -0.9
 
     if not mercados_obj:
         return 0.0
-    if any(m_dom == m for m in mercados_obj):
+    if any(m_limpio == m for m in mercados_obj):
         return 0.8
-    if any(m in m_dom for m in mercados_obj):
+    if any(m in m_limpio for m in mercados_obj):
         return 0.5
     return -0.2
 
@@ -411,7 +560,7 @@ def _compatibilidad_mercado(m_dom: str, objetivo: dict) -> float:
 def elegir_opcion_mercado(objetivo: dict, opciones: list[dict]) -> dict | None:
     """
     Dada una lista de opciones leídas del DOM:
-      [{"mercado": "1x2", "etiqueta": "Royale Union SG", "cuota": "+210",
+      [{"mercado": "1x2", "etiqueta": "Royale Union SG", "cuota": "3.10",
         "indice": 2, "pos_en_mercado": 2, "total_en_mercado": 3}, ...]
     devuelve la mejor coincidencia o None.
     """
@@ -433,6 +582,27 @@ def elegir_opcion_mercado(objetivo: dict, opciones: list[dict]) -> dict | None:
         if score_m <= -0.8:
             continue
 
+        # Validación estricta de línea y dirección para Totales (evita "Over 1" -> "Over 1.5")
+        if tipo == "total":
+            dir_obj = objetivo.get("direccion")
+            es_over_dom = bool(re.search(r"\b(over|mas|o)\b", e_dom))
+            es_under_dom = bool(re.search(r"\b(under|menos|u)\b", e_dom))
+            if dir_obj == "over" and not es_over_dom:
+                continue
+            if dir_obj == "under" and not es_under_dom:
+                continue
+            num_obj = _extraer_numero_linea(objetivo.get("linea"))
+            num_dom = _extraer_numero_linea(e_dom)
+            if num_obj is not None and num_dom is not None and abs(num_obj - num_dom) > 1e-6:
+                continue
+
+        # Validación estricta de línea para Hándicap (evita "+0.5" -> "+1.5")
+        if tipo == "handicap":
+            num_obj = _extraer_numero_linea(objetivo.get("linea"))
+            num_dom = _extraer_numero_linea(e_dom)
+            if num_obj is not None and num_dom is not None and abs(num_obj - num_dom) > 1e-6:
+                continue
+
         # 1. Coincidencia directa o fuzzy de etiqueta
         score_e = 0.0
         for et in etiquetas_obj:
@@ -449,11 +619,18 @@ def elegir_opcion_mercado(objetivo: dict, opciones: list[dict]) -> dict | None:
             if sim >= 0.55:
                 score_e = max(score_e, sim)
 
+        # Para handicap, si coincide tanto el equipo como el número exacto, dar prioridad máxima
+        if tipo == "handicap" and equipo_obj:
+            sim_h = similitud_equipo(equipo_obj, e_dom)
+            num_obj = _extraer_numero_linea(objetivo.get("linea"))
+            num_dom = _extraer_numero_linea(e_dom)
+            if sim_h >= 0.55 and num_obj is not None and num_dom is not None and abs(num_obj - num_dom) <= 1e-6:
+                score_e = max(score_e, 0.96)
+
         # 3. Respaldo posicional dentro del mercado correcto (ej. 1X2 botón 2 de 3 = visitante)
         pos_dom = op.get("pos_en_mercado")
         tot_dom = op.get("total_en_mercado")
         if score_m >= 0.5 and pos_dom is not None and tot_dom in pos_map and pos_map[tot_dom] == pos_dom:
-            # Si además el tipo es 1x2/dnb/doble_oportunidad/btts, la posición dentro del mercado exacto es muy fiable
             if tipo in ("1x2", "dnb", "doble_oportunidad", "btts"):
                 score_e = max(score_e, 0.88)
 

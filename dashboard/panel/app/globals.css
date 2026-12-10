@@ -1859,3 +1859,321 @@ table.fzT { width: 100%; border-collapse: collapse; font-variant-numeric: tabula
     width: auto !important;
   }
 }
+
+/* ==========================================================================
+   HQ v0.22.0 — Dopamina Visual & Modo Oscuro Nocturno ([data-tema="oscuro"])
+   ========================================================================== */
+
+[data-tema="oscuro"] {
+  color-scheme: dark;
+  --exterior: #07080b;
+  --lateral-fondo: #07080b;
+  --lateral-input: #141821;
+  --lateral-activo: #1e2533;
+  --lateral-hover: #141923;
+  --lateral-texto: #cbd5e1;
+  --lateral-texto-suave: #8b95a7;
+
+  --fondo: #0f1218;
+  --superficie: #151922;
+  --superficie-hover: #1b2130;
+  --superficie-hundida: #10141c;
+  --fondo-suave: var(--superficie-hundida);
+  --superficie-seleccionada: #1f2837;
+
+  --texto: #f1f5f9;
+  --texto-suave: #a3b1c6;
+  --texto-tenue: #7e8da4;
+
+  --borde: rgba(255, 255, 255, 0.085);
+  --borde-fuerte: rgba(255, 255, 255, 0.16);
+  --borde-foco: #34d399;
+
+  --marca: #10b981;
+  --marca-oscura: #059669;
+  --sube: #34d399;
+  --baja: #f87171;
+
+  --exito-fondo: rgba(16, 185, 129, 0.18);    --exito-texto: #6ee7b7;
+  --aviso-fondo: rgba(245, 158, 11, 0.18);    --aviso-texto: #fcd34d;
+  --atencion-fondo: rgba(250, 204, 21, 0.16); --atencion-texto: #fde047;
+  --critico-fondo: rgba(239, 68, 68, 0.18);   --critico-texto: #fca5a5;
+  --info-fondo: rgba(56, 189, 248, 0.18);     --info-texto: #7dd3fc;
+  --neutro-fondo: rgba(148, 163, 184, 0.14);  --neutro-texto: #cbd5e1;
+
+  --sombra-tarjeta: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --sombra-flotante: 0 18px 46px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+[data-tema="oscuro"] .contenido {
+  background: var(--fondo);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+[data-tema="oscuro"] .tarjeta,
+[data-tema="oscuro"] .metrica,
+[data-tema="oscuro"] .campo input,
+[data-tema="oscuro"] .campo select,
+[data-tema="oscuro"] .campo textarea,
+[data-tema="oscuro"] select.campo,
+[data-tema="oscuro"] input.campo {
+  background: var(--superficie);
+  color: var(--texto);
+  border-color: var(--borde);
+}
+[data-tema="oscuro"] .boton {
+  background: #1b212d;
+  color: var(--texto);
+  border-color: var(--borde-fuerte);
+}
+[data-tema="oscuro"] .boton:hover {
+  background: #232b3a;
+}
+[data-tema="oscuro"] .boton.primario {
+  background: linear-gradient(180deg, #10b981, #059669);
+  border-color: #10b981;
+  color: #041b12;
+  font-weight: 600;
+}
+[data-tema="oscuro"] .boton.primario:hover {
+  background: linear-gradient(180deg, #34d399, #10b981);
+}
+[data-tema="oscuro"] .boton.plano {
+  background: transparent;
+  border-color: transparent;
+  color: var(--texto-suave);
+}
+[data-tema="oscuro"] .boton.plano:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--texto);
+}
+[data-tema="oscuro"] .pestanas {
+  background: var(--superficie-hundida);
+  border-color: var(--borde);
+}
+[data-tema="oscuro"] .pestana.activa {
+  background: #1f2736;
+  color: #ffffff;
+}
+[data-tema="oscuro"] .tabla thead th {
+  background: var(--superficie-hundida);
+  color: var(--texto-suave);
+  border-bottom-color: var(--borde);
+}
+[data-tema="oscuro"] .tabla tbody tr:hover,
+[data-tema="oscuro"] .lista-item-interactivo:hover,
+[data-tema="oscuro"] .datos-fila:hover,
+[data-tema="oscuro"] .lista-analisis li:hover {
+  background: #1c2432 !important;
+}
+[data-tema="oscuro"] .chips-grupo {
+  background: var(--superficie-hundida);
+  border-bottom-color: var(--borde);
+}
+[data-tema="oscuro"] .chip-grupo {
+  background: var(--superficie);
+  border-color: var(--borde-fuerte);
+  color: var(--texto-suave);
+}
+[data-tema="oscuro"] .chip-grupo:hover {
+  border-color: #34d399;
+  color: #ffffff;
+}
+[data-tema="oscuro"] .chip-grupo.activo {
+  background: #10b981;
+  border-color: #10b981;
+  color: #052015;
+  font-weight: 600;
+}
+[data-tema="oscuro"] .burbuja {
+  background: #10151f;
+  border-color: var(--borde);
+  color: var(--texto);
+}
+[data-tema="oscuro"] .alertas-panel {
+  background: #151922;
+  color: var(--texto);
+  border-color: var(--borde-fuerte);
+}
+[data-tema="oscuro"] .alertas-cabeza,
+[data-tema="oscuro"] .alerta-fila {
+  border-color: var(--borde);
+}
+[data-tema="oscuro"] .alerta-fila:hover {
+  background: #1d2433;
+}
+[data-tema="oscuro"] .codigo {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--texto);
+}
+[data-tema="oscuro"] .banner.info {
+  background: rgba(56, 189, 248, 0.10);
+  border-color: rgba(56, 189, 248, 0.25);
+}
+[data-tema="oscuro"] .banner.aviso {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.30);
+}
+[data-tema="oscuro"] .banner.critico {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.30);
+}
+
+/* Micro-interacciones, brillo EV+ y componentes de dopamina */
+.tarjeta,
+.inicio-kpi,
+.boton {
+  transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 180ms ease, border-color 180ms ease, background 150ms ease;
+}
+.boton:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.tarjeta-ev-plus {
+  border-color: rgba(16, 185, 129, 0.28);
+  box-shadow: 0 2px 14px rgba(16, 185, 129, 0.08);
+}
+.tarjeta-super-ev {
+  border-color: rgba(16, 185, 129, 0.55);
+  box-shadow: 0 6px 24px rgba(16, 185, 129, 0.16), inset 0 1px 0 rgba(52, 211, 153, 0.22);
+}
+
+.senal-fila-ev {
+  box-shadow: inset 3px 0 0 #10b981;
+}
+.senal-fila-super-ev {
+  box-shadow: inset 4px 0 0 #10b981;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.07), transparent 65%);
+}
+
+.medidor-ev {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--superficie-hundida);
+  border: 1px solid var(--borde);
+}
+.medidor-ev.super {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.09), var(--superficie-hundida));
+}
+.medidor-ev-pista {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(120, 130, 145, 0.18);
+  overflow: hidden;
+}
+.medidor-ev-relleno {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #34d399);
+  transition: width 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.medidor-ev.negativo .medidor-ev-relleno {
+  background: linear-gradient(90deg, #f87171, #ef4444);
+}
+
+/* Stepper visual de 4 pasos del asistente de boleto */
+.stepper-boleto {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.stepper-paso {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  font-size: 11.5px;
+  color: var(--texto-tenue);
+  transition: all 200ms ease;
+}
+.stepper-punto {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(148, 163, 184, 0.22);
+  color: var(--texto-suave);
+  flex-shrink: 0;
+}
+.stepper-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stepper-paso.activo {
+  border-color: #18a0fb;
+  color: var(--texto);
+  font-weight: 600;
+}
+.stepper-paso.activo .stepper-punto {
+  background: #18a0fb;
+  color: #ffffff;
+  animation: hqPulsePaso 1.2s ease-in-out infinite;
+}
+.stepper-paso.hecho {
+  border-color: rgba(16, 185, 129, 0.45);
+  color: var(--sube);
+  font-weight: 600;
+}
+.stepper-paso.hecho .stepper-punto {
+  background: #10b981;
+  color: #ffffff;
+}
+.stepper-paso.error {
+  border-color: rgba(239, 68, 68, 0.5);
+  color: var(--baja);
+}
+.stepper-paso.error .stepper-punto {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+@keyframes hqPulsePaso {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(24, 160, 251, 0.5); }
+  50% { box-shadow: 0 0 0 5px rgba(24, 160, 251, 0); }
+}
+
+.curva-vacia {
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--superficie-hundida);
+  border: 1px dashed var(--borde-fuerte);
+  text-align: center;
+}
+.meta-bankroll-caja {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--superficie-hundida);
+  border: 1px solid var(--borde);
+}
+
+.caja-orden-king {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--borde);
+  background: var(--superficie-hundida);
+}
+.caja-orden-king.listo {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.08);
+}
+.caja-orden-king.error {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+@media (max-width: 640px) {
+  .stepper-boleto {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+

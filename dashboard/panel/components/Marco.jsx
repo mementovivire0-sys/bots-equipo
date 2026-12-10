@@ -11,6 +11,7 @@ import Icono from "./Icono";
 import LogoHQ from "./LogoHQ";
 import nav from "@/lib/navegacion.json";
 import { colorDe, hace, iniciales } from "@/lib/formato";
+import { aplicarTemaDocumento, guardarPreferencias, leerPreferencias } from "@/lib/preferencias";
 import { supabase, SUPABASE_ACTIVO } from "@/lib/supabase";
 import { useSesion } from "./SesionContext";
 
@@ -70,7 +71,30 @@ export default function Marco({ children }) {
   const [soloNoLeidas, setSoloNoLeidas] = useState(false);
   const [leidasIds, setLeidasIds] = useState([]);
   const [cuentaAbierta, setCuentaAbierta] = useState(false);
+  const [tema, setTema] = useState("claro");
   const refBusq = useRef(null);
+
+  useEffect(() => {
+    const p = leerPreferencias(usuario?.id);
+    const t = p.tema === "oscuro" ? "oscuro" : "claro";
+    setTema(t);
+    aplicarTemaDocumento(t);
+    const onPrefs = (ev) => {
+      if (ev?.detail?.tema) {
+        const next = ev.detail.tema === "oscuro" ? "oscuro" : "claro";
+        setTema(next);
+        aplicarTemaDocumento(next);
+      }
+    };
+    window.addEventListener("hq:prefs", onPrefs);
+    return () => window.removeEventListener("hq:prefs", onPrefs);
+  }, [usuario?.id]);
+
+  function alternarTema() {
+    const sig = tema === "oscuro" ? "claro" : "oscuro";
+    setTema(sig);
+    guardarPreferencias(usuario?.id, { tema: sig });
+  }
 
   const resultados = useMemo(() => {
     const t = busq.trim().toLowerCase();
@@ -308,6 +332,16 @@ export default function Marco({ children }) {
             >
               <span className="avatar" style={{ background: colorDe(usuario.nombre) }}>{iniciales(usuario.nombre)}</span>
               <span className="cuenta-nombre" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{usuario.nombre}</span>
+            </button>
+            <button
+              type="button"
+              id="boton-tema"
+              className="campana-lateral"
+              aria-label={tema === "oscuro" ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
+              title={tema === "oscuro" ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
+              onClick={alternarTema}
+            >
+              <Icono nombre={tema === "oscuro" ? "sol" : "luna"} tam={16} />
             </button>
             <button
               type="button"

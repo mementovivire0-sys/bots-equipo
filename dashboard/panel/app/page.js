@@ -3,15 +3,28 @@
 // INICIO — HeadQuarters (HQ) estilo Shopify 2026 con datos 100% reales de Supabase (0 relleno de ejemplo).
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CurvaGanancias, NumeroAnimado } from "@/components/Dopamina";
 import { Boton, Insignia, Tarjeta } from "@/components/ui";
 import { useSesion } from "@/components/SesionContext";
 import { cargarEstadoBots, cargarSenalesReales, esBotVivo } from "@/lib/bots_hq";
 import { dinero, hace, pct } from "@/lib/formato";
+import { PREFS_DEFECTO, guardarPreferencias, leerPreferencias } from "@/lib/preferencias";
 
 export default function Inicio() {
   const { usuario, alcance, datosVista, supabaseActivo } = useSesion();
   const [botsReales, setBotsReales] = useState([]);
   const [senalesReales, setSenalesReales] = useState([]);
+  const [metaBankroll, setMetaBankroll] = useState(PREFS_DEFECTO.metaBankroll);
+
+  useEffect(() => {
+    const p = leerPreferencias(usuario?.id);
+    if (p.metaBankroll) setMetaBankroll(Number(p.metaBankroll));
+    const onPrefs = (ev) => {
+      if (ev?.detail?.metaBankroll) setMetaBankroll(Number(ev.detail.metaBankroll));
+    };
+    window.addEventListener("hq:prefs", onPrefs);
+    return () => window.removeEventListener("hq:prefs", onPrefs);
+  }, [usuario?.id]);
 
   useEffect(() => {
     if (!supabaseActivo) return;
@@ -42,12 +55,12 @@ export default function Inicio() {
         <div className="inicio-kpis">
           <div className="inicio-kpi">
             <span className="inicio-kpi-label">{alcance === "personal" ? "Mis apuestas" : "Total equipo"}</span>
-            <span className="inicio-kpi-val num">{picks}</span>
+            <span className="inicio-kpi-val num"><NumeroAnimado valor={picks} /></span>
           </div>
           <div className="inicio-kpi">
             <span className="inicio-kpi-label">{alcance === "personal" ? "Mi ganancia" : "Ganancia equipo"}</span>
             <span className={`inicio-kpi-val num ${beneficio >= 0 ? "sube" : "baja"}`}>
-              {dinero(beneficio, true)}
+              <NumeroAnimado valor={beneficio} formato={(v) => dinero(v, true)} />
             </span>
           </div>
           <div className="inicio-kpi">
@@ -95,6 +108,16 @@ export default function Inicio() {
       </div>
 
       <div className="inicio-grilla">
+        <CurvaGanancias
+          movimientos={datosVista.movimientos}
+          bankrollActual={datosVista.bankroll}
+          metaBankroll={metaBankroll}
+          onCambiarMeta={(nuevaMeta) => {
+            setMetaBankroll(nuevaMeta);
+            guardarPreferencias(usuario?.id, { metaBankroll: nuevaMeta });
+          }}
+        />
+
         <div className="rejilla-2">
           <Tarjeta
             titulo="Bots conectados"
@@ -138,12 +161,12 @@ export default function Inicio() {
               ) : (
                 <div className="pila" style={{ gap: 8 }}>
                   {senalesReales.slice(0, 4).map((s) => (
-                    <div key={s.id} className="fila entre chico">
+                    <Link key={s.id} href={`/senales?id=${encodeURIComponent(s.id)}`} className="fila entre chico datos-fila">
                       <span className="fuerte" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {s.evento} · {s.seleccion}
                       </span>
                       <span className="tenue">{hace(s.creado_en, new Date().toISOString())}</span>
-                    </div>
+                    </Link>
                   ))}
                 </div>
               )}
@@ -157,7 +180,9 @@ export default function Inicio() {
         <div className="rejilla-2">
           <Tarjeta titulo={alcance === "personal" ? "Mi bankroll" : "Bankroll del equipo"}>
             <div className="pila" style={{ gap: 10 }}>
-              <div className="metrica-valor num">{dinero(datosVista.bankroll)}</div>
+              <div className="metrica-valor num">
+                <NumeroAnimado valor={datosVista.bankroll} formato={(v) => dinero(v)} />
+              </div>
               <p className="chico suave" style={{ margin: 0 }}>
                 {alcance === "personal" ? `Capital independiente de ${usuario?.nombre}.` : "Suma del capital de los socios."}
               </p>

@@ -1,16 +1,26 @@
 "use client";
 
 // PENDIENTES (Shopify: Drafts / Borradores) — picks apostados sin resultado y operaciones abiertas.
+import { lanzarConfeti } from "@/components/Dopamina";
 import Tabla from "@/components/Tabla";
 import { Banner, Pagina } from "@/components/ui";
 import { COLUMNAS_MOVIMIENTOS } from "@/components/columnas";
 import { useSesion } from "@/components/SesionContext";
 import { dinero } from "@/lib/formato";
+import { sonidoCelebracion } from "@/lib/sonidos";
 
 export default function Pendientes() {
   const { usuario, datosVista, marcarResultado } = useSesion();
   const pendientes = datosVista.pendientes;
   const enJuego = pendientes.reduce((a, m) => a + m.stake, 0);
+
+  const liquidarGanada = async (m) => {
+    const r = await marcarResultado(m, m.tipo === "Operación" ? "Cerrada en ganancia" : "Ganada");
+    if (r?.ok !== false) {
+      sonidoCelebracion();
+      lanzarConfeti();
+    }
+  };
 
   const columnas = [
     ...COLUMNAS_MOVIMIENTOS.filter((c) => c.clave !== "resultado"),
@@ -28,7 +38,7 @@ export default function Pendientes() {
               type="button"
               className="boton"
               style={{ height: 24, padding: "0 8px", fontSize: 11, color: "var(--sube)" }}
-              onClick={() => marcarResultado(m, m.tipo === "Operación" ? "Cerrada en ganancia" : "Ganada")}
+              onClick={() => liquidarGanada(m)}
             >
               ✓ Ganada
             </button>

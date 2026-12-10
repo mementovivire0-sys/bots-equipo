@@ -78,6 +78,29 @@ export default function Configuracion() {
                   <Insignia tono="exito">Sesión real</Insignia>
                 </div>
 
+                <div className="fila entre" style={{ paddingTop: 12, borderTop: "1px solid var(--borde)", flexWrap: "wrap", gap: 10 }}>
+                  <div>
+                    <div className="fuerte">Apariencia de HeadQuarters</div>
+                    <div className="chico suave">Alterna entre el lienzo claro estilo Shopify y el tema nocturno de alto contraste.</div>
+                  </div>
+                  <div className="fila" style={{ gap: 6 }}>
+                    <Boton
+                      tipo={prefs.tema !== "oscuro" ? "primario" : undefined}
+                      icono="sol"
+                      onClick={() => actualizar({ tema: "claro" }, "Tema claro activado.")}
+                    >
+                      Claro
+                    </Boton>
+                    <Boton
+                      tipo={prefs.tema === "oscuro" ? "primario" : undefined}
+                      icono="luna"
+                      onClick={() => actualizar({ tema: "oscuro" }, "Tema nocturno activado.")}
+                    >
+                      Oscuro
+                    </Boton>
+                  </div>
+                </div>
+
                 <div className="fila entre" style={{ paddingTop: 12, borderTop: "1px solid var(--borde)" }}>
                   <div>
                     <div className="fuerte">Ocultar jugadas caducadas en Señales</div>
@@ -154,6 +177,25 @@ export default function Configuracion() {
                     <option value={0.35}>0.35× Kelly (Equilibrado)</option>
                     <option value={0.5}>0.50× Kelly (Agresivo)</option>
                   </select>
+                </div>
+
+                <div className="fila entre" style={{ paddingTop: 12, borderTop: "1px solid var(--borde)", flexWrap: "wrap", gap: 10 }}>
+                  <div>
+                    <div className="fuerte">Meta de bankroll ($)</div>
+                    <div className="chico suave">Muestra tu barra de progreso hacia tu objetivo en Inicio y Finanzas.</div>
+                  </div>
+                  <input
+                    type="number"
+                    min="100"
+                    step="50"
+                    className="campo num"
+                    style={{ width: 130 }}
+                    value={prefs.metaBankroll ?? 1500}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (Number.isFinite(val) && val >= 100) actualizar({ metaBankroll: val }, "Meta actualizada.");
+                    }}
+                  />
                 </div>
 
                 <div className="fila entre" style={{ paddingTop: 12, borderTop: "1px solid var(--borde)", flexWrap: "wrap", gap: 10 }}>

@@ -147,3 +147,20 @@ export function sonidoOnda() {
   tocarBrisa(ctx, { inicio: t, duracion: 0.34, volumen: 0.065, freqInicio: 140, freqPico: 340, freqFin: 160 });
   tocarPad(ctx, { freq: 174.61, freqFin: 220.0, inicio: t, ataque: 0.03, duracion: 0.36, volumen: 0.032 });
 }
+
+// Acorde ascendente cálido de celebración (apuesta ganada, boleto listo o Súper EV+)
+export function sonidoCelebracion() {
+  const ctx = obtenerCtx();
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const notas = [261.63, 329.63, 392.0, 523.25]; // Do4 · Mi4 · Sol4 · Do5
+  notas.forEach((freq, i) => {
+    tocarPad(ctx, {
+      freq,
+      inicio: t + i * 0.075,
+      ataque: 0.04,
+      duracion: 0.52,
+      volumen: 0.032 - i * 0.003,
+    });
+  });
+}

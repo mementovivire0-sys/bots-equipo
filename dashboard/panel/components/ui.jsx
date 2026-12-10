@@ -26,9 +26,9 @@ export function Pagina({ titulo, subtitulo, volver, acciones, ancho, children, i
   );
 }
 
-export function Tarjeta({ titulo, accion, children, pie, sinPadding, style, id }) {
+export function Tarjeta({ titulo, accion, children, pie, sinPadding, style, id, className = "" }) {
   return (
-    <section className="tarjeta" style={style} id={id}>
+    <section className={`tarjeta ${className}`.trim()} style={style} id={id}>
       {titulo ? (
         <div className="tarjeta-cabeza">
           <h2>{titulo}</h2>
