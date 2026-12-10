@@ -4,7 +4,7 @@ Controlador Playwright para KingDeportes (Altenar).
 Modo asistente de boleto (Opción A):
   1. Abre KingDeportes en una ventana real de Chrome (perfil persistente para conservar tu sesión).
   2. Busca el partido con ritmo humano y entra a su ficha.
-  3. Selecciona el mercado/pick indicado.
+  3. Selecciona el mercado/pick indicado (navegando entre pestañas de mercados si hace falta).
   4. Rellena el monto en el boleto y resalta el botón final.
   5. SE DETIENE AQUÍ: nunca pulsa "Realizar apuesta" ni intenta saltar verificaciones/CAPTCHAs.
 """
@@ -16,8 +16,10 @@ import random
 import time
 
 from emparejador import (
+    dividir_combinada,
     elegir_opcion_mercado,
     interpretar_seleccion,
+    normalizar,
     puntaje_partido,
     terminos_busqueda,
 )
@@ -28,6 +30,8 @@ URL_DEPORTES = "https://kingdeportes.com/altenar#/sport/66"
 SEL_BUSCADOR = 'input[class*="SearchInput"]'
 SEL_EVENTO = 'div[class*="EventBoxContainer"]'
 SEL_EQUIPO = 'div[class*="CompetitorName"]'
+SEL_MARKET_HEADER = '[class*="EventDetailsMarketHeader"], [class*="MarketHeader"]'
+SEL_ODD_BUTTON = 'button[class*="OddBoxButton"]'
 SEL_BETSLIP_HEADER = 'div[class*="BetSlipHeaderContainer"]'
 SEL_BETSLIP_BOX = 'div[class*="BetSlipContainer"]'
 SEL_STAKE_INPUT = 'div[class*="BetSlipContainer"] input[class*="StakeInput"]'
@@ -89,10 +93,12 @@ class AsistenteKingDeportes:
                 if not page.locator(SEL_BETSLIP_BOX).first.is_visible(timeout=500):
                     page.locator(SEL_BETSLIP_HEADER).first.click()
                     _pausa(0.4, 0.7)
-            btn_clear = page.locator(SEL_BETSLIP_BOX).locator("button", has_text="Clear").first
-            if btn_clear.is_visible(timeout=500):
-                btn_clear.click()
-                _pausa(0.4, 0.7)
+            for texto in ("Clear", "Limpiar", "Borrar"):
+                btn_clear = page.locator(SEL_BETSLIP_BOX).locator("button", has_text=texto).first
+                if btn_clear.is_visible(timeout=400):
+                    btn_clear.click()
+                    _pausa(0.4, 0.7)
+                    break
         except Exception:
             pass
 
@@ -108,7 +114,7 @@ class AsistenteKingDeportes:
             buscador.fill("")
             _pausa(0.2, 0.35)
             buscador.type(termino, delay=random.randint(55, 105))
-            _pausa(1.8, 2.6)
+            _pausa(2.0, 2.8)
 
             filas = page.locator(SEL_EVENTO)
             total = min(filas.count(), 25)
@@ -128,34 +134,80 @@ class AsistenteKingDeportes:
                 except Exception:
                     continue
 
-            if mejor_idx >= 0 and mejor_score >= 0.5:
+            if mejor_idx >= 0 and mejor_score >= 0.45:
                 log.info("Partido encontrado (coincidencia %.0f%%). Abriendo ficha...", mejor_score * 100)
                 fila = filas.nth(mejor_idx)
                 try:
                     fila.locator(SEL_EQUIPO).first.click(timeout=5000)
                 except Exception:
                     fila.click(timeout=5000)
-                _pausa(1.8, 2.8)
+
+                # Esperar a que carguen realmente los mercados de la ficha del partido
+                try:
+                    page.locator(SEL_MARKET_HEADER).first.wait_for(state="visible", timeout=10000)
+                except Exception:
+                    pass
+                _pausa(1.2, 1.8)
                 return True
 
         return False
 
     def _leer_opciones_mercado(self, page) -> list[dict]:
-        """Extrae todos los botones de cuota visibles en la ficha del partido con su mercado y etiqueta."""
+        """
+        Extrae todos los botones de cuota visibles en la ficha del partido con:
+        mercado, etiqueta, cuota, indice global, pos_en_mercado y total_en_mercado.
+        """
         script = """
         () => {
           const out = [];
-          const buttons = Array.from(document.querySelectorAll('button[class*="OddBoxButton"]'));
-          buttons.forEach((btn, idx) => {
+          const allButtons = Array.from(document.querySelectorAll('button[class*="OddBoxButton"]'));
+          const idxMap = new Map();
+          allButtons.forEach((b, i) => idxMap.set(b, i));
+
+          const boxes = Array.from(document.querySelectorAll('[class*="MarketBoxContainer"]'));
+          const vistos = new Set();
+
+          for (const box of boxes) {
+            const headerEl = box.querySelector('[class*="EventDetailsMarketHeader"], [class*="MarketHeader"]');
+            const mercado = (headerEl ? headerEl.innerText : '').replace(/\\s+/g, ' ').trim();
+            const btns = Array.from(box.querySelectorAll('button[class*="OddBoxButton"]'));
+            btns.forEach((btn, pos) => {
+              const idx = idxMap.get(btn);
+              if (idx === undefined || vistos.has(idx)) return;
+              vistos.add(idx);
+              const labelEl = btn.querySelector('[class*="OddLabel"]');
+              const valueEl = btn.querySelector('[class*="OddValue"]');
+              const etiqueta = (labelEl ? labelEl.innerText : btn.innerText || '').replace(/\\s+/g, ' ').trim();
+              const cuota = (valueEl ? valueEl.innerText : '').replace(/\\s+/g, ' ').trim();
+              if (etiqueta) {
+                out.push({
+                  indice: idx,
+                  mercado,
+                  etiqueta,
+                  cuota,
+                  pos_en_mercado: pos,
+                  total_en_mercado: btns.length,
+                });
+              }
+            });
+          }
+
+          // Fallback por si algún botón quedó fuera de MarketBoxContainer
+          allButtons.forEach((btn, idx) => {
+            if (vistos.has(idx)) return;
             const labelEl = btn.querySelector('[class*="OddLabel"]');
             const valueEl = btn.querySelector('[class*="OddValue"]');
-            const box = btn.closest('[class*="MarketBoxContainer"]');
-            const headerEl = box ? box.querySelector('[class*="EventDetailsMarketHeader"], [class*="MarketHeader"]') : null;
-            const etiqueta = (labelEl ? labelEl.innerText : btn.innerText || '').trim();
-            const cuota = (valueEl ? valueEl.innerText : '').trim();
-            const mercado = (headerEl ? headerEl.innerText : '').trim();
+            const etiqueta = (labelEl ? labelEl.innerText : btn.innerText || '').replace(/\\s+/g, ' ').trim();
+            const cuota = (valueEl ? valueEl.innerText : '').replace(/\\s+/g, ' ').trim();
             if (etiqueta) {
-              out.push({ indice: idx, mercado, etiqueta, cuota });
+              out.push({
+                indice: idx,
+                mercado: '',
+                etiqueta,
+                cuota,
+                pos_en_mercado: null,
+                total_en_mercado: null,
+              });
             }
           });
           return out;
@@ -163,37 +215,103 @@ class AsistenteKingDeportes:
         """
         return page.evaluate(script) or []
 
+    def _cambiar_pestana_mercado(self, page, nombres_pestana: list[str]) -> bool:
+        """Intenta pulsar una pestaña de mercados en la ficha del partido (ej. Corners, Handicaps, Totals, All)."""
+        objetivos = [normalizar(x) for x in nombres_pestana if x]
+        if not objetivos:
+            return False
+        script = """
+        (objetivos) => {
+          const norm = s => (s || '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim();
+          const tabs = Array.from(document.querySelectorAll(
+            'main button, main [role="tab"], [class*="MarketGroup"] button, [class*="Tab"] button, [class*="Tab"]'
+          ));
+          for (const obj of objetivos) {
+            for (const el of tabs) {
+              const t = norm(el.innerText);
+              if (!t || t.length > 28) continue;
+              if (t === obj || t.includes(obj)) {
+                el.click();
+                return t;
+              }
+            }
+          }
+          return null;
+        }
+        """
+        try:
+            elegida = page.evaluate(script, objetivos)
+            if elegida:
+                log.info("Cambiada pestaña de mercados a '%s'", elegida)
+                _pausa(1.2, 1.8)
+                return True
+        except Exception:
+            pass
+        return False
+
+    def _seleccionar_en_partido_abierto(self, page, evento: str, seleccion: str) -> dict | None:
+        """Busca y pulsa la cuota en el partido ya abierto; cambia de pestaña de mercado si hace falta."""
+        objetivo = interpretar_seleccion(seleccion, evento)
+        opciones = self._leer_opciones_mercado(page)
+        elegida = elegir_opcion_mercado(objetivo, opciones)
+
+        if not elegida and objetivo.get("pestanas"):
+            for pestana in objetivo["pestanas"]:
+                if self._cambiar_pestana_mercado(page, [pestana]):
+                    opciones = self._leer_opciones_mercado(page)
+                    elegida = elegir_opcion_mercado(objetivo, opciones)
+                    if elegida:
+                        break
+
+        if not elegida:
+            mercados_vistos = list(dict.fromkeys(o["mercado"] for o in opciones if o.get("mercado")))[:10]
+            log.warning(
+                "No encontré '%s' (tipo=%s). Mercados visibles: %s",
+                seleccion, objetivo.get("tipo"), mercados_vistos,
+            )
+            return None
+
+        log.info(
+            "Cuota encontrada: [%s] %s @ %s",
+            elegida.get("mercado"), elegida.get("etiqueta"), elegida.get("cuota"),
+        )
+        btn = page.locator(SEL_ODD_BUTTON).nth(elegida["indice"])
+        btn.scroll_into_view_if_needed()
+        _pausa(0.4, 0.8)
+        btn.click()
+        _pausa(1.0, 1.6)
+        return elegida
+
     def preparar_boleto(self, evento: str, seleccion: str, monto: float) -> dict:
         """
-        Prepara el boleto completo en KingDeportes y se detiene antes de confirmar.
+        Prepara el boleto completo en KingDeportes (simple o combinada) y se detiene antes de confirmar.
         Devuelve {"ok": bool, "cuota_encontrada": str|None, "mensaje": str}.
         """
         page = self.abrir_kingdeportes()
         self._limpiar_boleto_previo(page)
 
-        if not self._buscar_y_abrir_partido(page, evento):
+        patas = dividir_combinada(evento, seleccion)
+        agregadas = []
+        fallidas = []
+
+        for pata in patas:
+            ev_p = pata["evento"]
+            sel_p = pata["seleccion"]
+            if not self._buscar_y_abrir_partido(page, ev_p):
+                fallidas.append(f"no encontré el partido '{ev_p}'")
+                continue
+            elegida = self._seleccionar_en_partido_abierto(page, ev_p, sel_p)
+            if not elegida:
+                fallidas.append(f"no encontré '{sel_p}' en '{ev_p}'")
+                continue
+            agregadas.append(elegida)
+
+        if not agregadas:
             return {
                 "ok": False,
                 "cuota_encontrada": None,
-                "mensaje": f"No encontré el partido '{evento}' en KingDeportes. Ábrelo manualmente en tu Chrome.",
+                "mensaje": f"No pude preparar la jugada ({'; '.join(fallidas)}). Selecciónala en tu Chrome.",
             }
-
-        objetivo = interpretar_seleccion(seleccion, evento)
-        opciones = self._leer_opciones_mercado(page)
-        elegida = elegir_opcion_mercado(objetivo, opciones)
-
-        if not elegida:
-            return {
-                "ok": False,
-                "cuota_encontrada": None,
-                "mensaje": f"Abrí el partido '{evento}', pero no encontré automáticamente '{seleccion}'. Selecciónala en tu Chrome.",
-            }
-
-        btn = page.locator('button[class*="OddBoxButton"]').nth(elegida["indice"])
-        btn.scroll_into_view_if_needed()
-        _pausa(0.4, 0.8)
-        btn.click()
-        _pausa(1.0, 1.6)
 
         # Expandir betslip si está plegado
         try:
@@ -214,7 +332,7 @@ class AsistenteKingDeportes:
         stake_input.type(monto_txt, delay=random.randint(60, 110))
         _pausa(0.5, 0.9)
 
-        # Revisar estado del botón final (SIN HACER CLIC NUNCA) y resaltarlo visualmente
+        # Revisar estado del botón final (SIN HACER CLIC NUNCA — A001) y resaltarlo visualmente
         texto_boton = ""
         try:
             btn_final = page.locator(SEL_PLACE_BET).first
@@ -227,18 +345,20 @@ class AsistenteKingDeportes:
             pass
 
         page.bring_to_front()
-        cuota = elegida.get("cuota") or None
+        cuota = agregadas[0].get("cuota") if len(agregadas) == 1 else f"{len(agregadas)} selecciones"
         necesita_login = any(k in texto_boton.lower() for k in ("sign in", "iniciar", "login", "entrar"))
+        resumen_sel = ", ".join(a["etiqueta"] for a in agregadas)
+        aviso_parcial = f" (Faltó agregar: {'; '.join(fallidas)})." if fallidas else ""
 
         if necesita_login:
             msg = (
-                f"Boleto preparado ({elegida['etiqueta']} · ${monto_txt}). "
+                f"Boleto preparado ({resumen_sel} · ${monto_txt}).{aviso_parcial} "
                 "Inicia sesión en tu ventana de KingDeportes y pulsa Realizar apuesta."
             )
         else:
             msg = (
-                f"Boleto listo en tu Chrome ({elegida['etiqueta']}"
-                f"{f' @ {cuota}' if cuota else ''} · ${monto_txt}). "
+                f"Boleto listo en tu Chrome ({resumen_sel}"
+                f"{f' @ {cuota}' if cuota else ''} · ${monto_txt}).{aviso_parcial} "
                 "Revisa y pulsa Realizar apuesta para confirmar."
             )
 
