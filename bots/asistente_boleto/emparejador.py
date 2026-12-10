@@ -153,6 +153,20 @@ def detectar_deporte_url(deporte: str = "", seleccion: str = "", evento: str = "
     return rutas
 
 
+def deporte_tab_live(deporte: str = "", seleccion: str = "", evento: str = "") -> list[str]:
+    """Devuelve los nombres normalizados de la pestaña LiveSportTab en #/live según el deporte."""
+    combo = normalizar(f"{deporte} {seleccion} {evento}")
+    if any(k in combo for k in ("nba", "baloncesto", "basketball", "basquet", "ncaa", "euroliga", "euroleague")):
+        return ["baloncesto", "basketball"]
+    if any(k in combo for k in ("tenis", "tennis", "atp", "wta", "challenger", "itf", "set handicap", "juegos")):
+        return ["tenis", "tennis"]
+    if any(k in combo for k in ("nfl", "futbol americano", "american football", "ncaaf")):
+        return ["futbol americano", "american football"]
+    if any(k in combo for k in ("mlb", "beisbol", "baseball", "innings", "extra innings", "run line", "carreras")):
+        return ["beisbol", "baseball"]
+    return ["futbol", "soccer", "football"]
+
+
 def separar_equipos(evento: str) -> tuple[str, str]:
     """Separa 'Equipo A vs Equipo B' o 'Equipo A - Equipo B' en (local, visitante)."""
     if not evento:
@@ -817,3 +831,91 @@ def elegir_opcion_mercado(objetivo: dict, opciones: list[dict]) -> dict | None:
             mejor = op
 
     return mejor if mejor_score >= 0.65 else None
+
+
+_MERCADOS_RAPIDOS_1X2 = {
+    "1x2",
+    "winner",
+    "ganador",
+    "resultado",
+    "moneyline",
+    "winner (incl. overtime)",
+    "ganador (incl. prorroga)",
+    "ganador (incl. tiempo extra)",
+    "ganador (incl. entradas extra)",
+    "winner (incl. extra innings)",
+}
+
+
+def elegir_boton_rapido_lista(objetivo: dict, tarjeta: dict) -> dict | None:
+    """
+    Si objetivo es 1x2/ganador de partido completo y la fila de #/live o #/coupon/66/1 muestra
+    las columnas de 1x2, devuelve el botón inline exacto para seleccionarlo en 1 clic sin abrir ficha.
+    """
+    if not isinstance(objetivo, dict) or not isinstance(tarjeta, dict):
+        return None
+    if objetivo.get("tipo") != "1x2" or objetivo.get("periodo", "full") != "full":
+        return None
+
+    m_hdr = normalizar(tarjeta.get("mercado_header") or "")
+    cols_norm = [normalizar(c) for c in (tarjeta.get("cols_header") or []) if normalizar(c)]
+    hdr_ok = (not m_hdr) or (m_hdr in _MERCADOS_RAPIDOS_1X2)
+    cols_ok = (
+        (not cols_norm)
+        or (cols_norm[:3] in (["1", "empate", "2"], ["1", "draw", "2"], ["1", "x", "2"]))
+        or (cols_norm[:2] == ["1", "2"])
+    )
+    if not hdr_ok or not cols_ok:
+        return None
+
+    botones = tarjeta.get("botones") or []
+    equipos = [str(e).strip() for e in (tarjeta.get("equipos") or []) if str(e).strip()]
+    if not botones:
+        return None
+
+    idx_btn = -1
+    etiqueta = ""
+    if objetivo.get("lado") == "empate":
+        if len(botones) != 3:
+            return None
+        idx_btn = 1
+        etiqueta = "Empate"
+    else:
+        equipo_obj = str(objetivo.get("equipo") or "").strip()
+        if not equipo_obj or len(equipos) < 2:
+            return None
+        s0 = similitud_equipo(equipo_obj, equipos[0])
+        s1 = similitud_equipo(equipo_obj, equipos[1])
+        if s0 >= 0.55 and s0 > s1:
+            idx_btn = 0
+            etiqueta = equipos[0]
+        elif s1 >= 0.55 and s1 > s0:
+            if len(botones) == 3:
+                idx_btn = 2
+            elif len(botones) == 2:
+                idx_btn = 1
+            else:
+                return None
+            etiqueta = equipos[1]
+        else:
+            return None
+
+    if idx_btn < 0 or idx_btn >= len(botones):
+        return None
+    btn = botones[idx_btn]
+    if not isinstance(btn, dict) or btn.get("disabled"):
+        return None
+    cuota_txt = str(btn.get("texto") or "").strip()
+    if parsear_cuota_decimal(cuota_txt) is None:
+        return None
+
+    idx_tarjeta = int(tarjeta.get("idx", 0))
+    return {
+        "idx_tarjeta": idx_tarjeta,
+        "idx_btn": idx_btn,
+        "attr": btn.get("attr") or f"{idx_tarjeta}-{idx_btn}",
+        "mercado": tarjeta.get("mercado_header") or "1x2",
+        "etiqueta": etiqueta,
+        "cuota": cuota_txt,
+    }
+

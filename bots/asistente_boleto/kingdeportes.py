@@ -22,8 +22,10 @@ import time
 
 from emparejador import (
     _compatibilidad_mercado,
+    deporte_tab_live,
     detectar_deporte_url,
     dividir_combinada,
+    elegir_boton_rapido_lista,
     elegir_opcion_mercado,
     interpretar_seleccion,
     normalizar,
@@ -47,6 +49,18 @@ SEL_BETSLIP_BOX = 'div[class*="BetSlipContainer"]'
 SEL_BETSLIP_SELECTION = 'div[class*="BetSlipSelectionBoxContainer"]'
 SEL_STAKE_INPUT = 'div[class*="BetSlipContainer"] input[class*="StakeInput"]'
 SEL_PLACE_BET = 'div[class*="BetSlipButtonsContainer"] button[class*="PlaceBetButton"]'
+
+
+def _es_hash_ficha_partido(hash_txt: str, ev_id: str = "") -> bool:
+    """Acepta rutas de ficha pre-partido (/event/<id>) y En Vivo (/liveEvent/<id>)."""
+    h = str(hash_txt or "").lower()
+    if "/event/" not in h and "/liveevent/" not in h:
+        return False
+    if ev_id:
+        ev_low = str(ev_id).strip().lower()
+        return f"/event/{ev_low}" in h or f"/liveevent/{ev_low}" in h
+    return True
+
 
 JS_LEER_CABECERA_PARTIDO = """
 () => {
@@ -72,10 +86,35 @@ JS_LEER_CABECERA_PARTIDO = """
 }
 """
 
+JS_CONTAR_SELECCIONES_BOLETO = """
+() => {
+  const sels = document.querySelectorAll('div[class*="BetSlipSelectionBoxContainer"]');
+  if (sels.length > 0) return sels.length;
+  const hdr = document.querySelector('div[class*="BetSlipHeaderContainer"]');
+  if (!hdr) return 0;
+  const spans = Array.from(hdr.querySelectorAll('*'))
+    .map(el => String(el.childElementCount === 0 ? (el.innerText || '') : '').replace(/\\s+/g, ' ').trim())
+    .filter(Boolean);
+  for (const s of spans) {
+    if (/^\\d+$/.test(s)) {
+      const n = parseInt(s, 10);
+      if (n >= 1 && n <= 20) return n;
+    }
+  }
+  const txt = String(hdr.innerText || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+  const mCuota = txt.match(/(?:cuota total|total odds)[^0-9]*(\\d+(?:[.,]\\d+)?)/i);
+  if (mCuota && parseFloat(mCuota[1].replace(',', '.')) > 1.0) return 1;
+  return 0;
+}
+"""
+
 JS_LEER_TARJETAS_EVENTOS = """
 () => {
   const limp = s => String(s || '').replace(/\\s+/g, ' ').trim();
   const cards = Array.from(document.querySelectorAll('div[class*="EventBoxContainer"]'));
+  const globalSel = document.querySelector('[class*="HeaderMarketSelectedName"]');
+  const globalColsWrap = document.querySelector('[class*="HeaderMarketNames"]');
+
   return cards.map((card, i) => {
     card.setAttribute('data-hq-ev-id', String(i));
     const eqs = [];
@@ -87,11 +126,43 @@ JS_LEER_TARJETAS_EVENTOS = """
         eqs.push(t);
       }
     }
-    if (eqs.length) {
-      return { idx: i, equipos: eqs };
+    const equipos = eqs.length ? eqs : (limp(card.innerText) ? [limp(card.innerText)] : []);
+
+    let scope = card.parentElement;
+    let selEl = null;
+    let colsWrap = null;
+    for (let d = 0; d < 5 && scope && scope !== document.body; d++) {
+      if (!selEl) selEl = scope.querySelector('[class*="HeaderMarketSelectedName"]');
+      if (!colsWrap) colsWrap = scope.querySelector('[class*="HeaderMarketNames"]');
+      if (selEl && colsWrap) break;
+      scope = scope.parentElement;
     }
-    const raw = limp(card.innerText);
-    return { idx: i, equipos: raw ? [raw] : [] };
+    const mercadoHeader = limp((selEl || globalSel) ? (selEl || globalSel).innerText : '');
+    const cw = colsWrap || globalColsWrap;
+    const colsHeader = cw
+      ? Array.from(cw.querySelectorAll('[class*="HeaderMarketName"]')).slice(0, 3).map(e => limp(e.innerText)).filter(Boolean)
+      : [];
+
+    const mBox = card.querySelector('div[class*="MarketContainer"]') || card;
+    const oddBtns = Array.from(
+      mBox.querySelectorAll('button[class*="OddBoxButton"]:not([class*="BoostedOddBoxButton"])')
+    ).slice(0, 3);
+    const botones = oddBtns.map((btn, k) => {
+      const attr = `${i}-${k}`;
+      btn.setAttribute('data-hq-card-odd', attr);
+      const valEl = btn.querySelector('[class*="OddValue"]');
+      const texto = limp(valEl ? valEl.innerText : btn.innerText);
+      const disabled = Boolean(btn.disabled || btn.getAttribute('aria-disabled') === 'true');
+      return { idx_btn: k, attr, texto, disabled };
+    });
+
+    return {
+      idx: i,
+      equipos,
+      mercado_header: mercadoHeader,
+      cols_header: colsHeader,
+      botones,
+    };
   });
 }
 """
@@ -202,6 +273,7 @@ def _extraer_eventos_json(
     en_events: bool = False,
     comp_map: dict | None = None,
     champ_map: dict | None = None,
+    en_live: bool = False,
 ):
     """Recorre respuestas JSON de Altenar (incl. store normalizado con competitorIds/champs) y extrae eventos."""
     if comp_map is None:
@@ -218,6 +290,7 @@ def _extraer_eventos_json(
                 en_events=en_events,
                 comp_map=comp_map,
                 champ_map=champ_map,
+                en_live=en_live,
             )
         return
     if not isinstance(nodo, dict):
@@ -277,6 +350,7 @@ def _extraer_eventos_json(
         )
     )
     if parece_partido:
+        es_vivo = bool(en_live or nodo.get("isLive") or nodo.get("liveTime"))
         registro = {
             "id": str(ev_id),
             "nombre": str(nombre),
@@ -284,6 +358,8 @@ def _extraer_eventos_json(
             "catId": cat_id,
             "champId": champ_id,
         }
+        if es_vivo:
+            registro["en_vivo"] = True
         if len(equipos) >= 2:
             registro["equipos"] = equipos[:2]
         vistos[str(ev_id)] = registro
@@ -295,6 +371,7 @@ def _extraer_eventos_json(
         if k_low in ("odds", "markets", "headers", "offers", "competitors", "champs", "championships", "categories"):
             continue
         es_lista_ev = k_low in ("events", "topevents", "liveevents")
+        es_lista_live = (k_low == "liveevents") or (en_live and k_low == "events")
         _extraer_eventos_json(
             v,
             vistos,
@@ -302,6 +379,7 @@ def _extraer_eventos_json(
             en_events=es_lista_ev,
             comp_map=comp_map,
             champ_map=champ_map,
+            en_live=es_lista_live,
         )
 
 
@@ -319,6 +397,7 @@ class AsistenteKingDeportes:
         self._formato_decimal_ok = False
         self._reintento_sesion_hecho = False
         self._ultimo_diagnostico: dict = {}
+        self._seleccion_rapida_lista: dict | None = None
 
     def _pagina_viva(self, page) -> bool:
         """Comprueba realmente contra Chrome si la pestaña sigue viva con timeout corto (nunca se cuelga)."""
@@ -752,8 +831,8 @@ class AsistenteKingDeportes:
 
     def _esperar_ficha_partido(self, page, evento: str = "", ev_id: str = "") -> bool:
         """
-        Confirma que realmente cargó la ficha del partido objetivo (#/event/<id>) verificando
-        marcador/breadcrumbs para jamás leer el DOM del partido anterior ni #/overview.
+        Confirma que realmente cargó la ficha del partido objetivo (#/event/<id> o #/liveEvent/<id>)
+        verificando marcador/breadcrumbs para jamás leer el DOM del partido anterior ni #/overview.
         """
         try:
             sonda = page.evaluate(JS_LEER_CABECERA_PARTIDO)
@@ -777,11 +856,11 @@ class AsistenteKingDeportes:
                 crumb = info.get("breadcrumb") or ""
                 trans = time.monotonic() - inicio
 
-                # Si Altenar redirigió a #/overview (ej. ruta inválida #/sport/66/event/<id>), cortar pronto
-                if (trans >= 1.8 or paso >= 8) and "/event/" not in hash_actual:
+                # Si Altenar redirigió a #/overview (ej. ruta inválida), cortar pronto
+                if (trans >= 1.8 or paso >= 8) and not _es_hash_ficha_partido(hash_actual):
                     return False
 
-                if "/event/" in hash_actual and (not ev_id or f"/event/{ev_id}" in hash_actual) and botones > 0:
+                if _es_hash_ficha_partido(hash_actual, ev_id=ev_id) and botones > 0:
                     if evento and (nombres or crumb):
                         sc_n = (
                             puntaje_partido(evento, nombres[:2])
@@ -799,9 +878,12 @@ class AsistenteKingDeportes:
 
         # Respaldo para dobles de test que no implementan JS_LEER_CABECERA_PARTIDO
         try:
-            page.wait_for_function("() => window.location.hash.includes('/event/')", timeout=8000)
+            page.wait_for_function(
+                "() => { const h = (window.location.hash || '').toLowerCase(); return h.includes('/event/') || h.includes('/liveevent/'); }",
+                timeout=8000,
+            )
         except Exception:
-            if "/event/" not in (page.url or ""):
+            if not _es_hash_ficha_partido(page.url or ""):
                 return False
         try:
             page.locator(SEL_ODD_BUTTON).first.wait_for(state="visible", timeout=10000)
@@ -810,11 +892,15 @@ class AsistenteKingDeportes:
         except Exception:
             return False
 
-    def _abrir_desde_indice_json(self, page, evento: str) -> bool:
-        """Busca en el índice JSON interceptado de Altenar y navega a rutas verificadas (#/event/<id>)."""
+    def _abrir_desde_indice_json(self, page, evento: str, ev_ids_intentados: set[str] | None = None) -> bool:
+        """Busca en el índice JSON interceptado de Altenar y navega a #/liveEvent/<id> o #/event/<id> sin repetir IDs."""
+        intentados = ev_ids_intentados if ev_ids_intentados is not None else set()
         mejor = None
         mejor_score = 0.0
         for ev in list(self._indice_eventos.values()):
+            eid = str(ev.get("id") or "")
+            if not eid or eid in intentados:
+                continue
             cand = [ev.get("nombre", "")]
             sc = puntaje_partido(evento, cand)
             if ev.get("equipos"):
@@ -826,15 +912,19 @@ class AsistenteKingDeportes:
             return False
 
         ev_id = str(mejor["id"])
+        intentados.add(ev_id)
         sport_id = mejor.get("sportId") or 66
         cat_id = mejor.get("catId")
         champ_id = mejor.get("champId")
 
-        # Nota verificada (A008): #/sport/<id>/event/<ev_id> redirige a #/overview en KingDeportes;
-        # usar siempre #/event/<id> o la ruta completa con category + championship.
-        rutas_cand = [f"#/event/{ev_id}"]
-        if cat_id and champ_id:
-            rutas_cand.append(f"#/sport/{sport_id}/category/{cat_id}/championship/{champ_id}/event/{ev_id}")
+        if mejor.get("en_vivo"):
+            rutas_cand = [f"#/liveEvent/{ev_id}", f"#/event/{ev_id}"]
+            if cat_id and champ_id:
+                rutas_cand.append(f"#/sport/{sport_id}/category/{cat_id}/championship/{champ_id}/liveEvent/{ev_id}")
+        else:
+            rutas_cand = [f"#/event/{ev_id}", f"#/liveEvent/{ev_id}"]
+            if cat_id and champ_id:
+                rutas_cand.append(f"#/sport/{sport_id}/category/{cat_id}/championship/{champ_id}/event/{ev_id}")
 
         for hash_url in rutas_cand:
             log.info(
@@ -845,6 +935,88 @@ class AsistenteKingDeportes:
             if self._esperar_ficha_partido(page, evento=evento, ev_id=ev_id):
                 return True
         return False
+
+    def _asegurar_deporte_en_live(self, page, deporte: str, evento: str) -> bool:
+        """En #/live pulsa la pestaña del deporte (Fútbol, Baloncesto, Tenis, etc.)."""
+        objetivos = deporte_tab_live(deporte, "", evento)
+        script = """
+        (objetivos) => {
+          const norm = s => (s || '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/\\s+/g, ' ').trim();
+          const tabs = Array.from(document.querySelectorAll('button[class*="LiveSportTab"]'));
+          for (const obj of objetivos) {
+            for (const el of tabs) {
+              const txt = norm(el.innerText);
+              const limpio = txt.replace(/[0-9()]+/g, ' ').replace(/\\s+/g, ' ').trim();
+              if (limpio === obj || txt === obj) {
+                el.click();
+                return txt;
+              }
+            }
+          }
+          return null;
+        }
+        """
+        try:
+            elegida = page.evaluate(script, objetivos)
+            if elegida:
+                log.info("Pestaña en #/live activada: '%s'", elegida)
+                _pausa(1.0, 1.5)
+                return True
+        except Exception:
+            pass
+        return False
+
+    def _seleccion_rapida_en_tarjeta(self, page, evento: str, objetivo: dict, tarjeta: dict) -> dict | None:
+        """Para apuestas 1x2 en #/live o #/coupon/66/1, pulsa la cuota directo en la fila sin abrir la ficha."""
+        pick = elegir_boton_rapido_lista(objetivo, tarjeta)
+        if not pick:
+            return None
+        attr = pick["attr"]
+        try:
+            btn = page.locator(f'button[data-hq-card-odd="{attr}"]').first
+            if not btn.count():
+                return None
+            antes = self._contar_selecciones_boleto(page)
+            self._iluminar_elemento(btn)
+            btn.click(timeout=5000)
+            _pausa(0.6, 0.9)
+
+            despues = self._contar_selecciones_boleto(page)
+            if antes >= 0 and despues <= antes:
+                page.evaluate(
+                    "(attrVal) => { const b = document.querySelector(`button[data-hq-card-odd=\"${attrVal}\"]`); if (b) b.click(); }",
+                    attr,
+                )
+                _pausa(0.6, 0.9)
+                despues = self._contar_selecciones_boleto(page)
+
+            if antes >= 0 and despues <= antes:
+                return None
+
+            # Si el cupón está expandido, validar que corresponde al partido y capturar cuota exacta
+            try:
+                sels_dom = page.locator(SEL_BETSLIP_SELECTION)
+                total_dom = sels_dom.count()
+                if total_dom > 0:
+                    coincidio = None
+                    for k in range(min(total_dom, 10)):
+                        card_slip = sels_dom.nth(k)
+                        ev_slip = card_slip.locator('div[class*="EventName"]').first.inner_text(timeout=400)
+                        if ev_slip and puntaje_partido(evento, [ev_slip]) >= 0.45:
+                            coincidio = card_slip
+                    if coincidio is None:
+                        log.warning("La selección rápida no correspondió a '%s' en CUPÓN.", evento)
+                        if total_dom == 1:
+                            self._limpiar_boleto_previo(page)
+                        return None
+                    odd_slip = coincidio.locator('div[class*="OddValue"]').first.inner_text(timeout=400)
+                    if parsear_cuota_decimal(odd_slip) is not None:
+                        pick["cuota"] = odd_slip.strip()
+            except Exception:
+                pass
+            return pick
+        except Exception:
+            return None
 
     def _pulsar_ver_todos(self, page) -> bool:
         for txt_ver in ("View all events", "Ver todos los eventos", "Ver todos", "Show more", "Mostrar más"):
@@ -858,23 +1030,31 @@ class AsistenteKingDeportes:
                 continue
         return False
 
-    def _abrir_tarjeta_en_dom(self, page, evento: str) -> bool:
-        """Escanea todas las tarjetas EventBoxContainer visibles en un solo eval JS y abre el partido."""
+    def _abrir_tarjeta_en_dom(self, page, evento: str, objetivo: dict | None = None) -> bool:
+        """Escanea EventBoxContainer visibles; intenta 1 clic rápido en 1x2 o abre la ficha del partido."""
         try:
             tarjetas = page.evaluate(JS_LEER_TARJETAS_EVENTOS) or []
         except Exception:
             tarjetas = []
 
-        mejor_idx = -1
+        mejor_tarjeta = None
         mejor_score = 0.0
         for t in tarjetas:
             sc = puntaje_partido(evento, t.get("equipos") or [])
             if sc > mejor_score:
                 mejor_score = sc
-                mejor_idx = int(t.get("idx", -1))
+                mejor_tarjeta = t
 
-        if mejor_idx < 0 or mejor_score < 0.50:
+        if not mejor_tarjeta or mejor_score < 0.50:
             return False
+
+        mejor_idx = int(mejor_tarjeta.get("idx", -1))
+        if objetivo and objetivo.get("tipo") == "1x2" and objetivo.get("periodo", "full") == "full":
+            pick = self._seleccion_rapida_en_tarjeta(page, evento, objetivo, mejor_tarjeta)
+            if pick:
+                self._seleccion_rapida_lista = pick
+                log.info("Selección rápida 1x2 en lista: %s @ %s", pick.get("etiqueta"), pick.get("cuota"))
+                return True
 
         log.info("Partido encontrado en vista (coincidencia %.0f%%). Abriendo ficha...", mejor_score * 100)
         fila = page.locator(f'div[data-hq-ev-id="{mejor_idx}"]').first
@@ -913,22 +1093,28 @@ class AsistenteKingDeportes:
             pass
         return False
 
-    def _escanear_eventos_en_vista(self, page, evento: str) -> bool:
+    def _escanear_eventos_en_vista(
+        self,
+        page,
+        evento: str,
+        objetivo: dict | None = None,
+        ev_ids_intentados: set[str] | None = None,
+    ) -> bool:
         """Escanea índice JSON y tarjetas EventBoxContainer visibles (expandiendo 'View all events' y haciendo scroll)."""
         ver_todos_pulsado = False
         for paso_scroll in range(4):
-            if self._abrir_desde_indice_json(page, evento):
+            if self._abrir_desde_indice_json(page, evento, ev_ids_intentados=ev_ids_intentados):
                 return True
 
-            if self._abrir_tarjeta_en_dom(page, evento):
+            if self._abrir_tarjeta_en_dom(page, evento, objetivo=objetivo):
                 return True
 
             if paso_scroll == 0 and not ver_todos_pulsado:
                 ver_todos_pulsado = True
                 if self._pulsar_ver_todos(page):
-                    if self._abrir_desde_indice_json(page, evento):
+                    if self._abrir_desde_indice_json(page, evento, ev_ids_intentados=ev_ids_intentados):
                         return True
-                    if self._abrir_tarjeta_en_dom(page, evento):
+                    if self._abrir_tarjeta_en_dom(page, evento, objetivo=objetivo):
                         return True
 
             try:
@@ -938,13 +1124,30 @@ class AsistenteKingDeportes:
                 break
         return False
 
-    def _buscar_y_abrir_partido(self, page, evento: str, deporte: str = "") -> bool:
+    def _buscar_y_abrir_partido(self, page, evento: str, deporte: str = "", seleccion: str = "") -> bool:
         """
-        Encuentra y abre la ficha del partido en KingDeportes (Altenar).
-        Nota verificada: SearchInput lateral solo busca ligas/campeonatos; usamos índice JSON
-        en vivo + cupones pre-partido y En Vivo (#/coupon/66/1, #/live, #/sport/67, etc.).
+        Encuentra el partido en KingDeportes (Altenar): si ya está abierto lo reutiliza; si es 1x2 en
+        #/live o #/coupon/66/1 puede seleccionarlo directo en la fila, o abrir /liveEvent/ y /event/.
         """
-        if self._abrir_desde_indice_json(page, evento):
+        self._seleccion_rapida_lista = None
+        ev_ids_intentados: set[str] = set()
+        objetivo = interpretar_seleccion(seleccion, evento) if seleccion else None
+
+        # 0. ¿Ya estamos sobre la ficha correcta de este partido?
+        try:
+            cab = page.evaluate(JS_LEER_CABECERA_PARTIDO)
+            if isinstance(cab, dict) and _es_hash_ficha_partido(cab.get("hash") or "") and int(cab.get("botones") or 0) > 0:
+                nombres = cab.get("nombres") or []
+                crumb = cab.get("breadcrumb") or ""
+                sc_n = puntaje_partido(evento, nombres[:2]) if len(nombres) >= 2 else (puntaje_partido(evento, nombres) if nombres else 0.0)
+                sc_c = puntaje_partido(evento, [crumb]) if crumb else 0.0
+                if max(sc_n, sc_c) >= 0.55:
+                    log.info("El partido '%s' ya estaba abierto en KingDeportes.", evento)
+                    return True
+        except Exception:
+            pass
+
+        if self._abrir_desde_indice_json(page, evento, ev_ids_intentados=ev_ids_intentados):
             return True
 
         if not self._formato_decimal_ok:
@@ -956,7 +1159,7 @@ class AsistenteKingDeportes:
             except Exception:
                 pass
 
-        rutas = detectar_deporte_url(deporte, "", evento)
+        rutas = detectar_deporte_url(deporte, seleccion, evento)
         for ruta_hash in rutas:
             url_obj = f"{URL_BASE_ALTENAR}{ruta_hash}"
             log.info("Explorando %s para encontrar '%s'...", ruta_hash, evento)
@@ -966,7 +1169,10 @@ class AsistenteKingDeportes:
             except Exception:
                 continue
 
-            if self._escanear_eventos_en_vista(page, evento):
+            if ruta_hash == "#/live":
+                self._asegurar_deporte_en_live(page, deporte, evento)
+
+            if self._escanear_eventos_en_vista(page, evento, objetivo=objetivo, ev_ids_intentados=ev_ids_intentados):
                 return True
 
             # Si estamos en #/sport/<id>, probar atajos Today/Now&Next/Tomorrow
@@ -977,7 +1183,7 @@ class AsistenteKingDeportes:
                         if el.is_visible(timeout=700):
                             el.click(force=True)
                             _pausa(1.6, 2.2)
-                            if self._escanear_eventos_en_vista(page, evento):
+                            if self._escanear_eventos_en_vista(page, evento, objetivo=objetivo, ev_ids_intentados=ev_ids_intentados):
                                 return True
                     except Exception:
                         continue
@@ -1090,12 +1296,27 @@ class AsistenteKingDeportes:
 
     def _contar_selecciones_boleto(self, page) -> int:
         try:
+            n = page.evaluate(JS_CONTAR_SELECCIONES_BOLETO)
+            if not isinstance(n, bool) and isinstance(n, (int, float)):
+                return int(n)
+        except Exception:
+            pass
+        try:
             return int(page.locator(SEL_BETSLIP_SELECTION).count())
         except Exception:
             return -1
 
     def _seleccionar_en_partido_abierto(self, page, evento: str, seleccion: str) -> dict | None:
         """Busca y pulsa la cuota en el partido ya abierto; verifica que entró al cupón y guarda diagnóstico si falla."""
+        if self._seleccion_rapida_lista is not None:
+            pick = self._seleccion_rapida_lista
+            self._seleccion_rapida_lista = None
+            log.info(
+                "Usando selección rápida ya añadida al cupón: [%s] %s @ %s",
+                pick.get("mercado"), pick.get("etiqueta"), pick.get("cuota"),
+            )
+            return pick
+
         objetivo = interpretar_seleccion(seleccion, evento)
         opciones = self._leer_opciones_mercado(page)
         elegida = elegir_opcion_mercado(objetivo, opciones)
@@ -1194,6 +1415,7 @@ class AsistenteKingDeportes:
         Devuelve {"ok": bool, "cuota_encontrada": str|None, "mensaje": str}.
         """
         self._ultimo_diagnostico = {}
+        self._seleccion_rapida_lista = None
 
         def reportar(paso: str, titulo: str, detalle: str = "", tono: str = "activo", page_ref=None):
             if page_ref is not None:
@@ -1214,12 +1436,18 @@ class AsistenteKingDeportes:
         fallidas = []
 
         for idx, pata in enumerate(patas, start=1):
+            self._seleccion_rapida_lista = None
             ev_p = pata["evento"]
             sel_p = pata["seleccion"]
             etiqueta_pata = f" ({idx}/{len(patas)})" if len(patas) > 1 else ""
             reportar("2/4", f"Buscando partido{etiqueta_pata}", ev_p, page_ref=page)
 
-            if not self._buscar_y_abrir_partido(page, ev_p, deporte=deporte):
+            try:
+                abierto = self._buscar_y_abrir_partido(page, ev_p, deporte=deporte, seleccion=sel_p)
+            except TypeError:
+                abierto = self._buscar_y_abrir_partido(page, ev_p, deporte=deporte)
+
+            if not abierto:
                 fallidas.append(f"no encontré el partido '{ev_p}'")
                 continue
 

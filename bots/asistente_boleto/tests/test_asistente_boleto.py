@@ -622,5 +622,210 @@ def test_proteccion_sesion_no_sobrescribe_autenticada(tmp_path):
     assert guardado["cookies"][0]["value"] == "real-auth"
 
 
+def test_live_event_hash_y_sin_bucle_reintentos(monkeypatch):
+    from kingdeportes import AsistenteKingDeportes, _es_hash_ficha_partido, _extraer_eventos_json
+
+    # Acepta rutas pre-partido (/event/) y En Vivo (/liveEvent/) y rechaza #/overview
+    assert _es_hash_ficha_partido("#/event/18349835", ev_id="18349835") is True
+    assert _es_hash_ficha_partido("#/liveEvent/18349844", ev_id="18349844") is True
+    assert _es_hash_ficha_partido(
+        "#/sport/66/category/1133/championship/16809/liveEvent/18349844",
+        ev_id="18349844",
+    ) is True
+    assert _es_hash_ficha_partido("#/overview") is False
+    assert _es_hash_ficha_partido("#/live") is False
+
+    # JSON en vivo marca en_vivo=True y abre #/liveEvent/18349844 aceptando Ararat-Armenia vs Nijmegen
+    monkeypatch.setattr("kingdeportes._pausa", lambda *_a, **_kw: None)
+    indice = {}
+    _extraer_eventos_json(
+        {
+            "liveEvents": [
+                {
+                    "id": 18349844,
+                    "name": "Ararat-Armenia vs Nijmegen",
+                    "sportId": 66,
+                    "catId": 1133,
+                    "champId": 16809,
+                }
+            ]
+        },
+        indice,
+    )
+    assert indice["18349844"]["en_vivo"] is True
+
+    class PagLive:
+        url = "https://kingdeportes.com/altenar#/live"
+
+        def __init__(self, valido=True):
+            self.visito = []
+            self.valido = valido
+
+        def goto(self, url, **_kw):
+            self.url = url
+            self.visito.append(url)
+
+        def evaluate(self, _js, *_a):
+            if not self.valido:
+                return {"hash": "#/overview", "nombres": [], "breadcrumb": "", "botones": 0}
+            return {
+                "hash": "#/liveEvent/18349844",
+                "nombres": ["Ararat-Armenia", "Nijmegen"],
+                "breadcrumb": "Ararat-Armenia vs Nijmegen",
+                "botones": 24,
+            }
+
+    a = AsistenteKingDeportes()
+    a._indice_eventos = indice
+
+    pag_ok = PagLive(valido=True)
+    intentados = set()
+    assert a._abrir_desde_indice_json(pag_ok, "FC Ararat-Armenia vs NEC Nijmegen", ev_ids_intentados=intentados) is True
+    assert pag_ok.visito[0].endswith("#/liveEvent/18349844")
+    assert "18349844" in intentados
+
+    # No debe repetir un mismo ev_id si ya se intentó en la misma orden
+    pag_fail = PagLive(valido=False)
+    intentados2 = set()
+    assert a._abrir_desde_indice_json(pag_fail, "FC Ararat-Armenia vs NEC Nijmegen", ev_ids_intentados=intentados2) is False
+    total_visitas = len(pag_fail.visito)
+    assert total_visitas >= 1
+    assert a._abrir_desde_indice_json(pag_fail, "FC Ararat-Armenia vs NEC Nijmegen", ev_ids_intentados=intentados2) is False
+    assert len(pag_fail.visito) == total_visitas
+
+
+def test_seleccion_rapida_1x2_en_lista_vivo_y_prepartido():
+    from emparejador import elegir_boton_rapido_lista
+
+    # 1. En #/live: Ararat-Armenia vs Nijmegen -> Gana FC Ararat-Armenia -> botón 0 (5.66)
+    obj_ararat = interpretar_seleccion("Gana FC Ararat-Armenia", "FC Ararat-Armenia vs NEC Nijmegen")
+    tarjeta_live = {
+        "idx": 3,
+        "equipos": ["Ararat-Armenia", "Nijmegen"],
+        "mercado_header": "1x2",
+        "cols_header": ["1", "empate", "2"],
+        "botones": [
+            {"idx_btn": 0, "attr": "3-0", "texto": "5.66", "disabled": False},
+            {"idx_btn": 1, "attr": "3-1", "texto": "1.84", "disabled": False},
+            {"idx_btn": 2, "attr": "3-2", "texto": "2.94", "disabled": False},
+        ],
+    }
+    pick_ararat = elegir_boton_rapido_lista(obj_ararat, tarjeta_live)
+    assert pick_ararat is not None and pick_ararat["idx_btn"] == 0 and pick_ararat["cuota"] == "5.66"
+
+    # 2. En #/coupon/66/1: Olympique Lyonnais vs Union Saint-Gilloise -> Gana Union Saint-Gilloise -> botón 2 (2.80)
+    obj_usg = interpretar_seleccion("Gana Union Saint-Gilloise", "Lyon vs Union Saint-Gilloise")
+    tarjeta_pre = {
+        "idx": 0,
+        "equipos": ["Olympique Lyonnais", "Union Saint-Gilloise"],
+        "mercado_header": "1x2",
+        "cols_header": ["1", "empate", "2"],
+        "botones": [
+            {"idx_btn": 0, "attr": "0-0", "texto": "2.33", "disabled": False},
+            {"idx_btn": 1, "attr": "0-1", "texto": "3.50", "disabled": False},
+            {"idx_btn": 2, "attr": "0-2", "texto": "2.80", "disabled": False},
+        ],
+    }
+    pick_usg = elegir_boton_rapido_lista(obj_usg, tarjeta_pre)
+    assert pick_usg is not None and pick_usg["idx_btn"] == 2 and pick_usg["cuota"] == "2.80"
+
+    # 3. Empate -> botón 1
+    obj_empate = interpretar_seleccion("Empate", "Lyon vs Union Saint-Gilloise")
+    pick_emp = elegir_boton_rapido_lista(obj_empate, tarjeta_pre)
+    assert pick_emp is not None and pick_emp["idx_btn"] == 1
+
+    # 4. Otros mercados (Total) o tabla filtrada a Total o botón deshabilitado -> None (abre ficha)
+    obj_over = interpretar_seleccion("Más de 2.5 goles", "Lyon vs Union Saint-Gilloise")
+    assert elegir_boton_rapido_lista(obj_over, tarjeta_pre) is None
+
+    tarjeta_total = dict(tarjeta_pre, mercado_header="Total", cols_header=["Más de", "Menos de"])
+    assert elegir_boton_rapido_lista(obj_usg, tarjeta_total) is None
+
+    tarjeta_bloqueada = dict(
+        tarjeta_live,
+        botones=[
+            {"idx_btn": 0, "attr": "3-0", "texto": "", "disabled": True},
+            {"idx_btn": 1, "attr": "3-1", "texto": "1.84", "disabled": False},
+            {"idx_btn": 2, "attr": "3-2", "texto": "2.94", "disabled": False},
+        ],
+    )
+    assert elegir_boton_rapido_lista(obj_ararat, tarjeta_bloqueada) is None
+
+
+def test_deporte_tab_live_y_cupon_plegado_anti_toggle(monkeypatch):
+    from emparejador import deporte_tab_live
+    from kingdeportes import AsistenteKingDeportes, JS_CONTAR_SELECCIONES_BOLETO
+
+    assert "futbol" in deporte_tab_live("Futbol", "Gana Ararat-Armenia", "Ararat vs NEC")
+    assert "baloncesto" in deporte_tab_live("Baloncesto", "Gana Knicks", "Hornets vs Knicks")
+    assert "tenis" in deporte_tab_live("Tenis", "Alcaraz", "Alcaraz vs Sinner")
+    assert "futbol americano" in deporte_tab_live("NFL", "Chiefs", "Chiefs vs Bills")
+    assert "beisbol" in deporte_tab_live("MLB", "Yankees", "Yankees vs Red Sox")
+
+    assert "BetSlipHeaderContainer" in JS_CONTAR_SELECCIONES_BOLETO
+
+    # Anti-toggle: si antes=0 y tras el 1er clic CUPÓN plegado pasa a 1, NO hace clic JS por 2ª vez
+    monkeypatch.setattr("kingdeportes._pausa", lambda *_a, **_kw: None)
+
+    clics = {"normal": 0, "js": 0}
+
+    class BotonContado:
+        first = None
+
+        def __init__(self):
+            self.first = self
+
+        def count(self):
+            return 1
+
+        def scroll_into_view_if_needed(self, **_kw):
+            pass
+
+        def evaluate(self, *_a):
+            pass
+
+        def click(self, **_kw):
+            clics["normal"] += 1
+
+    class PagCuponPlegado:
+        url = "https://kingdeportes.com/altenar#/liveEvent/18349844"
+
+        def __init__(self):
+            self.btn = BotonContado()
+
+        def locator(self, _sel):
+            return self.btn
+
+        def evaluate(self, js, *_a):
+            if "OddBoxButton" in js and "EventDetailsMarketBoxContainer" in js:
+                return [
+                    {
+                        "uid": 0,
+                        "indice": 0,
+                        "mercado": "1x2",
+                        "etiqueta": "Ararat-Armenia",
+                        "cuota": "5.66",
+                        "pos_en_mercado": 0,
+                        "total_en_mercado": 3,
+                    }
+                ]
+            if "BetSlipSelectionBoxContainer" in js:
+                # 0 antes del clic, 1 después del 1er clic (CUPÓN plegado)
+                return 0 if clics["normal"] == 0 else 1
+            if "data-hq-odd-id" in js:
+                clics["js"] += 1
+            return None
+
+    asistente = AsistenteKingDeportes()
+    elegida = asistente._seleccionar_en_partido_abierto(
+        PagCuponPlegado(),
+        "FC Ararat-Armenia vs NEC Nijmegen",
+        "Gana FC Ararat-Armenia",
+    )
+    assert elegida is not None and elegida["etiqueta"] == "Ararat-Armenia"
+    assert clics["normal"] == 1
+    assert clics["js"] == 0
+
+
 
 
