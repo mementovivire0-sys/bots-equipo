@@ -338,5 +338,12 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Analítica en vivo y Apuestas/Finanzas: eliminado `volver="/analitica"` a página demo, quitada duplicación en `PartidoVivo`, detalle inline + 4 KPIs + filtros en `Historial`, fix móvil de bajas en `Espejo`, liquidación inline real en `/apuestas/pendientes` y enlaces cruzados `/finanzas` ↔ `/configuracion`.
 - versión: dashboard 0.21.0
 
+## [2026-12-10] samuel | asistente_boleto + dashboard | cambio | Asistente KingDeportes 100% blindado (v1.2.0) y Dopamina Visual + Modo Oscuro en HQ (v0.22.0)
+- Respaldo previo guardado en tag `respaldo-hq-v0.21.0` en GitHub.
+- `bots/asistente_boleto` (v1.2.0): resuelto el buscador limitado de Altenar mediante índice JSON en vivo + cupones multi-deporte (`#/coupon/66/1`, NBA `#/sport/67`, Tenis `#/sport/68`, NFL `#/sport/75`, MLB `#/sport/76`, `#/live`), formato Decimal (`2.00`) automático, expansión de líneas alternativas en `Total`/`Handicap`, exclusión de `BoostedOddBoxButton`, activación de ventana al frente en Mac + HUD visual en vivo y alerta si bajó la cuota (aviso `A007`).
+- `dashboard/panel` (v0.22.0): Modo Oscuro Nocturno (`[data-tema="oscuro"]`), `Dopamina.jsx` (`CurvaGanancias`, `MedidorEV`, `StepperBoleto`, `NumeroAnimado`, `lanzarConfeti`), `sonidoCelebracion()` y enlace a Laboratorio C.R.A.F.T. desde `/senales`.
+- versión: asistente_boleto 1.2.0 · dashboard 0.22.0
+
+
 
 

@@ -1,5 +1,13 @@
 # Cambios — asistente_boleto
 
+## 1.2.0 · 2026-12-10 · Samuel
+- **Cobertura 100% real en KingDeportes (Altenar) + Ventana visible en Mac + HUD en vivo (`kingdeportes.py`, `emparejador.py`, `asistente.py`):**
+  - Resuelto el fallo raíz de Altenar donde `SearchInput` lateral solo busca ligas/campeonatos y no equipos: añadido **índice JSON en vivo** de respuestas de Altenar + navegación automática por cupones y vistas por deporte (`#/coupon/66/1` partidos de hoy, `#/sport/67` NBA, `#/sport/68` Tenis, `#/sport/75` NFL, `#/sport/76` MLB, `#/live` en vivo).
+  - Cambio automático de formato de cuotas a **Decimal (`2.00`)** al iniciar + soporte bilingüe (español/inglés) y normalización exacta de guiones (`FC Ararat-Armenia` ↔ `FC Ararat Armenia`).
+  - **Despliegue real de líneas alternativas y mercados plegados:** excluye el carrusel `BoostedOddBoxButton`, une `OddLabel` + `OddSpecialValue` (Hándicap), abre mercados plegados y pulsa automáticamente la 2.ª pestaña de `EventDetailsMarketHeaderTabsContainer` para ver todas las líneas en `Total`/`Handicap` sin confundir `Over 1` con `Over 1.5` ni mercados compuestos `&`.
+  - **Visibilidad en Mac y seguridad:** activa la ventana real al frente (`osascript` + `bring_to_front`), muestra un **visor flotante HUD (`#hq-asistente-hud`)** e ilumina en verde esmeralda cada paso, reporta progreso `[1/4]`..`[4/4]` a HeadQuarters y avisa claramente si la cuota real bajó respecto a la esperada (aviso `A007`, sin tocar jamás `PlaceBetButton`).
+- Probado: `pytest bots/asistente_boleto/tests` (15 tests) y `herramientas/verificar.py`.
+
 ## 1.1.3 · 2026-12-10 · Samuel
 - **Sesión persistente de KingDeportes (`kingdeportes.py` + `asistente.py`):** guarda y restaura las cookies de KingDeportes/Altenar en `datos/sesion_kingdeportes.json` (convirtiendo cookies de sesión temporal en persistentes de 7 días) y envía un keep-alive silencioso cada 8 minutos para evitar que el casino cierre la sesión por inactividad o al reiniciar el bot.
 - **Anti-bloqueos (`kingdeportes.py` + `puente_supabase.py`):** `_pagina_viva()` usa timeout corto de 2.5s (`wait_for_function`), el contexto aplica timeout por defecto de 15s, limpia `SingletonLock` huérfanos si Chrome se cerró de golpe y `liberar_ordenes_atascadas()` destraba automáticamente cualquier orden que quedara en `en_proceso` (aviso `A006`).

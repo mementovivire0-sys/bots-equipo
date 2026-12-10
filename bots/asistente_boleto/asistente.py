@@ -48,16 +48,29 @@ def cargar_config() -> dict:
 
 
 def procesar_orden(orden: dict, asistente: AsistenteKingDeportes, puente: PuenteSupabase) -> dict:
-    """Procesa una orden individual y actualiza su estado en Supabase."""
+    """Procesa una orden individual y actualiza su estado paso a paso en Supabase."""
     orden_id = orden.get("id", "")
     evento = orden.get("evento", "")
     seleccion = orden.get("seleccion", "")
+    deporte = orden.get("deporte") or ""
+    cuota_esp = orden.get("cuota_esperada")
+    cuota_esp = float(cuota_esp) if cuota_esp is not None else None
     monto = float(orden.get("monto") or 0)
 
     log.info("Procesando orden %s: %s | %s | $%s", orden_id[:8], evento, seleccion, monto)
-    puente.actualizar_orden(orden_id, "en_proceso", f"Buscando '{evento}' en KingDeportes...")
+    puente.actualizar_orden(orden_id, "en_proceso", f"[1/4] Abriendo KingDeportes para '{evento}'...")
 
     try:
+        res = asistente.preparar_boleto(
+            evento=evento,
+            seleccion=seleccion,
+            monto=monto,
+            deporte=deporte,
+            cuota_esperada=cuota_esp,
+            progreso_cb=lambda msg: puente.actualizar_orden(orden_id, "en_proceso", msg),
+        )
+    except TypeError:
+        # Compatibilidad con doubles simples de test que solo aceptan (evento, seleccion, monto)
         res = asistente.preparar_boleto(evento=evento, seleccion=seleccion, monto=monto)
     except Exception as e:
         log.exception("Error preparando boleto:")

@@ -278,4 +278,140 @@ def test_guardar_y_restaurar_sesion_y_liberar_atascadas(tmp_path):
     assert p.liberar_ordenes_atascadas(max_seg=0) == 0
 
 
+def test_multideporte_nba_tenis_lineas_exactas_y_guiones():
+    from emparejador import detectar_deporte_url, normalizar, parsear_cuota_decimal
+
+    # Guiones entre letras normalizan igual ("FC Ararat-Armenia" == "FC Ararat Armenia")
+    assert normalizar("FC Ararat-Armenia") == "fc ararat armenia"
+    assert puntaje_partido("FC Ararat-Armenia vs NEC Nijmegen", ["FC Ararat Armenia", "NEC Nijmegen"]) == 1.0
+
+    # Conversión de cuotas americanas y decimales
+    assert parsear_cuota_decimal("+500") == 6.0
+    assert parsear_cuota_decimal("-225") == 1.44
+    assert parsear_cuota_decimal("2.10") == 2.1
+
+    # Detección de rutas Altenar por deporte
+    assert "#/sport/67" in detectar_deporte_url("Baloncesto", "Gana Knicks", "Hornets vs Knicks")
+    assert "#/sport/68" in detectar_deporte_url("Tenis", "Alcaraz -1.5 sets", "Alcaraz vs Sinner")
+    assert "#/sport/76" in detectar_deporte_url("MLB", "Yankees ML", "Yankees vs Red Sox")
+    assert "#/sport/75" in detectar_deporte_url("NFL", "Chiefs -3.5", "Chiefs vs Bills")
+    assert "#/coupon/66/1" in detectar_deporte_url("Fútbol", "Gana Arsenal", "Arsenal vs Chelsea")
+
+    # NBA: Winner (incl. overtime), no confundir con mercado compuesto "& both teams"
+    obj_nba = interpretar_seleccion("Gana New York Knicks", "Charlotte Hornets vs New York Knicks")
+    ops_nba = [
+        {"indice": 0, "mercado": "Winner (incl. overtime) & both teams to score 100 points", "etiqueta": "New York Knicks", "cuota": "2.40", "pos_en_mercado": 1, "total_en_mercado": 2},
+        {"indice": 1, "mercado": "Winner (incl. overtime)", "etiqueta": "Charlotte Hornets", "cuota": "2.60", "pos_en_mercado": 0, "total_en_mercado": 2},
+        {"indice": 2, "mercado": "Winner (incl. overtime)", "etiqueta": "New York Knicks", "cuota": "1.52", "pos_en_mercado": 1, "total_en_mercado": 2},
+    ]
+    assert elegir_opcion_mercado(obj_nba, ops_nba)["indice"] == 2
+
+    # Línea exacta en Total: "Over 1.5" no debe elegir "Over 1" ni "Over 2.5"
+    obj_tot = interpretar_seleccion("Más de 1.5 goles", "Celje vs Olympiacos")
+    ops_tot = [
+        {"indice": 0, "mercado": "Total", "etiqueta": "Over 1", "cuota": "1.03", "pos_en_mercado": 0, "total_en_mercado": 10},
+        {"indice": 1, "mercado": "Total", "etiqueta": "Over 1.5", "cuota": "1.28", "pos_en_mercado": 1, "total_en_mercado": 10},
+        {"indice": 2, "mercado": "Total", "etiqueta": "Over 2.5", "cuota": "1.67", "pos_en_mercado": 2, "total_en_mercado": 10},
+        {"indice": 3, "mercado": "Total", "etiqueta": "Under 1.5", "cuota": "3.40", "pos_en_mercado": 3, "total_en_mercado": 10},
+    ]
+    assert elegir_opcion_mercado(obj_tot, ops_tot)["indice"] == 1
+
+    # Handicap con línea exacta (+0.5 vs +1.5) cuando OddLabel y OddSpecialValue vienen unidos
+    obj_ah = interpretar_seleccion("Jagiellonia +0.5", "Jagiellonia Bialystok vs Crystal Palace")
+    ops_ah = [
+        {"indice": 0, "mercado": "Handicap", "etiqueta": "Jagiellonia Bialystok +1.5", "cuota": "1.30", "pos_en_mercado": 0, "total_en_mercado": 4},
+        {"indice": 1, "mercado": "Handicap", "etiqueta": "Jagiellonia Bialystok +0.5", "cuota": "1.92", "pos_en_mercado": 1, "total_en_mercado": 4},
+        {"indice": 2, "mercado": "Handicap", "etiqueta": "Crystal Palace -0.5", "cuota": "1.88", "pos_en_mercado": 2, "total_en_mercado": 4},
+    ]
+    assert elegir_opcion_mercado(obj_ah, ops_ah)["indice"] == 1
+
+
+def test_reglas_altenar_y_aviso_bajada_cuota(monkeypatch):
+    from kingdeportes import AsistenteKingDeportes, JS_LEER_OPCIONES_MERCADO, _extraer_eventos_json
+
+    assert "BoostedOddBoxButton" in JS_LEER_OPCIONES_MERCADO
+    assert "OddSpecialValue" in JS_LEER_OPCIONES_MERCADO
+    assert "EventDetailsMarketName" in JS_LEER_OPCIONES_MERCADO
+
+    # Indexación JSON de eventos Altenar
+    indice = {}
+    _extraer_eventos_json(
+        {
+            "events": [
+                {
+                    "id": 18349844,
+                    "name": "FC Ararat Armenia vs. NEC Nijmegen",
+                    "sportId": 66,
+                    "catId": 1133,
+                    "champId": 16809,
+                }
+            ]
+        },
+        indice,
+    )
+    assert "18349844" in indice and indice["18349844"]["sportId"] == 66
+
+    # Simulación de aviso si la cuota en KingDeportes bajó respecto a cuota_esperada
+    class DummyLoc:
+        def __init__(self, txt=""):
+            self._txt = txt
+            self.first = self
+
+        def wait_for(self, **_kw):
+            pass
+
+        def is_visible(self, **_kw):
+            return False
+
+        def scroll_into_view_if_needed(self, **_kw):
+            pass
+
+        def evaluate(self, *_a):
+            pass
+
+        def click(self, **_kw):
+            pass
+
+        def fill(self, *_a, **_kw):
+            pass
+
+        def type(self, *_a, **_kw):
+            pass
+
+        def inner_text(self, **_kw):
+            return self._txt
+
+    class DummyPage:
+        url = "https://kingdeportes.com/altenar#/sport/66/event/1"
+
+        def locator(self, _sel):
+            return DummyLoc("Realizar apuesta")
+
+        def evaluate(self, *_a):
+            return None
+
+        def bring_to_front(self):
+            pass
+
+    a = AsistenteKingDeportes()
+    monkeypatch.setattr("kingdeportes.traer_ventana_al_frente_mac", lambda: False)
+    monkeypatch.setattr("kingdeportes._pausa", lambda *_a, **_kw: None)
+    monkeypatch.setattr(a, "abrir_kingdeportes", lambda: DummyPage())
+    monkeypatch.setattr(a, "_limpiar_boleto_previo", lambda _p: None)
+    monkeypatch.setattr(a, "_buscar_y_abrir_partido", lambda _p, _ev, deporte="": True)
+    monkeypatch.setattr(
+        a,
+        "_seleccionar_en_partido_abierto",
+        lambda _p, _ev, _sel: {"mercado": "1x2", "etiqueta": "FC Ararat Armenia", "cuota": "+400", "uid": 0, "indice": 0},
+    )
+    monkeypatch.setattr(a, "guardar_sesion", lambda: True)
+
+    res = a.preparar_boleto("FC Ararat-Armenia vs NEC Nijmegen", "Gana FC Ararat-Armenia", 10, cuota_esperada=7.00)
+    assert res["ok"] is True
+    assert res["cuota_encontrada"] == "5.00"
+    assert "bajó" in res["mensaje"]
+    assert "7.00" in res["mensaje"] and "5.00" in res["mensaje"]
+
+
+
 

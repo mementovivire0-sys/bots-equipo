@@ -1,11 +1,13 @@
 "use client";
 
 // FINANZAS — bankroll y movimientos 100% reales del socio activo guardados en Supabase (sin relleno de demo.js).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { CurvaGanancias, NumeroAnimado } from "@/components/Dopamina";
 import { Banner, Boton, Insignia, Pagina, Tarjeta } from "@/components/ui";
 import { useSesion } from "@/components/SesionContext";
 import { dinero, fecha } from "@/lib/formato";
+import { PREFS_DEFECTO, guardarPreferencias, leerPreferencias } from "@/lib/preferencias";
 
 export default function Finanzas() {
   const { usuario, alcance, datosVista, actualizarBankroll } = useSesion();
@@ -13,6 +15,17 @@ export default function Finanzas() {
   const [nuevoBankroll, setNuevoBankroll] = useState(String(datosVista.bankrollInicial || 1000));
   const [guardando, setGuardando] = useState(false);
   const [errorBankroll, setErrorBankroll] = useState("");
+  const [metaBankroll, setMetaBankroll] = useState(PREFS_DEFECTO.metaBankroll);
+
+  useEffect(() => {
+    const p = leerPreferencias(usuario?.id);
+    if (p.metaBankroll) setMetaBankroll(Number(p.metaBankroll));
+    const onPrefs = (ev) => {
+      if (ev?.detail?.metaBankroll) setMetaBankroll(Number(ev.detail.metaBankroll));
+    };
+    window.addEventListener("hq:prefs", onPrefs);
+    return () => window.removeEventListener("hq:prefs", onPrefs);
+  }, [usuario?.id]);
 
   const enJuego = datosVista.pendientes.reduce((a, m) => a + m.stake, 0);
   const recientes = datosVista.movimientos.slice(0, 15);
@@ -73,7 +86,7 @@ export default function Finanzas() {
           <div className="fila entre envolver" style={{ gap: 16 }}>
             <div>
               <div style={{ fontSize: 26, fontWeight: 650, letterSpacing: "-0.02em" }} className="num">
-                {dinero(datosVista.bankroll)}
+                <NumeroAnimado valor={datosVista.bankroll} formato={(v) => dinero(v)} />
               </div>
               <div className="chico suave" style={{ marginTop: 4 }}>
                 Inicial: {dinero(datosVista.bankrollInicial)} · Ganancia acumulada:{" "}
@@ -89,6 +102,16 @@ export default function Finanzas() {
             </div>
           </div>
         </Tarjeta>
+
+        <CurvaGanancias
+          movimientos={datosVista.movimientos}
+          bankrollActual={datosVista.bankroll}
+          metaBankroll={metaBankroll}
+          onCambiarMeta={(nuevaMeta) => {
+            setMetaBankroll(nuevaMeta);
+            guardarPreferencias(usuario?.id, { metaBankroll: nuevaMeta });
+          }}
+        />
 
         <Tarjeta
           titulo="Movimientos recientes"

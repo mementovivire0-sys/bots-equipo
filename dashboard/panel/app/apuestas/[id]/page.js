@@ -4,10 +4,12 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { lanzarConfeti } from "@/components/Dopamina";
 import Icono from "@/components/Icono";
 import { Boton, Datos, Insignia, Miniatura, Pagina, Tarjeta, Vacio } from "@/components/ui";
 import { useSesion } from "@/components/SesionContext";
 import { dinero, fecha, pct, unidades } from "@/lib/formato";
+import { sonidoCelebracion } from "@/lib/sonidos";
 
 export default function DetalleApuesta() {
   const { id } = useParams();
@@ -83,7 +85,18 @@ export default function DetalleApuesta() {
               <div className="fila" style={{ marginTop: 16, justifyContent: "flex-end", gap: 8 }}>
                 <Boton onClick={() => marcarResultado(m, "Nula")}>Marcar nula</Boton>
                 <Boton onClick={() => marcarResultado(m, m.tipo === "Operación" ? "Cerrada en pérdida" : "Perdida")}>Marcar perdida</Boton>
-                <Boton tipo="primario" onClick={() => marcarResultado(m, m.tipo === "Operación" ? "Cerrada en ganancia" : "Ganada")}>Marcar ganada</Boton>
+                <Boton
+                  tipo="primario"
+                  onClick={async () => {
+                    const r = await marcarResultado(m, m.tipo === "Operación" ? "Cerrada en ganancia" : "Ganada");
+                    if (r?.ok !== false) {
+                      sonidoCelebracion();
+                      lanzarConfeti();
+                    }
+                  }}
+                >
+                  Marcar ganada
+                </Boton>
               </div>
             ) : null}
           </Tarjeta>

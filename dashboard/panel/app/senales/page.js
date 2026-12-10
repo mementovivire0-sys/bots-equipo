@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AvatarGrupo from "@/components/AvatarGrupo";
+import { MedidorEV, StepperBoleto, lanzarConfeti } from "@/components/Dopamina";
 import { useSesion } from "@/components/SesionContext";
 import { Boton, Datos, Insignia, Pagina, Progreso, Tarjeta } from "@/components/ui";
 import {
@@ -17,7 +18,7 @@ import {
 } from "@/lib/bots_hq";
 import { PREFS_DEFECTO, guardarPreferencias, leerPreferencias } from "@/lib/preferencias";
 import { supabase, SUPABASE_ACTIVO } from "@/lib/supabase";
-import { sonidoExito } from "@/lib/sonidos";
+import { sonidoCelebracion, sonidoExito } from "@/lib/sonidos";
 import { dinero, hace, pct } from "@/lib/formato";
 
 const FILTROS = [
@@ -189,11 +190,19 @@ export default function Senales() {
             const nueva = payload.new;
             setSenalesReales((prev) => [nueva, ...prev.filter((x) => x.id !== nueva.id)].slice(0, 120));
             if (nueva.veredicto === "BUENA") {
+              const esSuper = Number(nueva.ev) >= 0.08;
               setAvisoRealtime({
                 id: nueva.id,
-                texto: `Nueva señal Buena (EV+): ${nueva.evento} · ${nueva.seleccion}`,
+                texto: `${esSuper ? "🔥 ¡Súper EV+!" : "Nueva señal Buena (EV+):"} ${nueva.evento} · ${nueva.seleccion}`,
               });
-              if (prefsRef.current.alertasSonorasEv) sonidoExito();
+              if (prefsRef.current.alertasSonorasEv) {
+                if (esSuper) {
+                  sonidoCelebracion();
+                  lanzarConfeti();
+                } else {
+                  sonidoExito();
+                }
+              }
             }
           } else if (payload.eventType === "UPDATE" && payload.new) {
             const act = payload.new;
@@ -496,6 +505,8 @@ export default function Senales() {
     const cuotaReal = parsearCuotaDecimal(orden?.cuota_encontrada);
     const guardada = await entrarEnSenal(s, cuotaReal);
     if (!guardada) return;
+    sonidoCelebracion();
+    lanzarConfeti();
     if (orden?.id) {
       await actualizarEstadoOrdenBoleto({
         ordenId: orden.id,
@@ -524,10 +535,18 @@ export default function Senales() {
       acciones={
         <>
           <Boton
+            href="/senales/analista-craft"
+            icono="rayo"
+            title="Abrir laboratorio cuantitativo C.R.A.F.T."
+          >
+            Laboratorio C.R.A.F.T.
+          </Boton>
+          <Boton
             onClick={alternarSonidoEv}
+            icono={prefs.alertasSonorasEv ? "sonido" : "silencio"}
             title="Activar o silenciar alertas sonoras para señales EV+"
           >
-            {prefs.alertasSonorasEv ? "🔔 Sonido EV+" : "🔕 Silenciado"}
+            {prefs.alertasSonorasEv ? "Sonido EV+" : "Silenciado"}
           </Boton>
           <Boton onClick={() => setVista(vista === "bandeja" ? "ranking" : "bandeja")}>
             {vista === "bandeja" ? "Ver ranking de grupos" : "Volver a señales"}
@@ -699,49 +718,57 @@ export default function Senales() {
               {lista.length === 0 ? (
                 <div className="lista-item chico suave">No hay señales en este filtro.</div>
               ) : (
-                lista.map((x) => (
-                  <button
-                    key={x.id}
-                    className="lista-item lista-item-interactivo"
-                    onClick={() => setElegido(x.id)}
-                    style={{
-                      border: 0,
-                      borderTop: "1px solid var(--borde)",
-                      textAlign: "left",
-                      cursor: "pointer",
-                      background: x.id === m?.id ? "var(--superficie-seleccionada)" : "transparent",
-                      width: "100%",
-                    }}
-                  >
-                    <AvatarSenal origen={x.origen} fuente={x.fuente} avatarUrl={x.avatarUrl} />
-                    <div className="crece" style={{ minWidth: 0 }}>
-                      <div className="fila entre">
-                        <span className="fuerte" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.evento}</span>
-                        <span className="chico tenue">{hace(x.fecha, ahoraIso)}</span>
+                lista.map((x) => {
+                  const esSuper = x.veredicto === "BUENA" && Number(x.ev) >= 0.08;
+                  const esEv = x.veredicto === "BUENA";
+                  const claseEv = esSuper ? "senal-fila-super-ev" : esEv ? "senal-fila-ev" : "";
+                  return (
+                    <button
+                      key={x.id}
+                      className={`lista-item lista-item-interactivo ${claseEv}`}
+                      onClick={() => setElegido(x.id)}
+                      style={{
+                        border: 0,
+                        borderTop: "1px solid var(--borde)",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        background: x.id === m?.id ? "var(--superficie-seleccionada)" : "transparent",
+                        width: "100%",
+                      }}
+                    >
+                      <AvatarSenal origen={x.origen} fuente={x.fuente} avatarUrl={x.avatarUrl} />
+                      <div className="crece" style={{ minWidth: 0 }}>
+                        <div className="fila entre">
+                          <span className="fuerte" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            {esSuper ? "🔥 " : ""}
+                            {x.evento}
+                          </span>
+                          <span className="chico tenue">{hace(x.fecha, ahoraIso)}</span>
+                        </div>
+                        <div className="chico suave" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {x.fuente} · {x.seleccion}
+                          {x.ev != null ? (
+                            <span className={x.ev >= 0 ? " sube fuerte" : " baja"}> · EV {pct(x.ev, true)}</span>
+                          ) : null}
+                        </div>
                       </div>
-                      <div className="chico suave" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {x.fuente} · {x.seleccion}
-                        {x.ev != null ? (
-                          <span className={x.ev >= 0 ? " sube fuerte" : " baja"}> · EV {pct(x.ev, true)}</span>
+                      <div className="fila" style={{ gap: 4 }}>
+                        {x.resultadoPick !== "pendiente" ? (
+                          <Insignia tono={x.resultadoPick === "ganada" ? "exito" : x.resultadoPick === "perdida" ? "critico" : "info"}>
+                            {x.resultadoPick.toUpperCase()}
+                          </Insignia>
                         ) : null}
+                        <Insignia tono={tonoVeredicto(x.veredicto)}>{etiquetaVeredicto(x.veredicto)}</Insignia>
                       </div>
-                    </div>
-                    <div className="fila" style={{ gap: 4 }}>
-                      {x.resultadoPick !== "pendiente" ? (
-                        <Insignia tono={x.resultadoPick === "ganada" ? "exito" : x.resultadoPick === "perdida" ? "critico" : "info"}>
-                          {x.resultadoPick.toUpperCase()}
-                        </Insignia>
-                      ) : null}
-                      <Insignia tono={tonoVeredicto(x.veredicto)}>{etiquetaVeredicto(x.veredicto)}</Insignia>
-                    </div>
-                  </button>
-                ))
+                    </button>
+                  );
+                })
               )}
             </div>
           </section>
 
           {m ? (
-            <div className="pila" style={{ position: "sticky", top: 16, alignSelf: "start" }}>
+            <div className="pila senales-detalle-sticky">
               <Tarjeta
                 titulo={m.evento}
                 accion={
@@ -775,6 +802,13 @@ export default function Senales() {
 
               <Tarjeta
                 titulo="Análisis del bot"
+                className={
+                  m.veredicto === "BUENA" && Number(evEnVivo ?? m.ev) >= 0.08
+                    ? "tarjeta-super-ev"
+                    : m.veredicto === "BUENA"
+                      ? "tarjeta-ev-plus"
+                      : ""
+                }
                 accion={<Insignia tono={tonoVeredicto(m.veredicto)}>{etiquetaVeredicto(m.veredicto)}</Insignia>}
               >
                 <Datos
@@ -794,6 +828,8 @@ export default function Senales() {
                     ["Resumen", m.resumen || "—"],
                   ]}
                 />
+
+                <MedidorEV ev={evEnVivo} veredicto={m.veredicto} />
 
                 {/* Acción rápida ARRIBA de Razones y Riesgos */}
                 <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--borde)" }}>
@@ -867,7 +903,7 @@ export default function Senales() {
                         );
                       })() : null}
                       {estadoReg[m.id]?.estado === "ok" ? (
-                        <span className="chico fuerte" style={{ color: "#047857", alignSelf: "center" }}>
+                        <span className="chico fuerte sube" style={{ alignSelf: "center" }}>
                           ✓ Registrada ({dinero(estadoReg[m.id].monto)}) ·{" "}
                           <Link className="enlace" href="/apuestas/pendientes">Pendientes →</Link>
                         </span>
@@ -888,23 +924,18 @@ export default function Senales() {
                     const cuotaEncont = parsearCuotaDecimal(ord.cuota_encontrada);
                     const cuotaEsp = ord.cuota_esperada != null ? Number(ord.cuota_esperada) : m.cuota;
                     const difiereCuota = cuotaEncont != null && cuotaEsp != null && Math.abs(cuotaEncont - cuotaEsp) >= 0.01;
+                    const bajoCuota = cuotaEncont != null && cuotaEsp != null && cuotaEncont < cuotaEsp - 0.02;
                     const evRealBoleto = cuotaEncont != null && m.probReal != null ? m.probReal * cuotaEncont - 1 : null;
                     const esPendienteOEnProceso = ord.estado === "pendiente" || ord.estado === "en_proceso";
+                    const claseCaja =
+                      ord.estado === "listo_para_confirmar"
+                        ? "listo"
+                        : ord.estado === "error"
+                          ? "error"
+                          : "";
                     return (
-                      <div
-                        style={{
-                          marginTop: 10,
-                          padding: "10px 12px",
-                          borderRadius: 10,
-                          border: "1px solid var(--borde)",
-                          background:
-                            ord.estado === "listo_para_confirmar"
-                              ? "#ecfdf5"
-                              : ord.estado === "error"
-                                ? "#fef2f2"
-                                : "var(--fondo-suave)",
-                        }}
-                      >
+                      <div className={`caja-orden-king ${claseCaja}`}>
+                        <StepperBoleto estado={ord.estado} mensajeEstado={ord.mensaje_estado} />
                         <div className="fila entre" style={{ gap: 8, flexWrap: "wrap" }}>
                           <div className="chico" style={{ lineHeight: 1.45 }}>
                             <strong>
@@ -925,8 +956,8 @@ export default function Senales() {
                             ) : null}
                             {ord.estado === "listo_para_confirmar" && cuotaEncont != null ? (
                               <div className="fila" style={{ marginTop: 6, gap: 6, flexWrap: "wrap" }}>
-                                <Insignia tono="info">
-                                  Cuota en KingDeportes: @{cuotaEncont.toFixed(2)}
+                                <Insignia tono={bajoCuota ? "aviso" : "info"}>
+                                  {bajoCuota ? "⚠️ Bajó cuota: " : "Cuota KingDeportes: "}@{cuotaEncont.toFixed(2)}
                                   {difiereCuota ? ` (esperada @${cuotaEsp.toFixed(2)})` : ""}
                                 </Insignia>
                                 {evRealBoleto != null ? (
