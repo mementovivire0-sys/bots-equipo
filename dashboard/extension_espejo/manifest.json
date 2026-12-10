@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "HQ Espejo en vivo",
   "short_name": "HQ Espejo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Manda a HeadQuarters los datos del partido que tienes abierto en Flashscore o WhoScored.",
   "icons": { "16": "iconos/hq16.png", "32": "iconos/hq32.png", "48": "iconos/hq48.png", "128": "iconos/hq128.png" },
   "action": {

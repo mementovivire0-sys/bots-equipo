@@ -105,7 +105,7 @@
         lado: n.classList.contains("smv__homeParticipant") ? "local" : "visitante",
         tipo: H.tipoIncidente(icono ? icono.getAttribute("data-icon") : "", detalle),
         jugador: txt(n.querySelector(".smv__playerName")),
-        otro: txt(n.querySelector(".smv__incidentSubOut a, .smv__assist a, .smv__assist")),
+        otro: txt(n.querySelector(".smv__incidentSubOut a, .smv__assist a, .smv__assist")).replace(/^\(+|\)+$/g, ""),
         detalle,
         texto: boton ? H.limpiar(boton.getAttribute("aria-label")) : "",
       });

@@ -269,3 +269,7 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 ## [2026-12-09] rafa | dashboard | arreglo | Espejo: minuto en vivo de Flashscore
 - En vivo el estado venía pegado al reloj («1st Half6:53») y el reloj cambiaba cada segundo (muchos envíos). Ahora estado limpio y minuto de fútbol («7'»).
 - versión: dashboard 0.17.1
+
+## [2026-12-09] rafa | dashboard | arreglo | Espejo: asistencias sin doble paréntesis
+- Primera prueba real de punta a punta OK (Perú–Panamá en vivo desde el Chrome de Rafa a HQ). Solo salía «((Jugador))» en asistencias; arreglado.
+- versión: dashboard 0.17.2
