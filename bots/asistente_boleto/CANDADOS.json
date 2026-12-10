@@ -1,0 +1,25 @@
+{
+  "modulo": "asistente_boleto",
+  "nota": "Lo que aparece aquí no se borra ni se renombra sin explicarlo en el PR. verificar.py lo comprueba.",
+  "archivos_obligatorios": [
+    "asistente.py",
+    "kingdeportes.py",
+    "emparejador.py",
+    "puente_supabase.py",
+    "requirements.txt",
+    "config.example.json",
+    "iniciar_mac.sh",
+    "README.md",
+    "AVISOS.md",
+    "VERSION",
+    "CHANGELOG.md"
+  ],
+  "protegidos": {
+    "emparejador.py": ["normalizar", "separar_equipos", "terminos_busqueda", "puntaje_partido", "interpretar_seleccion", "elegir_opcion_mercado"],
+    "puente_supabase.py": ["PuenteSupabase"],
+    "kingdeportes.py": ["AsistenteKingDeportes"],
+    "asistente.py": ["procesar_orden", "bucle_principal"]
+  },
+  "config_archivo": "config.example.json",
+  "config_claves": ["supabase_url", "supabase_service_role_key", "bot_id", "bot_nombre", "usuario_id", "perfil_chrome", "cdp_url"]
+}

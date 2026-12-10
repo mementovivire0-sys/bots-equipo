@@ -8,7 +8,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AvatarGrupo from "@/components/AvatarGrupo";
 import { useSesion } from "@/components/SesionContext";
 import { Boton, Datos, Insignia, Pagina, Progreso, Tarjeta } from "@/components/ui";
-import { cargarEstadoBots, cargarSenalesReales } from "@/lib/bots_hq";
+import {
+  actualizarEstadoOrdenBoleto,
+  cargarEstadoBots,
+  cargarOrdenesBoleto,
+  cargarSenalesReales,
+  enviarOrdenBoleto,
+} from "@/lib/bots_hq";
 import { PREFS_DEFECTO, leerPreferencias } from "@/lib/preferencias";
 import { supabase, SUPABASE_ACTIVO } from "@/lib/supabase";
 import { sonidoExito } from "@/lib/sonidos";
@@ -51,6 +57,8 @@ export default function Senales() {
   const [senalesReales, setSenalesReales] = useState([]);
   const [mapaGrupoId, setMapaGrupoId] = useState({});
   const [mapaGrupoAvatar, setMapaGrupoAvatar] = useState({});
+  const [ordenesPorSenal, setOrdenesPorSenal] = useState({});
+  const [enviandoOrden, setEnviandoOrden] = useState({});
   const [cargando, setCargando] = useState(false);
   const [vista, setVista] = useState("bandeja"); // "bandeja" | "ranking"
   const [filtro, setFiltro] = useState("Activas");
@@ -84,7 +92,11 @@ export default function Senales() {
   const refrescar = useCallback(async () => {
     if (!supabaseActivo) return;
     setCargando(true);
-    const [res, botsRes] = await Promise.all([cargarSenalesReales(120), cargarEstadoBots()]);
+    const [res, botsRes, ordRes] = await Promise.all([
+      cargarSenalesReales(120),
+      cargarEstadoBots(),
+      cargarOrdenesBoleto(30),
+    ]);
     if (res.ok) setSenalesReales(res.senales);
     if (botsRes.ok) {
       const mapa = {};
@@ -100,6 +112,13 @@ export default function Senales() {
       }
       setMapaGrupoId(mapa);
       setMapaGrupoAvatar(avatares);
+    }
+    if (ordRes.ok) {
+      const porSenal = {};
+      for (const o of ordRes.ordenes || []) {
+        if (o.senal_id && !porSenal[o.senal_id]) porSenal[o.senal_id] = o;
+      }
+      setOrdenesPorSenal(porSenal);
     }
     setCargando(false);
   }, [supabaseActivo]);
@@ -124,6 +143,16 @@ export default function Senales() {
           } else if (payload.eventType === "UPDATE" && payload.new) {
             const act = payload.new;
             setSenalesReales((prev) => prev.map((x) => (x.id === act.id ? act : x)));
+          }
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "ordenes_boleto" },
+        (payload) => {
+          const o = payload.new;
+          if (o?.senal_id) {
+            setOrdenesPorSenal((prev) => ({ ...prev, [o.senal_id]: o }));
           }
         }
       )
@@ -277,6 +306,46 @@ export default function Senales() {
       setEstadoReg((prev) => ({ ...prev, [s.id]: { estado: "ok", monto: montoNum } }));
     } else {
       setEstadoReg((prev) => ({ ...prev, [s.id]: { estado: "error", mensaje: r?.error || "No se pudo guardar." } }));
+    }
+  }
+
+  async function prepararEnKingDeportes(s) {
+    const montoNum = Number(montoFinal);
+    if (!montoNum || montoNum <= 0) {
+      setEstadoReg((prev) => ({ ...prev, [s.id]: { estado: "error", mensaje: "Escribe un monto mayor a 0." } }));
+      return;
+    }
+    setEnviandoOrden((prev) => ({ ...prev, [s.id]: true }));
+    const res = await enviarOrdenBoleto({
+      usuario,
+      senalId: s.id,
+      casa: "KingDeportes",
+      evento: s.evento,
+      seleccion: s.seleccion,
+      deporte: s.deporte || "",
+      cuotaEsperada: cuotaActiva,
+      monto: montoNum,
+    });
+    setEnviandoOrden((prev) => ({ ...prev, [s.id]: false }));
+    if (res.ok && res.orden) {
+      setOrdenesPorSenal((prev) => ({ ...prev, [s.id]: res.orden }));
+    } else {
+      setEstadoReg((prev) => ({ ...prev, [s.id]: { estado: "error", mensaje: res.error || "No se pudo enviar al asistente." } }));
+    }
+  }
+
+  async function confirmarBoletoHecho(s, orden) {
+    await entrarEnSenal(s);
+    if (orden?.id) {
+      await actualizarEstadoOrdenBoleto({
+        ordenId: orden.id,
+        estado: "completada",
+        mensajeEstado: "Confirmada por el usuario y registrada en Mis Apuestas.",
+      });
+      setOrdenesPorSenal((prev) => ({
+        ...prev,
+        [s.id]: { ...orden, estado: "completada", mensaje_estado: "Confirmada y guardada en Mis Apuestas." },
+      }));
     }
   }
 
@@ -517,9 +586,9 @@ export default function Senales() {
 
                 <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--borde)" }}>
                   <div className="fila entre" style={{ marginBottom: 8, flexWrap: "wrap", gap: 6 }}>
-                    <span className="chico suave">Registro manual (solo pulsa si ya hiciste la jugada en tu casa):</span>
+                    <span className="chico suave">Prepara el boleto con el asistente en tu Chrome (tú das el clic final) o regístrala manualmente:</span>
                     <a
-                      href="https://kingdeportes.com/"
+                      href="https://kingdeportes.com/altenar#/sport/66"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="enlace chico"
@@ -562,19 +631,76 @@ export default function Senales() {
                         <option value="Betfair">Betfair</option>
                       </select>
                     </div>
-                    <div style={{ flex: "1 1 200px", display: "flex", justifyContent: "flex-end" }}>
+                    <div style={{ flex: "1 1 240px", display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
+                      {casaElegida === "KingDeportes" ? (
+                        <Boton
+                          tipo="primario"
+                          onClick={() => prepararEnKingDeportes(m)}
+                          disabled={enviandoOrden[m.id] || ordenesPorSenal[m.id]?.estado === "en_proceso"}
+                        >
+                          {enviandoOrden[m.id]
+                            ? "Enviando…"
+                            : `Preparar en KingDeportes (${dinero(montoFinal || 0)})`}
+                        </Boton>
+                      ) : null}
                       {estadoReg[m.id]?.estado === "ok" ? (
-                        <span className="chico fuerte" style={{ color: "#047857" }}>
+                        <span className="chico fuerte" style={{ color: "#047857", alignSelf: "center" }}>
                           ✓ Registrada ({dinero(estadoReg[m.id].monto)}) ·{" "}
                           <Link className="enlace" href="/apuestas/pendientes">Pendientes →</Link>
                         </span>
                       ) : (
-                        <Boton tipo="primario" onClick={() => entrarEnSenal(m)} disabled={estadoReg[m.id]?.estado === "guardando"}>
-                          {estadoReg[m.id]?.estado === "guardando" ? "Guardando…" : `Registrar apuesta hecha (${dinero(montoFinal || 0)})`}
+                        <Boton
+                          tipo={casaElegida === "KingDeportes" ? "secundario" : "primario"}
+                          onClick={() => entrarEnSenal(m)}
+                          disabled={estadoReg[m.id]?.estado === "guardando"}
+                        >
+                          {estadoReg[m.id]?.estado === "guardando" ? "Guardando…" : "Registrar hecha"}
                         </Boton>
                       )}
                     </div>
                   </div>
+
+                  {ordenesPorSenal[m.id] ? (
+                    <div
+                      style={{
+                        marginTop: 10,
+                        padding: "10px 12px",
+                        borderRadius: 10,
+                        border: "1px solid var(--borde)",
+                        background:
+                          ordenesPorSenal[m.id].estado === "listo_para_confirmar"
+                            ? "#ecfdf5"
+                            : ordenesPorSenal[m.id].estado === "error"
+                              ? "#fef2f2"
+                              : "var(--fondo-suave)",
+                      }}
+                    >
+                      <div className="fila entre" style={{ gap: 8, flexWrap: "wrap" }}>
+                        <div className="chico" style={{ lineHeight: 1.45 }}>
+                          <strong>
+                            {ordenesPorSenal[m.id].estado === "pendiente"
+                              ? "⏳ En cola para tu asistente local"
+                              : ordenesPorSenal[m.id].estado === "en_proceso"
+                                ? "🔍 Preparando boleto en KingDeportes…"
+                                : ordenesPorSenal[m.id].estado === "listo_para_confirmar"
+                                  ? "✅ Boleto listo en tu Chrome — revisa y pulsa Realizar apuesta"
+                                  : ordenesPorSenal[m.id].estado === "completada"
+                                    ? "✓ Apuesta confirmada y guardada"
+                                    : "⚠️ No se pudo preparar automáticamente"}
+                          </strong>
+                          {ordenesPorSenal[m.id].mensaje_estado ? (
+                            <div className="suave" style={{ marginTop: 2 }}>{ordenesPorSenal[m.id].mensaje_estado}</div>
+                          ) : null}
+                        </div>
+                        {ordenesPorSenal[m.id].estado === "listo_para_confirmar" && estadoReg[m.id]?.estado !== "ok" ? (
+                          <Boton tipo="primario" onClick={() => confirmarBoletoHecho(m, ordenesPorSenal[m.id])}>
+                            ✓ Ya la confirmé en KingDeportes
+                          </Boton>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
+
                   {estadoReg[m.id]?.estado === "error" ? (
                     <p className="chico baja" style={{ marginTop: 6, marginBottom: 0 }}>{estadoReg[m.id].mensaje}</p>
                   ) : null}

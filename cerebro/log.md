@@ -282,3 +282,9 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 ## [2026-12-09] rafa | dashboard | arreglo | Espejo: pedidos sin perder secciones
 - Prueba real: el pedido del Analista encontró el partido y lo leyó en 27 s, pero la previa llegó sin bajas/forma/tabla y sin H2H. Ahora se acumula lo leído y se espera a esas secciones.
 - versión: dashboard 0.18.1
+
+## [2026-12-09] samuel | asistente_boleto + dashboard | cambio | Asistente de Boleto Playwright para KingDeportes (Opción A: confirmación humana)
+- Nuevo módulo independiente `bots/asistente_boleto/` (`v1.0.0`): controlador Playwright para `kingdeportes.com/altenar` que busca el partido, selecciona el mercado/pick, escribe el monto en el boleto y resalta el botón **Realizar apuesta** sin pulsarlo jamás (aviso A001).
+- Nueva tabla privada `public.ordenes_boleto` (`dashboard/supabase/ordenes_boleto.sql`, aplicada en Supabase con RLS por usuario y Realtime).
+- En **HQ → Señales** (`dashboard` v0.19.0): botón **Preparar en KingDeportes** con seguimiento en vivo (`pendiente` → `en_proceso` → `listo_para_confirmar`) y confirmación en 1 clic para registrar la apuesta en **Mis Apuestas**.
+- versión: asistente_boleto 1.0.0 · dashboard 0.19.0
