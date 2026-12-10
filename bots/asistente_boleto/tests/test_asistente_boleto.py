@@ -413,5 +413,214 @@ def test_reglas_altenar_y_aviso_bajada_cuota(monkeypatch):
     assert "7.00" in res["mensaje"] and "5.00" in res["mensaje"]
 
 
+def test_cuatro_partidos_reales_kingdeportes_en_y_es():
+    # 1. Lyon vs Union Saint-Gilloise -> KingDeportes: Olympique Lyonnais vs Union Saint-Gilloise
+    assert puntaje_partido("Lyon vs Union Saint-Gilloise", ["Olympique Lyonnais", "Union Saint-Gilloise"]) >= 0.95
+    obj_usg = interpretar_seleccion("Gana Union Saint-Gilloise", "Lyon vs Union Saint-Gilloise")
+    obj_lyon = interpretar_seleccion("Gana Lyon", "Lyon vs Union Saint-Gilloise")
+    ops_lyon = [
+        {"indice": 0, "mercado": "1x2", "etiqueta": "Olympique Lyonnais", "cuota": "2.33", "pos_en_mercado": 0, "total_en_mercado": 3},
+        {"indice": 1, "mercado": "1x2", "etiqueta": "Draw", "cuota": "3.50", "pos_en_mercado": 1, "total_en_mercado": 3},
+        {"indice": 2, "mercado": "1x2", "etiqueta": "Union Saint-Gilloise", "cuota": "2.90", "pos_en_mercado": 2, "total_en_mercado": 3},
+    ]
+    assert elegir_opcion_mercado(obj_usg, ops_lyon)["indice"] == 2
+    assert elegir_opcion_mercado(obj_lyon, ops_lyon)["indice"] == 0
+
+    # 2. FC Ararat-Armenia vs NEC Nijmegen -> KingDeportes: FC Ararat Armenia vs NEC Nijmegen
+    assert puntaje_partido("FC Ararat-Armenia vs NEC Nijmegen", ["FC Ararat Armenia", "NEC Nijmegen"]) == 1.0
+    obj_ararat = interpretar_seleccion("Gana FC Ararat-Armenia", "FC Ararat-Armenia vs NEC Nijmegen")
+    ops_ararat = [
+        {"indice": 0, "mercado": "1x2", "etiqueta": "FC Ararat Armenia", "cuota": "7.00", "pos_en_mercado": 0, "total_en_mercado": 3},
+        {"indice": 1, "mercado": "1x2", "etiqueta": "Empate", "cuota": "4.60", "pos_en_mercado": 1, "total_en_mercado": 3},
+        {"indice": 2, "mercado": "1x2", "etiqueta": "NEC Nijmegen", "cuota": "1.38", "pos_en_mercado": 2, "total_en_mercado": 3},
+    ]
+    assert elegir_opcion_mercado(obj_ararat, ops_ararat)["indice"] == 0
+
+    # 3. Marseille vs Celta Vigo -> EN: Olympique Marseille vs RC Celta de Vigo | ES: Marseille vs Celta
+    assert puntaje_partido("Marseille vs Celta Vigo", ["Olympique Marseille", "RC Celta de Vigo"]) >= 0.95
+    assert puntaje_partido("Marseille vs Celta Vigo", ["Marseille", "Celta"]) >= 0.95
+    obj_celta = interpretar_seleccion("Gana Celta Vigo", "Marseille vs Celta Vigo")
+    ops_celta_es = [
+        {"indice": 0, "mercado": "1x2", "etiqueta": "Marseille", "cuota": "1.95", "pos_en_mercado": 0, "total_en_mercado": 3},
+        {"indice": 1, "mercado": "1x2", "etiqueta": "Empate", "cuota": "3.45", "pos_en_mercado": 1, "total_en_mercado": 3},
+        {"indice": 2, "mercado": "1x2", "etiqueta": "Celta", "cuota": "3.80", "pos_en_mercado": 2, "total_en_mercado": 3},
+    ]
+    assert elegir_opcion_mercado(obj_celta, ops_celta_es)["indice"] == 2
+    ops_celta_en = [
+        {"indice": 0, "mercado": "1x2", "etiqueta": "Olympique Marseille", "cuota": "1.95", "pos_en_mercado": 0, "total_en_mercado": 3},
+        {"indice": 1, "mercado": "1x2", "etiqueta": "Draw", "cuota": "3.45", "pos_en_mercado": 1, "total_en_mercado": 3},
+        {"indice": 2, "mercado": "1x2", "etiqueta": "RC Celta de Vigo", "cuota": "3.80", "pos_en_mercado": 2, "total_en_mercado": 3},
+    ]
+    assert elegir_opcion_mercado(obj_celta, ops_celta_en)["indice"] == 2
+
+    # 4. Bayer Leverkusen vs Besiktas JK -> KingDeportes: Bayer Leverkusen vs Besiktas
+    assert puntaje_partido("Bayer Leverkusen vs Besiktas JK", ["Bayer Leverkusen", "Besiktas"]) == 1.0
+    obj_bayer = interpretar_seleccion("Gana Bayer Leverkusen", "Bayer Leverkusen vs Besiktas JK")
+    ops_bayer = [
+        {"indice": 0, "mercado": "1x2", "etiqueta": "Bayer Leverkusen", "cuota": "1.45", "pos_en_mercado": 0, "total_en_mercado": 3},
+        {"indice": 1, "mercado": "1x2", "etiqueta": "Empate", "cuota": "4.50", "pos_en_mercado": 1, "total_en_mercado": 3},
+        {"indice": 2, "mercado": "1x2", "etiqueta": "Besiktas", "cuota": "6.20", "pos_en_mercado": 2, "total_en_mercado": 3},
+    ]
+    assert elegir_opcion_mercado(obj_bayer, ops_bayer)["indice"] == 0
+
+
+def test_derbis_y_prevencion_falsos_positivos_subcadenas():
+    from emparejador import similitud_equipo
+
+    # Derbis de misma ciudad no colisionan entre sí
+    assert similitud_equipo("Manchester City", "Manchester United") < 0.2
+    assert similitud_equipo("Manchester United", "Manchester City") < 0.2
+    assert similitud_equipo("Real Madrid", "Atletico Madrid") < 0.2
+    assert puntaje_partido("Manchester United vs Liverpool", ["Manchester City", "Liverpool"]) < 0.45
+
+    obj_city = interpretar_seleccion("Gana Manchester City", "Manchester United vs Manchester City")
+    assert obj_city["lado"] == "visita"
+    ops_derbi = [
+        {"indice": 0, "mercado": "1x2", "etiqueta": "Manchester United", "cuota": "2.90", "pos_en_mercado": 0, "total_en_mercado": 3},
+        {"indice": 1, "mercado": "1x2", "etiqueta": "Draw", "cuota": "3.40", "pos_en_mercado": 1, "total_en_mercado": 3},
+        {"indice": 2, "mercado": "1x2", "etiqueta": "Manchester City", "cuota": "2.25", "pos_en_mercado": 2, "total_en_mercado": 3},
+    ]
+    assert elegir_opcion_mercado(obj_city, ops_derbi)["indice"] == 2
+
+    # Palabras cortas nunca deben coincidir por subcadena dentro de otra palabra
+    assert similitud_equipo("Inter", "Winterthur") == 0.0
+    assert similitud_equipo("Roma", "Romania") == 0.0
+    assert similitud_equipo("Como", "Locomotiv") == 0.0
+
+
+def test_kingdeportes_espanol_y_rechazo_primera_mitad():
+    # Totales reales en español: "Total de goles" y "Total Tiros De Esquina"
+    obj_gol = interpretar_seleccion("Más de 2.5 goles", "Olympique Lyonnais vs Union Saint-Gilloise")
+    assert "Todas" in obj_gol["pestanas"]
+    ops_es = [
+        {"indice": 0, "mercado": "1ª mitad - Total de goles", "etiqueta": "Más de 2.5", "cuota": "4.50", "pos_en_mercado": 0, "total_en_mercado": 2},
+        {"indice": 1, "mercado": "Total de goles", "etiqueta": "Más de 2.5", "cuota": "1.83", "pos_en_mercado": 0, "total_en_mercado": 2},
+        {"indice": 2, "mercado": "Total de goles", "etiqueta": "Menos de 2.5", "cuota": "1.94", "pos_en_mercado": 1, "total_en_mercado": 2},
+    ]
+    assert elegir_opcion_mercado(obj_gol, ops_es)["indice"] == 1
+
+    # Si no está el mercado completo y solo existe "1ª mitad - Total de goles", NO debe elegir la 1ª mitad
+    assert elegir_opcion_mercado(obj_gol, [ops_es[0]]) is None
+
+    # Y si la apuesta SÍ pide "1ª mitad" / "1er tiempo", entonces elige "1ª mitad - Total de goles"
+    obj_1h = interpretar_seleccion("1ª mitad Más de 2.5 goles", "Olympique Lyonnais vs Union Saint-Gilloise")
+    assert obj_1h["periodo"] == "1h"
+    assert elegir_opcion_mercado(obj_1h, ops_es)["indice"] == 0
+
+    # Córners reales en español: "Total Tiros De Esquina"
+    obj_corn = interpretar_seleccion("Más de 8.5 corners", "Lyon vs Union Saint-Gilloise")
+    assert "Tiros esquina" in obj_corn["pestanas"]
+    ops_corn = [
+        {"indice": 0, "mercado": "Total Tiros De Esquina", "etiqueta": "Más de 8.5", "cuota": "1.78", "pos_en_mercado": 0, "total_en_mercado": 2},
+        {"indice": 1, "mercado": "Total Tiros De Esquina", "etiqueta": "Menos de 8.5", "cuota": "1.98", "pos_en_mercado": 1, "total_en_mercado": 2},
+    ]
+    assert elegir_opcion_mercado(obj_corn, ops_corn)["indice"] == 0
+
+
+def test_store_normalizado_altenar_router_directo_y_validacion_marcador(monkeypatch):
+    from kingdeportes import AsistenteKingDeportes, _extraer_eventos_json
+
+    # Store normalizado: events + competitorIds + champs, e ignora "items" / "odds"
+    store = {
+        "competitors": [
+            {"id": 43670, "name": "Olympique Lyonnais"},
+            {"id": 47293, "name": "Union Saint-Gilloise"},
+        ],
+        "champs": [
+            {"id": 16809, "categoryId": 1133, "sportId": 66, "name": "UEFA Europa League"}
+        ],
+        "events": [
+            {
+                "id": 18349835,
+                "sportId": 66,
+                "champId": 16809,
+                "competitorIds": [43670, 47293],
+            }
+        ],
+        "items": [
+            {"id": 999999, "name": "Olympique Lyonnais vs Union Saint-Gilloise", "sportId": 66, "oddIds": [1, 2]}
+        ],
+    }
+    indice = {}
+    _extraer_eventos_json(store, indice)
+    assert "18349835" in indice
+    assert "999999" not in indice
+    assert indice["18349835"]["catId"] == 1133
+    assert indice["18349835"]["champId"] == 16809
+    assert indice["18349835"]["equipos"] == ["Olympique Lyonnais", "Union Saint-Gilloise"]
+
+    # _esperar_ficha_partido rechaza redirect a #/overview y DOM viejo de otro partido
+    monkeypatch.setattr("kingdeportes._pausa", lambda *_a, **_kw: None)
+
+    class PaginaCabecera:
+        def __init__(self, secuencia):
+            self.secuencia = list(secuencia)
+            self.visito = []
+            self.url = "https://kingdeportes.com/altenar#/event/18607179"
+
+        def goto(self, url, **_kw):
+            self.url = url
+            self.visito.append(url)
+
+        def evaluate(self, _js, *_args):
+            if len(self.secuencia) > 1:
+                return self.secuencia.pop(0)
+            return self.secuencia[0]
+
+    a = AsistenteKingDeportes()
+    a._indice_eventos = indice
+
+    # Caso A: #/overview redirect rechazado rápidamente
+    pag_overview = PaginaCabecera([{"hash": "#/overview", "nombres": [], "breadcrumb": "", "botones": 0}])
+    assert a._esperar_ficha_partido(pag_overview, evento="Lyon vs Union Saint-Gilloise", ev_id="18349835") is False
+
+    # Caso B: 1.ª lectura aún muestra partido viejo ("Carabobo vs Tachira"), 2.ª carga Lyon vs USG -> acepta solo al coincidir
+    pag_transicion = PaginaCabecera([
+        {"hash": "#/event/18349835", "nombres": ["Carabobo FC", "Deportivo Tachira"], "breadcrumb": "", "botones": 12},
+        {"hash": "#/event/18349835", "nombres": ["Carabobo FC", "Deportivo Tachira"], "breadcrumb": "", "botones": 12},
+        {"hash": "#/event/18349835", "nombres": ["Olympique Lyonnais", "Union Saint-Gilloise"], "breadcrumb": "Olympique Lyonnais vs Union Saint-Gilloise", "botones": 15},
+    ])
+    assert a._abrir_desde_indice_json(pag_transicion, "Lyon vs Union Saint-Gilloise") is True
+    assert pag_transicion.visito[0].endswith("#/event/18349835")
+    assert all("#/sport/66/event/" not in u for u in pag_transicion.visito)
+
+
+def test_proteccion_sesion_no_sobrescribe_autenticada(tmp_path):
+    from kingdeportes import AsistenteKingDeportes
+
+    class CtxSes:
+        def __init__(self, cookies):
+            self._cookies = cookies
+
+        def cookies(self):
+            return self._cookies
+
+    class PagAuth:
+        url = "https://kingdeportes.com/altenar#/overview"
+
+        def __init__(self, logueada):
+            self.logueada = logueada
+
+        def evaluate(self, _js, *_a):
+            return self.logueada
+
+    perfil = tmp_path / "datos" / "perfil_chrome"
+    asistente = AsistenteKingDeportes(perfil_dir=str(perfil))
+    asistente._ctx = CtxSes([{"name": "kingdeportes_session", "value": "real-auth", "domain": ".kingdeportes.com", "path": "/", "expires": -1}])
+    asistente._page = PagAuth(True)
+    assert asistente.guardar_sesion() is True
+
+    # Ahora simular pestaña deslogueada: NO debe sobrescribir la sesión autenticada previa
+    asistente._ctx = CtxSes([{"name": "kingdeportes_session", "value": "guest", "domain": ".kingdeportes.com", "path": "/", "expires": -1}])
+    asistente._page = PagAuth(False)
+    assert asistente.guardar_sesion() is False
+
+    import json
+    with open(asistente.sesion_archivo, encoding="utf-8") as f:
+        guardado = json.load(f)
+    assert guardado["autenticado"] is True
+    assert guardado["cookies"][0]["value"] == "real-auth"
+
+
 
 

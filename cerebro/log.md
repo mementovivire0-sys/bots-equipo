@@ -344,6 +344,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - `dashboard/panel` (v0.22.0): Modo Oscuro Nocturno (`[data-tema="oscuro"]`), `Dopamina.jsx` (`CurvaGanancias`, `MedidorEV`, `StepperBoleto`, `NumeroAnimado`, `lanzarConfeti`), `sonidoCelebracion()` y enlace a Laboratorio C.R.A.F.T. desde `/senales`.
 - versión: asistente_boleto 1.2.0 · dashboard 0.22.0
 
-
-
-
+## [2026-12-10] samuel | asistente_boleto | arreglo | Estudio completo de KingDeportes (v1.3.0): router #/event/<id>, validación de marcador, español es_ES y sesión protegida
+- Corregido el fallo raíz tras estudiar KingDeportes en vivo: `#/sport/66/event/<id>` redirigía silenciosamente a `#/overview` y `_esperar_ficha_partido()` no comprobaba `ScoreboardCompetitorName` contra el partido buscado (`Lyon vs Union Saint-Gilloise` → `Olympique Lyonnais vs Union Saint-Gilloise`).
+- Añadido `_extraer_eventos_json()` con resolución de `competitorIds`/`champs` (sin `"items"`), prioridad a `#/live` tras `#/coupon/66/1`, escáner JS rápido, textos exactos `es_ES` (`Total de goles`, `Total Tiros De Esquina`, `1ª mitad`, `Todas`, `Individual`/`Múltiple`/`Limpiar todo`), `ALIAS_EQUIPOS`, anti-derbis y protección de `sesion_kingdeportes.json` autenticado + `SIGTERM` + diagnóstico (`A008`).
+- Probado: `pytest bots/asistente_boleto/tests -v` (20 tests en verde) y `python3 herramientas/verificar.py`.
+- versión: 1.3.0

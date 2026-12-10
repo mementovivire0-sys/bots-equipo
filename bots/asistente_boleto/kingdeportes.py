@@ -34,18 +34,67 @@ from emparejador import (
 log = logging.getLogger("asistente_boleto")
 
 URL_BASE_ALTENAR = "https://kingdeportes.com/altenar"
-URL_DEPORTES = "https://kingdeportes.com/altenar#/sport/66"
+URL_DEPORTES = "https://kingdeportes.com/altenar#/overview"
 URL_OVERVIEW = "https://kingdeportes.com/altenar#/overview"
 
 SEL_EVENTO = 'div[class*="EventBoxContainer"]'
-SEL_EQUIPO = 'div[class*="CompetitorName"]'
+SEL_EQUIPO = '[class*="CompetitorName"]'
 SEL_MARKET_BOX = 'div[class*="EventDetailsMarketBoxContainer"]'
 SEL_MARKET_HEADER = '[class*="EventDetailsMarketHeader"], [class*="MarketHeader"]'
 SEL_ODD_BUTTON = 'div[class*="EventDetailsMarketBoxContainer"] button[class*="OddBoxButton"]:not([class*="BoostedOddBoxButton"])'
 SEL_BETSLIP_HEADER = 'div[class*="BetSlipHeaderContainer"]'
 SEL_BETSLIP_BOX = 'div[class*="BetSlipContainer"]'
+SEL_BETSLIP_SELECTION = 'div[class*="BetSlipSelectionBoxContainer"]'
 SEL_STAKE_INPUT = 'div[class*="BetSlipContainer"] input[class*="StakeInput"]'
 SEL_PLACE_BET = 'div[class*="BetSlipButtonsContainer"] button[class*="PlaceBetButton"]'
+
+JS_LEER_CABECERA_PARTIDO = """
+() => {
+  const hash = window.location.hash || '';
+  const limp = s => String(s || '').replace(/\\s+/g, ' ').trim();
+  const nombres = [];
+  const vistosN = new Set();
+  for (const el of document.querySelectorAll('[class*="ScoreboardCompetitorName"], div[class*="Scoreboard"] [class*="CompetitorName"]')) {
+    const t = limp(el.innerText);
+    if (t && !vistosN.has(t.toLowerCase())) {
+      vistosN.add(t.toLowerCase());
+      nombres.push(t);
+    }
+  }
+  const crumbs = Array.from(document.querySelectorAll('div[class*="BreadcrumbsContainer"] [class*="Breadcrumb"]'))
+    .map(el => limp(el.innerText))
+    .filter(Boolean);
+  const breadcrumb = crumbs.length ? crumbs[crumbs.length - 1] : '';
+  const botones = document.querySelectorAll(
+    'div[class*="EventDetailsMarketBoxContainer"] button[class*="OddBoxButton"]:not([class*="BoostedOddBoxButton"])'
+  ).length;
+  return { hash, nombres, breadcrumb, botones };
+}
+"""
+
+JS_LEER_TARJETAS_EVENTOS = """
+() => {
+  const limp = s => String(s || '').replace(/\\s+/g, ' ').trim();
+  const cards = Array.from(document.querySelectorAll('div[class*="EventBoxContainer"]'));
+  return cards.map((card, i) => {
+    card.setAttribute('data-hq-ev-id', String(i));
+    const eqs = [];
+    const vistos = new Set();
+    for (const el of card.querySelectorAll('[class*="CompetitorName"]')) {
+      const t = limp(el.innerText);
+      if (t && !vistos.has(t.toLowerCase())) {
+        vistos.add(t.toLowerCase());
+        eqs.push(t);
+      }
+    }
+    if (eqs.length) {
+      return { idx: i, equipos: eqs };
+    }
+    const raw = limp(card.innerText);
+    return { idx: i, equipos: raw ? [raw] : [] };
+  });
+}
+"""
 
 JS_LEER_OPCIONES_MERCADO = """
 () => {
@@ -54,7 +103,9 @@ JS_LEER_OPCIONES_MERCADO = """
   let uid = 0;
 
   for (const box of boxes) {
-    const nameEl = box.querySelector('[class*="EventDetailsMarketName"]');
+    const nameEl =
+      box.querySelector('[class^="EventDetailsMarketName-"], [class*=" EventDetailsMarketName-"]') ||
+      box.querySelector('[class*="EventDetailsMarketName"]');
     const headerEl = box.querySelector('[class*="EventDetailsMarketHeader"], [class*="MarketHeader"]');
     const rawMercado = nameEl ? nameEl.innerText : (headerEl ? headerEl.innerText : '');
     const mercado = String(rawMercado || '').replace(/\\s+/g, ' ').trim();
@@ -144,14 +195,49 @@ def traer_ventana_al_frente_mac():
         return False
 
 
-def _extraer_eventos_json(nodo, vistos: dict, fallback_sport: int | None = None, en_events: bool = False):
-    """Recorre respuestas JSON de Altenar y extrae eventos con id/nombre/sportId/catId/champId."""
+def _extraer_eventos_json(
+    nodo,
+    vistos: dict,
+    fallback_sport: int | None = None,
+    en_events: bool = False,
+    comp_map: dict | None = None,
+    champ_map: dict | None = None,
+):
+    """Recorre respuestas JSON de Altenar (incl. store normalizado con competitorIds/champs) y extrae eventos."""
+    if comp_map is None:
+        comp_map = {}
+    if champ_map is None:
+        champ_map = {}
+
     if isinstance(nodo, list):
         for item in nodo:
-            _extraer_eventos_json(item, vistos, fallback_sport, en_events=en_events)
+            _extraer_eventos_json(
+                item,
+                vistos,
+                fallback_sport,
+                en_events=en_events,
+                comp_map=comp_map,
+                champ_map=champ_map,
+            )
         return
     if not isinstance(nodo, dict):
         return
+
+    # Pre-indexar tablas normalizadas de Altenar si están presentes en este nivel
+    comps_lista = nodo.get("competitors")
+    if isinstance(comps_lista, list):
+        for c in comps_lista:
+            if isinstance(c, dict) and c.get("id") is not None and c.get("name"):
+                comp_map[str(c["id"])] = str(c["name"]).strip()
+
+    champs_lista = nodo.get("champs") or nodo.get("championships")
+    if isinstance(champs_lista, list):
+        for ch in champs_lista:
+            if isinstance(ch, dict) and ch.get("id") is not None:
+                champ_map[str(ch["id"])] = {
+                    "catId": ch.get("categoryId") or ch.get("catId"),
+                    "sportId": ch.get("sportId"),
+                }
 
     ev_id = nodo.get("id") or nodo.get("eventId")
     nombre = nodo.get("name") or nodo.get("eventName")
@@ -159,20 +245,31 @@ def _extraer_eventos_json(nodo, vistos: dict, fallback_sport: int | None = None,
     cat_id = nodo.get("categoryId") or nodo.get("catId")
     champ_id = nodo.get("champId") or nodo.get("championshipId")
 
-    if not nombre and isinstance(nodo.get("competitors"), list) and len(nodo["competitors"]) >= 2:
-        nombres_eq = [str(c.get("name") or "").strip() for c in nodo["competitors"] if isinstance(c, dict)]
-        nombres_eq = [n for n in nombres_eq if n]
-        if len(nombres_eq) >= 2:
-            nombre = f"{nombres_eq[0]} vs {nombres_eq[1]}"
+    if champ_id is not None and str(champ_id) in champ_map:
+        info_ch = champ_map[str(champ_id)]
+        cat_id = cat_id or info_ch.get("catId")
+        sport_id = sport_id or info_ch.get("sportId")
 
+    equipos: list[str] = []
+    if isinstance(comps_lista, list) and (len(comps_lista) <= 2 or en_events):
+        equipos = [str(c.get("name") or "").strip() for c in comps_lista if isinstance(c, dict) and str(c.get("name") or "").strip()]
+    elif isinstance(nodo.get("competitorIds"), list):
+        equipos = [comp_map[str(cid)] for cid in nodo["competitorIds"] if str(cid) in comp_map]
+
+    if not nombre and len(equipos) == 2:
+        nombre = f"{equipos[0]} vs {equipos[1]}"
+
+    es_mercado_u_odd = ("oddIds" in nodo) or ("price" in nodo) or ("marketId" in nodo and "competitorIds" not in nodo)
     nombre_low = str(nombre or "").lower()
     parece_partido = bool(
-        ev_id
+        not es_mercado_u_odd
+        and "events" not in nodo
+        and ev_id
         and nombre
         and sport_id
         and (
             en_events
-            or isinstance(nodo.get("competitors"), list)
+            or (isinstance(nodo.get("competitors"), list) and len(nodo.get("competitors")) <= 2)
             or isinstance(nodo.get("competitorIds"), list)
             or " vs " in nombre_low
             or " vs. " in nombre_low
@@ -180,18 +277,32 @@ def _extraer_eventos_json(nodo, vistos: dict, fallback_sport: int | None = None,
         )
     )
     if parece_partido:
-        vistos[str(ev_id)] = {
+        registro = {
             "id": str(ev_id),
             "nombre": str(nombre),
             "sportId": int(sport_id) if str(sport_id).isdigit() else sport_id,
             "catId": cat_id,
             "champId": champ_id,
         }
+        if len(equipos) >= 2:
+            registro["equipos"] = equipos[:2]
+        vistos[str(ev_id)] = registro
 
     for k, v in nodo.items():
-        if isinstance(v, (dict, list)):
-            es_lista_ev = str(k).lower() in ("events", "items")
-            _extraer_eventos_json(v, vistos, sport_id if es_lista_ev else fallback_sport, en_events=es_lista_ev)
+        if not isinstance(v, (dict, list)):
+            continue
+        k_low = str(k).lower()
+        if k_low in ("odds", "markets", "headers", "offers", "competitors", "champs", "championships", "categories"):
+            continue
+        es_lista_ev = k_low in ("events", "topevents", "liveevents")
+        _extraer_eventos_json(
+            v,
+            vistos,
+            sport_id if es_lista_ev else fallback_sport,
+            en_events=es_lista_ev,
+            comp_map=comp_map,
+            champ_map=champ_map,
+        )
 
 
 class AsistenteKingDeportes:
@@ -206,6 +317,8 @@ class AsistenteKingDeportes:
         self._page_hooked = None
         self._indice_eventos: dict[str, dict] = {}
         self._formato_decimal_ok = False
+        self._reintento_sesion_hecho = False
+        self._ultimo_diagnostico: dict = {}
 
     def _pagina_viva(self, page) -> bool:
         """Comprueba realmente contra Chrome si la pestaña sigue viva con timeout corto (nunca se cuelga)."""
@@ -276,11 +389,66 @@ class AsistenteKingDeportes:
         except Exception:
             pass
 
+    def _sesion_parece_autenticada(self, page=None) -> bool | None:
+        """Detecta si la pestaña de KingDeportes tiene sesión abierta (True), cerrada (False) o desconocida (None)."""
+        p = page if page is not None else self._page
+        if p is None:
+            return None
+        url = (getattr(p, "url", "") or "").lower()
+        if "/login" in url or "/register" in url:
+            return False
+        if "kingdeportes.com" not in url:
+            return None
+        script = """
+        () => {
+          const href = (window.location.href || '').toLowerCase();
+          if (href.includes('/login') || href.includes('/register')) return false;
+          const header = document.querySelector('header');
+          if (!header) return null;
+          const links = Array.from(header.querySelectorAll('a[href*="/login"], a[href*="/register"]'));
+          for (const a of links) {
+            const st = window.getComputedStyle(a);
+            if (st && st.display !== 'none' && st.visibility !== 'hidden' && a.offsetParent !== null) {
+              return false;
+            }
+          }
+          const btnPlace = document.querySelector('button[class*="PlaceBetButton"]');
+          if (btnPlace) {
+            const t = (btnPlace.innerText || '').toLowerCase();
+            if (t.includes('sign in') || t.includes('inicia') || t.includes('acceder')) {
+              return false;
+            }
+          }
+          return true;
+        }
+        """
+        try:
+            res = p.evaluate(script)
+            return res if isinstance(res, bool) else None
+        except Exception:
+            return None
+
+    def _archivo_sesion_autenticado(self) -> bool:
+        if not os.path.isfile(self.sesion_archivo):
+            return False
+        try:
+            with open(self.sesion_archivo, encoding="utf-8") as f:
+                data = json.load(f)
+            return bool(data.get("autenticado"))
+        except Exception:
+            return False
+
     def guardar_sesion(self) -> bool:
-        """Guarda cookies de KingDeportes/Altenar (convirtiendo cookies de sesión a persistentes de 7 días)."""
+        """Guarda cookies de KingDeportes/Altenar sin sobrescribir respaldo autenticado con sesión cerrada."""
         if not self._ctx:
             return False
         try:
+            estado_auth = self._sesion_parece_autenticada(self._page)
+            tenia_auth = self._archivo_sesion_autenticado()
+            if estado_auth is False and tenia_auth:
+                log.info("Sesión cerrada actualmente en KingDeportes; se conserva el respaldo autenticado previo.")
+                return False
+
             cookies = self._ctx.cookies()
             expira_7d = int(time.time()) + 7 * 86400
             filtradas = []
@@ -293,15 +461,19 @@ class AsistenteKingDeportes:
                     filtradas.append(copia)
             if not filtradas:
                 return False
+            autenticado = True if estado_auth is True else (tenia_auth if estado_auth is None else False)
             os.makedirs(os.path.dirname(self.sesion_archivo), exist_ok=True)
             with open(self.sesion_archivo, "w", encoding="utf-8") as f:
-                json.dump({"cookies": filtradas, "guardado_en": int(time.time())}, f)
+                json.dump(
+                    {"cookies": filtradas, "autenticado": autenticado, "guardado_en": int(time.time())},
+                    f,
+                )
             return True
         except Exception:
             return False
 
-    def restaurar_sesion(self) -> bool:
-        """Restaura cookies guardadas de KingDeportes si existen en datos/sesion_kingdeportes.json."""
+    def restaurar_sesion(self, forzar: bool = False) -> bool:
+        """Restaura cookies guardadas de KingDeportes sin pisar cookies persistentes más nuevas salvo forzar=True."""
         if not self._ctx or not os.path.isfile(self.sesion_archivo):
             return False
         try:
@@ -310,6 +482,25 @@ class AsistenteKingDeportes:
             cookies = data.get("cookies") or []
             ahora = time.time()
             vigentes = [c for c in cookies if not c.get("expires") or c["expires"] == -1 or c["expires"] > ahora]
+            if not vigentes:
+                return False
+
+            if not forzar:
+                try:
+                    actuales = self._ctx.cookies() or []
+                    vivas = {
+                        (c.get("name"), (c.get("domain") or "").lower())
+                        for c in actuales
+                        if "kingdeportes" in (c.get("domain") or "").lower()
+                        and (c.get("expires") or -1) > ahora
+                    }
+                    vigentes = [
+                        c for c in vigentes
+                        if (c.get("name"), (c.get("domain") or "").lower()) not in vivas
+                    ]
+                except Exception:
+                    pass
+
             if vigentes:
                 self._ctx.add_cookies(vigentes)
                 log.info("Sesión de KingDeportes restaurada (%d cookies).", len(vigentes))
@@ -501,7 +692,21 @@ class AsistenteKingDeportes:
                     log.info("Abriendo KingDeportes...")
                     page.goto(URL_DEPORTES, wait_until="domcontentloaded", timeout=35000)
                     _pausa(1.8, 2.8)
-                elif not self._formato_decimal_ok and "#/overview" in url_actual:
+                    url_actual = page.url or ""
+
+                if (
+                    not self._reintento_sesion_hecho
+                    and self._sesion_parece_autenticada(page) is False
+                    and self._archivo_sesion_autenticado()
+                ):
+                    self._reintento_sesion_hecho = True
+                    log.info("Sesión cerrada en pantalla pero hay respaldo autenticado; restaurando cookies...")
+                    if self.restaurar_sesion(forzar=True):
+                        page.goto(URL_DEPORTES, wait_until="domcontentloaded", timeout=35000)
+                        _pausa(1.8, 2.5)
+                        url_actual = page.url or ""
+
+                if not self._formato_decimal_ok and "#/overview" in url_actual:
                     self._asegurar_cuotas_decimales(page)
 
                 traer_ventana_al_frente_mac()
@@ -520,7 +725,7 @@ class AsistenteKingDeportes:
                 raise
 
     def _limpiar_boleto_previo(self, page):
-        """Si hay selecciones viejas en el boleto, intenta pulsar Clear all / Limpiar o quitarlas."""
+        """Si hay selecciones viejas en el boleto, intenta pulsar Limpiar todo / Clear all o quitarlas."""
         try:
             if page.locator(SEL_BETSLIP_HEADER).first.is_visible(timeout=800):
                 if not page.locator(SEL_BETSLIP_BOX).first.is_visible(timeout=500):
@@ -531,7 +736,7 @@ class AsistenteKingDeportes:
                 btn_clear_cls.click(force=True)
                 _pausa(0.35, 0.6)
                 return
-            for texto in ("Clear all", "Clear", "Limpiar", "Borrar"):
+            for texto in ("Limpiar todo", "Clear all", "Limpiar", "Clear", "Borrar"):
                 btn_clear = page.locator(SEL_BETSLIP_BOX).locator("button", has_text=texto).first
                 if btn_clear.is_visible(timeout=350):
                     btn_clear.click(force=True)
@@ -545,8 +750,54 @@ class AsistenteKingDeportes:
         except Exception:
             pass
 
-    def _esperar_ficha_partido(self, page) -> bool:
-        """Confirma que realmente cargó la página de mercados de un partido (#/event/...)."""
+    def _esperar_ficha_partido(self, page, evento: str = "", ev_id: str = "") -> bool:
+        """
+        Confirma que realmente cargó la ficha del partido objetivo (#/event/<id>) verificando
+        marcador/breadcrumbs para jamás leer el DOM del partido anterior ni #/overview.
+        """
+        try:
+            sonda = page.evaluate(JS_LEER_CABECERA_PARTIDO)
+        except Exception:
+            sonda = None
+
+        if isinstance(sonda, dict) and "hash" in sonda:
+            inicio = time.monotonic()
+            paso = 0
+            while time.monotonic() - inicio < 10.0 and paso < 55:
+                paso += 1
+                try:
+                    info = page.evaluate(JS_LEER_CABECERA_PARTIDO)
+                except Exception:
+                    info = None
+                if not isinstance(info, dict):
+                    break
+                hash_actual = info.get("hash") or ""
+                botones = int(info.get("botones") or 0)
+                nombres = info.get("nombres") or []
+                crumb = info.get("breadcrumb") or ""
+                trans = time.monotonic() - inicio
+
+                # Si Altenar redirigió a #/overview (ej. ruta inválida #/sport/66/event/<id>), cortar pronto
+                if (trans >= 1.8 or paso >= 8) and "/event/" not in hash_actual:
+                    return False
+
+                if "/event/" in hash_actual and (not ev_id or f"/event/{ev_id}" in hash_actual) and botones > 0:
+                    if evento and (nombres or crumb):
+                        sc_n = (
+                            puntaje_partido(evento, nombres[:2])
+                            if len(nombres) >= 2
+                            else (puntaje_partido(evento, nombres) if nombres else 0.0)
+                        )
+                        sc_c = puntaje_partido(evento, [crumb]) if crumb else 0.0
+                        if max(sc_n, sc_c) < 0.45:
+                            _pausa(0.22, 0.28)
+                            continue
+                    _pausa(0.45, 0.75)
+                    return True
+                _pausa(0.22, 0.28)
+            return False
+
+        # Respaldo para dobles de test que no implementan JS_LEER_CABECERA_PARTIDO
         try:
             page.wait_for_function("() => window.location.hash.includes('/event/')", timeout=8000)
         except Exception:
@@ -560,76 +811,125 @@ class AsistenteKingDeportes:
             return False
 
     def _abrir_desde_indice_json(self, page, evento: str) -> bool:
-        """Busca en el índice JSON interceptado de Altenar y navega directo a #/.../event/<id>."""
+        """Busca en el índice JSON interceptado de Altenar y navega a rutas verificadas (#/event/<id>)."""
         mejor = None
         mejor_score = 0.0
         for ev in list(self._indice_eventos.values()):
-            sc = puntaje_partido(evento, [ev.get("nombre", "")])
+            cand = [ev.get("nombre", "")]
+            sc = puntaje_partido(evento, cand)
+            if ev.get("equipos"):
+                sc = max(sc, puntaje_partido(evento, ev["equipos"]))
             if sc > mejor_score:
                 mejor_score = sc
                 mejor = ev
         if not mejor or mejor_score < 0.58:
             return False
 
-        ev_id = mejor["id"]
+        ev_id = str(mejor["id"])
         sport_id = mejor.get("sportId") or 66
         cat_id = mejor.get("catId")
         champ_id = mejor.get("champId")
+
+        # Nota verificada (A008): #/sport/<id>/event/<ev_id> redirige a #/overview en KingDeportes;
+        # usar siempre #/event/<id> o la ruta completa con category + championship.
+        rutas_cand = [f"#/event/{ev_id}"]
         if cat_id and champ_id:
-            hash_url = f"#/sport/{sport_id}/category/{cat_id}/championship/{champ_id}/event/{ev_id}"
-        else:
-            hash_url = f"#/sport/{sport_id}/event/{ev_id}"
-        log.info("Partido hallado en índice Altenar (%s, %.0f%%). Abriendo directo...", mejor.get("nombre"), mejor_score * 100)
-        page.goto(f"{URL_BASE_ALTENAR}{hash_url}", wait_until="domcontentloaded", timeout=30000)
-        return self._esperar_ficha_partido(page)
+            rutas_cand.append(f"#/sport/{sport_id}/category/{cat_id}/championship/{champ_id}/event/{ev_id}")
+
+        for hash_url in rutas_cand:
+            log.info(
+                "Partido hallado en índice Altenar (%s, %.0f%%). Abriendo %s...",
+                mejor.get("nombre"), mejor_score * 100, hash_url,
+            )
+            page.goto(f"{URL_BASE_ALTENAR}{hash_url}", wait_until="domcontentloaded", timeout=30000)
+            if self._esperar_ficha_partido(page, evento=evento, ev_id=ev_id):
+                return True
+        return False
+
+    def _pulsar_ver_todos(self, page) -> bool:
+        for txt_ver in ("View all events", "Ver todos los eventos", "Ver todos", "Show more", "Mostrar más"):
+            try:
+                btn_all = page.locator("button", has_text=txt_ver).first
+                if btn_all.is_visible(timeout=500):
+                    btn_all.click(force=True)
+                    _pausa(1.1, 1.4)
+                    return True
+            except Exception:
+                continue
+        return False
+
+    def _abrir_tarjeta_en_dom(self, page, evento: str) -> bool:
+        """Escanea todas las tarjetas EventBoxContainer visibles en un solo eval JS y abre el partido."""
+        try:
+            tarjetas = page.evaluate(JS_LEER_TARJETAS_EVENTOS) or []
+        except Exception:
+            tarjetas = []
+
+        mejor_idx = -1
+        mejor_score = 0.0
+        for t in tarjetas:
+            sc = puntaje_partido(evento, t.get("equipos") or [])
+            if sc > mejor_score:
+                mejor_score = sc
+                mejor_idx = int(t.get("idx", -1))
+
+        if mejor_idx < 0 or mejor_score < 0.50:
+            return False
+
+        log.info("Partido encontrado en vista (coincidencia %.0f%%). Abriendo ficha...", mejor_score * 100)
+        fila = page.locator(f'div[data-hq-ev-id="{mejor_idx}"]').first
+        if not fila.count():
+            fila = page.locator(SEL_EVENTO).nth(mejor_idx)
+        self._iluminar_elemento(fila)
+        try:
+            eq_loc = fila.locator(SEL_EQUIPO).first
+            if eq_loc.count():
+                eq_loc.click(timeout=5000)
+            else:
+                fila.click(timeout=5000)
+        except Exception:
+            try:
+                fila.click(timeout=5000)
+            except Exception:
+                pass
+
+        if self._esperar_ficha_partido(page, evento=evento):
+            return True
+
+        # Respaldo si el widget flotante de chat o cabecera tapó el clic normal
+        try:
+            page.evaluate(
+                """(idx) => {
+                  const card = document.querySelector(`div[data-hq-ev-id="${idx}"]`);
+                  if (!card) return;
+                  const target = card.querySelector('[class*="CompetitorName"]') || card;
+                  target.click();
+                }""",
+                mejor_idx,
+            )
+            if self._esperar_ficha_partido(page, evento=evento):
+                return True
+        except Exception:
+            pass
+        return False
 
     def _escanear_eventos_en_vista(self, page, evento: str) -> bool:
-        """Escanea los EventBoxContainer visibles (con scroll y 'View all events') y abre el partido."""
+        """Escanea índice JSON y tarjetas EventBoxContainer visibles (expandiendo 'View all events' y haciendo scroll)."""
+        ver_todos_pulsado = False
         for paso_scroll in range(4):
-            # 1. Revisar índice JSON por si la navegación a esta vista descargó el partido
             if self._abrir_desde_indice_json(page, evento):
                 return True
 
-            # 2. Revisar botones/enlaces visibles en pantalla
-            filas = page.locator(SEL_EVENTO)
-            total = min(filas.count(), 120)
-            mejor_idx = -1
-            mejor_score = 0.0
-            for i in range(total):
-                try:
-                    equipos = filas.nth(i).locator(SEL_EQUIPO).all_inner_texts()
-                    if not equipos:
-                        texto = filas.nth(i).inner_text(timeout=400)
-                        equipos = [texto]
-                    sc = puntaje_partido(evento, equipos)
-                    if sc > mejor_score:
-                        mejor_score = sc
-                        mejor_idx = i
-                except Exception:
-                    continue
+            if self._abrir_tarjeta_en_dom(page, evento):
+                return True
 
-            if mejor_idx >= 0 and mejor_score >= 0.50:
-                log.info("Partido encontrado en vista (coincidencia %.0f%%). Abriendo ficha...", mejor_score * 100)
-                fila = filas.nth(mejor_idx)
-                self._iluminar_elemento(fila)
-                try:
-                    fila.locator(SEL_EQUIPO).first.click(timeout=5000)
-                except Exception:
-                    fila.click(timeout=5000)
-                if self._esperar_ficha_partido(page):
-                    return True
-
-            # Si hay botón "View all events" / "Ver todos", pulsarlo en el primer intento
-            if paso_scroll == 0:
-                for txt_ver in ("View all events", "Ver todos", "Show more", "Mostrar más"):
-                    try:
-                        btn_all = page.locator("button", has_text=txt_ver).first
-                        if btn_all.is_visible(timeout=500):
-                            btn_all.click(force=True)
-                            _pausa(1.0, 1.5)
-                            break
-                    except Exception:
-                        pass
+            if paso_scroll == 0 and not ver_todos_pulsado:
+                ver_todos_pulsado = True
+                if self._pulsar_ver_todos(page):
+                    if self._abrir_desde_indice_json(page, evento):
+                        return True
+                    if self._abrir_tarjeta_en_dom(page, evento):
+                        return True
 
             try:
                 page.evaluate("() => window.scrollBy(0, 900)")
@@ -641,15 +941,12 @@ class AsistenteKingDeportes:
     def _buscar_y_abrir_partido(self, page, evento: str, deporte: str = "") -> bool:
         """
         Encuentra y abre la ficha del partido en KingDeportes (Altenar).
-        Nota verificada: en este skin, SearchInput solo busca ligas/campeonatos, no equipos.
-        Por eso usamos: (1) índice JSON en vivo, (2) cupones/vistas del deporte (#/coupon/66/1, #/sport/67, #/live),
-        y (3) pestañas Today/Tomorrow/Now&Next dentro del deporte.
+        Nota verificada: SearchInput lateral solo busca ligas/campeonatos; usamos índice JSON
+        en vivo + cupones pre-partido y En Vivo (#/coupon/66/1, #/live, #/sport/67, etc.).
         """
-        # Capa 1: revisar índice JSON ya cargado o lista actualmente visible
         if self._abrir_desde_indice_json(page, evento):
             return True
 
-        # Asegurar formato decimal antes de salir si aún no estaba aplicado
         if not self._formato_decimal_ok:
             try:
                 if "#/overview" not in (page.url or ""):
@@ -665,21 +962,21 @@ class AsistenteKingDeportes:
             log.info("Explorando %s para encontrar '%s'...", ruta_hash, evento)
             try:
                 page.goto(url_obj, wait_until="domcontentloaded", timeout=30000)
-                _pausa(2.0, 2.8)
+                _pausa(1.8, 2.5)
             except Exception:
                 continue
 
             if self._escanear_eventos_en_vista(page, evento):
                 return True
 
-            # Si estamos en #/sport/<id>, probar atajos "Today matches" / "Now&Next" / "Tomorrow matches"
+            # Si estamos en #/sport/<id>, probar atajos Today/Now&Next/Tomorrow
             if "#/sport/" in ruta_hash:
                 for atajo in ("Today matches", "Partidos de hoy", "Now&Next", "Tomorrow matches", "Partidos de mañana"):
                     try:
                         el = page.locator("main").get_by_text(atajo, exact=False).first
                         if el.is_visible(timeout=700):
                             el.click(force=True)
-                            _pausa(1.6, 2.4)
+                            _pausa(1.6, 2.2)
                             if self._escanear_eventos_en_vista(page, evento):
                                 return True
                     except Exception:
@@ -705,7 +1002,9 @@ class AsistenteKingDeportes:
           let tocados = 0;
 
           for (const box of boxes) {
-            const nameEl = box.querySelector('[class*="EventDetailsMarketName"]');
+            const nameEl =
+              box.querySelector('[class^="EventDetailsMarketName-"], [class*=" EventDetailsMarketName-"]') ||
+              box.querySelector('[class*="EventDetailsMarketName"]');
             const headerEl = box.querySelector('[class*="EventDetailsMarketHeader"], [class*="MarketHeader"]');
             const titulo = norm(nameEl ? nameEl.innerText : (headerEl ? headerEl.innerText : ''));
             if (!titulo) continue;
@@ -756,7 +1055,7 @@ class AsistenteKingDeportes:
         return False
 
     def _cambiar_pestana_mercado(self, page, nombres_pestana: list[str]) -> bool:
-        """Pulsa una pestaña de categoría en la ficha del partido (Corners, Bookings, All, Main, etc.)."""
+        """Pulsa una pestaña de categoría en la ficha del partido (Corners, Tiros esquina, 1ª mitad, Todas, etc.)."""
         objetivos = [normalizar(x) for x in nombres_pestana if x]
         if not objetivos:
             return False
@@ -789,8 +1088,14 @@ class AsistenteKingDeportes:
             pass
         return False
 
+    def _contar_selecciones_boleto(self, page) -> int:
+        try:
+            return int(page.locator(SEL_BETSLIP_SELECTION).count())
+        except Exception:
+            return -1
+
     def _seleccionar_en_partido_abierto(self, page, evento: str, seleccion: str) -> dict | None:
-        """Busca y pulsa la cuota en el partido ya abierto; expande líneas o cambia de pestaña si hace falta."""
+        """Busca y pulsa la cuota en el partido ya abierto; verifica que entró al cupón y guarda diagnóstico si falla."""
         objetivo = interpretar_seleccion(seleccion, evento)
         opciones = self._leer_opciones_mercado(page)
         elegida = elegir_opcion_mercado(objetivo, opciones)
@@ -813,9 +1118,20 @@ class AsistenteKingDeportes:
 
         if not elegida:
             mercados_vistos = list(dict.fromkeys(o["mercado"] for o in opciones if o.get("mercado")))[:12]
+            partido_abierto = ""
+            try:
+                cab = page.evaluate(JS_LEER_CABECERA_PARTIDO)
+                if isinstance(cab, dict):
+                    partido_abierto = " vs ".join((cab.get("nombres") or [])[:2]) or cab.get("breadcrumb") or ""
+            except Exception:
+                pass
+            self._ultimo_diagnostico = {
+                "partido_abierto": partido_abierto,
+                "mercados": mercados_vistos,
+            }
             log.warning(
-                "No encontré '%s' (tipo=%s). Mercados visibles: %s",
-                seleccion, objetivo.get("tipo"), mercados_vistos,
+                "No encontré '%s' (tipo=%s, partido_abierto='%s'). Mercados visibles: %s",
+                seleccion, objetivo.get("tipo"), partido_abierto, mercados_vistos,
             )
             return None
 
@@ -823,13 +1139,46 @@ class AsistenteKingDeportes:
             "Cuota encontrada: [%s] %s @ %s",
             elegida.get("mercado"), elegida.get("etiqueta"), elegida.get("cuota"),
         )
+        antes = self._contar_selecciones_boleto(page)
         btn = page.locator(f'button[data-hq-odd-id="{elegida["uid"]}"]').first
         if not btn.count():
             btn = page.locator(SEL_ODD_BUTTON).nth(elegida["indice"])
         self._iluminar_elemento(btn)
         btn.click(timeout=8000)
-        _pausa(0.9, 1.4)
+        _pausa(0.6, 0.9)
+
+        if antes >= 0:
+            despues = self._contar_selecciones_boleto(page)
+            if despues <= antes:
+                try:
+                    page.evaluate(
+                        "(uid) => { const b = document.querySelector(`button[data-hq-odd-id=\"${uid}\"]`); if (b) b.click(); }",
+                        elegida["uid"],
+                    )
+                    _pausa(0.6, 0.9)
+                except Exception:
+                    pass
         return elegida
+
+    def _leer_cuota_boleto(self, page, num_patas: int, agregadas: list[dict]) -> str | None:
+        """Lee la cuota en vivo del boleto como respaldo y calcula cuota total en combinadas."""
+        if num_patas == 1:
+            try:
+                val_txt = page.locator(f'{SEL_BETSLIP_SELECTION} div[class*="OddValue"]').first.inner_text(timeout=800)
+                dec = parsear_cuota_decimal(val_txt)
+                if dec is not None:
+                    return f"{dec:.2f}"
+            except Exception:
+                pass
+            return None
+
+        cuotas = [parsear_cuota_decimal(a.get("cuota")) for a in agregadas]
+        if cuotas and all(c is not None and c > 1.0 for c in cuotas):
+            prod = 1.0
+            for c in cuotas:
+                prod *= float(c)
+            return f"{prod:.2f}"
+        return None
 
     def preparar_boleto(
         self,
@@ -844,6 +1193,8 @@ class AsistenteKingDeportes:
         Prepara el boleto completo en KingDeportes (simple o combinada) y se detiene antes de confirmar.
         Devuelve {"ok": bool, "cuota_encontrada": str|None, "mensaje": str}.
         """
+        self._ultimo_diagnostico = {}
+
         def reportar(paso: str, titulo: str, detalle: str = "", tono: str = "activo", page_ref=None):
             if page_ref is not None:
                 self._mostrar_hud(page_ref, paso, titulo, detalle, tono=tono)
@@ -880,7 +1231,16 @@ class AsistenteKingDeportes:
             agregadas.append(elegida)
 
         if not agregadas:
-            msg_err = f"No pude preparar la jugada ({'; '.join(fallidas)}). Selecciónala en tu Chrome."
+            diag = ""
+            if self._ultimo_diagnostico:
+                partes_d = []
+                if self._ultimo_diagnostico.get("partido_abierto"):
+                    partes_d.append(f"partido abierto: {self._ultimo_diagnostico['partido_abierto']}")
+                if self._ultimo_diagnostico.get("mercados"):
+                    partes_d.append(f"mercados vistos: {', '.join(self._ultimo_diagnostico['mercados'][:6])}")
+                if partes_d:
+                    diag = f" [{' | '.join(partes_d)}]"
+            msg_err = f"No pude preparar la jugada ({'; '.join(fallidas)}){diag}. Selecciónala en tu Chrome."
             self._mostrar_hud(page, "Error", "No se pudo encontrar la jugada", "; ".join(fallidas), tono="error")
             return {
                 "ok": False,
@@ -899,19 +1259,19 @@ class AsistenteKingDeportes:
         except Exception:
             pass
 
-        # En combinadas de 2+ patas, asegurar pestaña Multiple si existe
-        if len(agregadas) >= 2:
-            for tab_txt in ("Multiple", "Múltiple", "Combinada"):
-                try:
-                    t = page.locator('button[class*="BetSlipTab"]', has_text=tab_txt).first
-                    if t.is_visible(timeout=600):
-                        t.click(force=True)
-                        _pausa(0.3, 0.5)
-                        break
-                except Exception:
-                    pass
+        # Asegurar pestaña Individual/Single o Múltiple/Multiple según el número de selecciones
+        tabs_objetivo = ("Individual", "Single", "Simple") if len(agregadas) == 1 else ("Múltiple", "Multiple", "Combinada")
+        for tab_txt in tabs_objetivo:
+            try:
+                t = page.locator('button[class*="BetSlipTab"]', has_text=tab_txt).first
+                if t.is_visible(timeout=600):
+                    t.click(force=True)
+                    _pausa(0.3, 0.5)
+                    break
+            except Exception:
+                pass
 
-        # Rellenar el monto en el boleto
+        # Rellenar el monto en el boleto y comprobar que quedó escrito
         stake_input = page.locator(SEL_STAKE_INPUT).first
         stake_input.wait_for(state="visible", timeout=10000)
         self._iluminar_elemento(stake_input)
@@ -921,6 +1281,33 @@ class AsistenteKingDeportes:
         monto_txt = str(int(monto)) if float(monto).is_integer() else f"{float(monto):.2f}"
         stake_input.type(monto_txt, delay=random.randint(55, 95))
         _pausa(0.5, 0.8)
+        try:
+            if hasattr(stake_input, "input_value"):
+                val_actual = (stake_input.input_value(timeout=800) or "").strip().replace(",", ".")
+                try:
+                    coincide = bool(val_actual) and abs(float(val_actual) - float(monto)) < 1e-4
+                except ValueError:
+                    coincide = False
+                if not coincide:
+                    stake_input.fill(monto_txt)
+                    stake_input.dispatch_event("input")
+                    _pausa(0.3, 0.5)
+        except Exception:
+            pass
+
+        # Detectar aviso de apuesta mínima ($0.50 en KingDeportes)
+        aviso_minimo = ""
+        try:
+            txt_betslip = (page.locator(SEL_BETSLIP_BOX).first.inner_text(timeout=800) or "").lower()
+            if (
+                "apuesta mínima" in txt_betslip
+                or "apuesta minima" in txt_betslip
+                or "min total stake" in txt_betslip
+                or (float(monto) < 0.50 and "0.50" in txt_betslip)
+            ):
+                aviso_minimo = " ⚠️ Nota: KingDeportes pide apuesta mínima de $0.50."
+        except Exception:
+            pass
 
         # Revisar estado del botón final (SIN HACER CLIC NUNCA — A001) y resaltarlo visualmente
         texto_boton = ""
@@ -941,32 +1328,33 @@ class AsistenteKingDeportes:
             pass
         self.guardar_sesion()
 
-        cuota_raw = agregadas[0].get("cuota") if len(agregadas) == 1 else f"{len(agregadas)} selecciones"
-        cuota_dec = parsear_cuota_decimal(cuota_raw) if len(agregadas) == 1 else None
+        cuota_boleto = self._leer_cuota_boleto(page, len(agregadas), agregadas)
+        cuota_raw = cuota_boleto or (agregadas[0].get("cuota") if len(agregadas) == 1 else f"{len(agregadas)} selecciones")
+        cuota_dec = parsear_cuota_decimal(cuota_raw)
         cuota_retorno = f"{cuota_dec:.2f}" if cuota_dec is not None else cuota_raw
 
         alerta_bajada = ""
         tono_hud = "listo"
-        if cuota_esperada is not None and cuota_dec is not None:
+        if cuota_esperada is not None and cuota_dec is not None and len(agregadas) == 1:
             esp = float(cuota_esperada)
             if esp > 1.0 and cuota_dec < esp - 0.02:
                 alerta_bajada = f" ⚠️ Ojo: la cuota bajó de @{esp:.2f} a @{cuota_dec:.2f}."
                 tono_hud = "aviso"
 
-        necesita_login = any(k in texto_boton.lower() for k in ("sign in", "iniciar", "login", "entrar"))
+        necesita_login = any(k in texto_boton.lower() for k in ("sign in", "inicia", "iniciar", "login", "entrar", "acceder"))
         resumen_sel = ", ".join(a["etiqueta"] for a in agregadas)
         aviso_parcial = f" (Faltó agregar: {'; '.join(fallidas)})." if fallidas else ""
 
         if necesita_login:
             msg = (
-                f"Boleto preparado ({resumen_sel} · ${monto_txt}).{alerta_bajada}{aviso_parcial} "
+                f"Boleto preparado ({resumen_sel} · ${monto_txt}).{alerta_bajada}{aviso_minimo}{aviso_parcial} "
                 "Inicia sesión en tu ventana de KingDeportes y pulsa Realizar apuesta."
             )
             self._mostrar_hud(page, "4/4", "Inicia sesión para apostar", f"{resumen_sel} · ${monto_txt}", tono="aviso")
         else:
             msg = (
                 f"Boleto listo en tu Chrome ({resumen_sel}"
-                f"{f' @ {cuota_retorno}' if cuota_retorno else ''} · ${monto_txt}).{alerta_bajada}{aviso_parcial} "
+                f"{f' @ {cuota_retorno}' if cuota_retorno else ''} · ${monto_txt}).{alerta_bajada}{aviso_minimo}{aviso_parcial} "
                 "Revisa y pulsa Realizar apuesta para confirmar."
             )
             self._mostrar_hud(
