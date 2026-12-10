@@ -1,5 +1,9 @@
 # Cambios — dashboard
 
+## 0.17.2 · 2026-12-09 · Rafa
+- Espejo: la asistencia salía «((Zegarra M.))» porque Flashscore ya trae los paréntesis. Se quitan al leer (extensión 1.0.2) y al pintar (para lo ya guardado).
+- Probado en vivo de punta a punta con Perú–Panamá (Chrome de Rafa → Supabase → HQ): marcador, minuto, goles, cambios, xG, estadio y árbitro.
+
 ## 0.17.1 · 2026-12-09 · Rafa
 - Espejo: en vivo Flashscore pone el reloj («6:53») y el estado junto («1st Half6:53»). Ahora el estado sale de `.fixedHeaderDuel__detailStatus` y el minuto se pasa a minuto de fútbol (`minutoDe`: «6:53» → «7'», «45+1:23» → «45+2'»), así se manda una vez por minuto y no cada segundo. Extensión 1.0.1.
 - Probado sobre Atl. Nacional–Once Caldas en vivo y con `pruebas/prueba_node.js` (5 casos nuevos).

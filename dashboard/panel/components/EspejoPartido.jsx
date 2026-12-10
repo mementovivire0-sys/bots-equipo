@@ -60,7 +60,7 @@ function Resumen({ d, p }) {
               <span>{ICONO[x.tipo] || "•"}</span>
               <span>
                 <b>{x.jugador}</b>
-                {x.tipo === "cambio" && x.otro ? <span className="baja"> ↓ {x.otro}</span> : x.otro ? <span className="suave"> ({x.otro})</span> : null}
+                {x.tipo === "cambio" && x.otro ? <span className="baja"> ↓ {x.otro}</span> : x.otro ? <span className="suave"> ({x.otro.replace(/^\(+|\)+$/g, "")})</span> : null}
                 {x.detalle ? <span className="suave"> · {x.detalle}</span> : null}
               </span>
               {x.lado !== "local" ? <span className="fzMin">{x.min}</span> : null}
