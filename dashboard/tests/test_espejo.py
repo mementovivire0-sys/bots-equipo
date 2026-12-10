@@ -51,7 +51,7 @@ def test_permisos_minimos_de_la_extension():
 
 
 def test_lectores_no_piden_nada_por_su_cuenta():
-    for n in ("comun.js", "lector_flashscore.js", "lector_whoscored.js"):
+    for n in ("comun.js", "lector_flashscore.js", "lector_whoscored.js", "buscador_flashscore.js"):
         js = _leer(EXT, n)
         assert not re.search(r"\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image\(", js), \
             "%s no debe hacer peticiones: solo lee la página abierta" % n
@@ -79,6 +79,27 @@ def test_sql_seguro():
     assert "revoke all on function public.espejo_crear_llave(text) from public, anon" in sql
     assert "e.datos || excluded.datos" in sql, "Los datos se fusionan (no se pierden secciones)"
     assert "supabase_realtime" in sql
+
+
+def test_sql_pedidos_seguro():
+    """Pedidos del Analista (v0.18.0): la extensión solo toma y cierra con su llave; nadie escribe directo."""
+    sql = _leer(DASH, "supabase", "espejo_pedidos.sql")
+    assert "enable row level security" in sql
+    assert re.findall(r"create policy[^;]*", sql) and all(" for select " in x for x in re.findall(r"create policy[^;]*", sql))
+    for f in ("espejo_tomar_pedido", "espejo_cerrar_pedido"):
+        bloque = sql[sql.index("function public.%s" % f):]
+        bloque = bloque[: bloque.index("$$;")]
+        assert "security definer" in bloque and "set search_path = ''" in bloque, f
+        assert "llave_hash" in bloque and "Llave no válida" in bloque, "%s exige llave" % f
+    assert "for update skip locked" in sql, "Un pedido no lo toman dos pestañas a la vez"
+    assert "^flashscore:" in sql, "Solo se acepta un id de partido de Flashscore"
+
+
+def test_buscador_solo_en_su_pestana():
+    js = _leer(EXT, "buscador_flashscore.js")
+    assert 'tipo: "mi_pedido"' in js, "Solo actúa si fondo.js le dio un pedido a esa pestaña"
+    fondo = _leer(EXT, "fondo.js")
+    assert "p.tabId === tabId" in fondo and "active: false" in fondo, "Pestaña de fondo y solo la suya"
 
 
 def test_panel_con_sesion_y_sin_service_role():

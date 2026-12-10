@@ -2,6 +2,12 @@
 
 Formato: versión · fecha · dev. Lo más nuevo arriba. Cada entrada dice **qué cambió** y **cómo se probó**.
 
+## 1.6.0 · 2026-12-09 · Rafa
+- **Datos de Flashscore en cada análisis de fútbol** (`espejo.py`). Si el partido está fresco en `espejo_partidos` lo usa; si no, deja un pedido en `espejo_pedidos` y espera hasta `espejo_espera_seg` (90 s) a que la extensión HQ Espejo lo lea en el Chrome de Rafa. Sin Chrome, analiza como antes.
+- La IA recibe `contexto.flashscore_por_seleccion`: bajas confirmadas, forma, tabla, H2H, previa, alineaciones y, en vivo, marcador/minuto/estadísticas (xG, tiros, córners). Regla nueva en `SISTEMA_ANALIZAR` sobre cómo pesarlos (no toca la matemática protegida A007).
+- Config nueva: `usar_flashscore` (true) y `espejo_espera_seg` (90).
+- Probado con `tests/test_espejo.py` (7 tests: nombres, resumen, pedido con puente falso).
+
 ## 1.5.0 · 2026-12-09 · Samuel
 - Descarga y subida automática de la **foto de perfil de cada grupo activo de Telegram** al bucket `avatares-grupos` de Supabase (`puente_hq.py` + `bot.py`), enviando `avatar_url` en `senales_hq` y `bots_estado`.
 - Probado con `pytest` y `herramientas/verificar.py`.

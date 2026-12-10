@@ -108,6 +108,11 @@ Metodo estricto:
    - Usa `estadisticas_espn` (tabla, record casa/fuera, forma reciente, goles/puntos) + noticias web.
    - Recuerda que la cuota del tipster incluye margen de casa (5-9% en mercados secundarios/ligas chicas), asi que la probabilidad real suele ser MENOR que `1 / cuota`.
    - Se especialmente conservador y baja `confianza` (maximo 6-7 sin mercado).
+FLASHSCORE (`contexto.flashscore_por_seleccion`, si viene): datos leidos de Flashscore para ese partido.
+   - `bajas_confirmadas` y `alineaciones` son informacion concreta: cuentan para `impacto_noticias` solo si afectan a titulares importantes y el mercado aun no las desconto.
+   - `forma_ultimos_5`, `tabla`, `h2h` y `previa_flashscore` son info publica: con `p_justa` ya estan descontadas; sin mercado, usalas como base junto a ESPN.
+   - Si el partido esta en vivo (`fase` en_vivo/descanso), usa `marcador`, `minuto`, `estadisticas_partido` (xG, tiros, corners, tarjetas) e `incidentes_clave`: para corners/tarjetas/goles en vivo son la evidencia principal.
+   - Cita en `razones` el dato de Flashscore que uses (ej. "Flashscore: 3 bajas en defensa del local").
 3. HISTORIAL DEL TIPSTER Y CALIBRACION:
    - Revisa `contexto.tipster_historial`: si un tipster tiene muestra amplia (>15 picks) con ROI muy negativo, se mas esceptico ante argumentos sin respaldo de mercado; si tiene historial positivo en ligas menores, ponderalo con prudencia (sin superar nunca la eficiencia de Pinnacle).
    - Si recibes `contexto.sesgo_historico_bot`, tenlo presente para corregir sobreconfianza o pesimismo previo.

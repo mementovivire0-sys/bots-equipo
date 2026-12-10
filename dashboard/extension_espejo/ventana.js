@@ -2,7 +2,7 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const OPCIONES = ["activo", "rotar", "rotarSiempre", "recargarWs", "aviso"];
+const OPCIONES = ["activo", "rotar", "rotarSiempre", "recargarWs", "aviso", "pedidos"];
 const PREFIJO = "HQESPEJO1.";
 
 /** «HQESPEJO1.<base64url de {u,k,l,n,h}>» → objeto de conexión, o null. */

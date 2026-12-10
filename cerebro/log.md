@@ -273,3 +273,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 ## [2026-12-09] rafa | dashboard | arreglo | Espejo: asistencias sin doble paréntesis
 - Primera prueba real de punta a punta OK (Perú–Panamá en vivo desde el Chrome de Rafa a HQ). Solo salía «((Jugador))» en asistencias; arreglado.
 - versión: dashboard 0.17.2
+
+## [2026-12-09] rafa | analista_apuestas, dashboard | cambio | El Analista usa datos de Flashscore
+- Rafa quiere que el bot que analiza las jugadas use Flashscore. Ahora el Analista pide el partido (`espejo_pedidos`), la extensión HQ Espejo lo busca y lee en una pestaña de fondo del Chrome de Rafa, y la IA recibe bajas, forma, tabla, H2H, previa y stats en vivo.
+- Si Chrome está cerrado, el análisis sigue como antes tras 90 s.
+- versión: dashboard 0.18.0 · analista_apuestas 1.6.0
