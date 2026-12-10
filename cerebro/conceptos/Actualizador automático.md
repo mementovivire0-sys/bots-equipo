@@ -24,6 +24,11 @@ y sin tocar el trabajo que tenga a medias. Decisión: [[0005 Actualización auto
 - `config.json` se sigue editando **en tu carpeta de trabajo**, como siempre: el vigilante lo copia a la copia de ejecución
   (y al revés si el bot guardó una clave). Gana el más nuevo y el otro queda en `~/HQ_bots/respaldos/`.
 - La sesión de Telegram y `picks.db` siguen en `~/.analista_apuestas/` (no cambian de sitio).
+- Carpetas de estado DENTRO de la carpeta del bot (`datos/` del Lector y del Asistente: perfil de Chrome con la sesión de
+  WhatsApp/KingDeportes) no se copian: la copia de ejecución las usa con un **enlace** a la de la carpeta de trabajo
+  (`compartir` en `bots_ejecucion.json`). Así no se pierde ninguna sesión. `desinstalar` quita solo el enlace.
+- Lector y Asistente tienen `auto: false`: no se instalan solos; pásalos con `--bots lector_jugadas` cuando el humano
+  pueda mirar (por si pide el QR de WhatsApp).
 - Abrir el bot dos veces choca en Telegram: al instalar se cierran las ventanas viejas (`Iniciar_Bot.bat`) y sus accesos
   directos se guardan en `~/HQ_bots/respaldos/accesos/`. Desde entonces el bot se abre con **«HQ bots»** (escritorio y arranque de Windows).
 

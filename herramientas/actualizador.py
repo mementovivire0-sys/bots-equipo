@@ -485,6 +485,7 @@ class Vigilante:
             if p.vivo():
                 continue
             cerrar_copias_viejas(p.conf, self.base, self.log)
+            self.compartir_carpetas(b)
             self.parados_por_mi.discard(b)
             try:
                 pid = p.arrancar()
@@ -772,6 +773,32 @@ class Vigilante:
             if ahora >= p.proximo_arranque:
                 self.arrancar([b])
 
+    def compartir_carpetas(self, b):
+        """Carpetas de estado que viven DENTRO de la carpeta del bot (p. ej. datos/ con el perfil de Chrome y la
+        sesión de WhatsApp del lector): la copia de ejecución usa las de la carpeta de trabajo con un enlace,
+        así no se pierde ninguna sesión ni se duplica nada."""
+        trabajo = self.ajustes.get("carpeta_trabajo")
+        conf = self.registro().get(b) or {}
+        if not trabajo or not os.path.isdir(trabajo):
+            return
+        for nombre in conf.get("compartir", []):
+            try:
+                hecho = compartir_carpeta(os.path.join(trabajo, conf["carpeta"], nombre),
+                                          os.path.join(self.copia.ruta, conf["carpeta"], nombre),
+                                          os.path.join(self.base, "respaldos"), b)
+                if hecho:
+                    self.log("🔗 %s/%s: %s" % (b, nombre, hecho))
+            except OSError as ex:
+                self.log("⚠️  No pude compartir %s de %s: %s" % (nombre, b, ex))
+
+    def quitar_enlaces(self):
+        for b in self.ajustes.get("bots", []):
+            conf = self.registro().get(b) or {}
+            for nombre in conf.get("compartir", []):
+                d = os.path.join(self.copia.ruta, conf["carpeta"], nombre)
+                if es_enlace(d):
+                    quitar_enlace(d)
+
     def sincronizar_config(self):
         """config.json vive en la carpeta de trabajo de cada uno (como siempre). Aquí se copia el más nuevo
         en los dos sentidos, guardando un respaldo del que se reemplaza."""
@@ -854,6 +881,51 @@ def sincronizar_archivo(a, b, respaldos, etiqueta):
     shutil.copy2(origen, destino)
     return "copiado %s → %s" % ("carpeta de trabajo" if origen == a else "copia de ejecución",
                                 "copia de ejecución" if origen == a else "carpeta de trabajo")
+
+
+def es_enlace(d):
+    if os.path.islink(d):
+        return True
+    if ES_WINDOWS and os.path.lexists(d):
+        try:
+            return bool(os.stat(d, follow_symlinks=False).st_file_attributes & 0x400)   # unión (junction)
+        except (OSError, AttributeError):
+            return False
+    return False
+
+
+def quitar_enlace(d):
+    """Quita SOLO el enlace; la carpeta de verdad (en la carpeta de trabajo) no se toca."""
+    if ES_WINDOWS and not os.path.islink(d):
+        os.rmdir(d)
+    else:
+        os.unlink(d)
+
+
+def compartir_carpeta(origen, destino, respaldos, etiqueta):
+    origen, destino = os.path.normpath(origen), os.path.normpath(destino)   # mklink no acepta "/" en Windows
+    if not os.path.isdir(os.path.dirname(destino)):
+        return None
+    os.makedirs(origen, exist_ok=True)
+    if os.path.lexists(destino):
+        try:
+            if os.path.samefile(origen, destino):
+                return None
+        except OSError:
+            pass
+        if es_enlace(destino):
+            quitar_enlace(destino)
+        else:   # una carpeta de verdad (el bot corrió aquí antes): se guarda aparte, nunca se borra
+            os.makedirs(respaldos, exist_ok=True)
+            shutil.move(destino, os.path.join(respaldos, "%s-%s-%s" % (
+                etiqueta, dt.datetime.now().strftime("%Y%m%d-%H%M%S"), os.path.basename(destino))))
+    if ES_WINDOWS:
+        r = subprocess.run(["cmd", "/c", "mklink", "/J", destino, origen], capture_output=True, text=True)
+        if r.returncode != 0:
+            raise OSError((r.stdout + r.stderr).strip())
+    else:
+        os.symlink(origen, destino, target_is_directory=True)
+    return "usa la de la carpeta de trabajo (%s)" % origen
 
 
 def instalar_requisitos(py, req):
@@ -1109,6 +1181,8 @@ def preparar_copia(base, url, commit=None, bots=(), carpeta_trabajo=None, python
         f.write(LANZADOR)
     v.estado = estado
     v.sincronizar_config()
+    for b in bots:
+        v.compartir_carpetas(b)
     v.marcar("al_dia", "Instalado en %s." % corto(sha))
     return sha
 
@@ -1153,6 +1227,9 @@ def es_nuestro(pid, base):
             ps = "(Get-CimInstance Win32_Process -Filter \"ProcessId=%d\").CommandLine" % int(pid)
             cl = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
                                 timeout=60).stdout
+        elif os.path.exists("/proc/%d/cmdline" % int(pid)):
+            with open("/proc/%d/cmdline" % int(pid), "rb") as f:
+                cl = f.read().replace(b"\x00", b" ").decode("utf-8", "replace")
         else:
             cl = subprocess.run(["ps", "-o", "args=", "-p", str(int(pid))], capture_output=True, text=True,
                                 timeout=20).stdout
@@ -1256,6 +1333,10 @@ def cmd_instalar(a):
 def cmd_desinstalar(a):
     base = a.base
     parar_instalado(base)
+    try:
+        Vigilante(base).quitar_enlaces()   # así borrar ~/HQ_bots nunca toca los datos de la carpeta de trabajo
+    except Fallo:
+        pass
     if ES_WINDOWS:
         for p in (os.path.join(carpeta_inicio_windows(), NOMBRE_ACCESO), os.path.join(os.path.expanduser("~"), "Desktop", "HQ bots.lnk")):
             if os.path.exists(p):

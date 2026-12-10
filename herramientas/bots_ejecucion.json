@@ -1,5 +1,5 @@
 {
-  "nota": "Cómo corre cada bot en la copia de ejecución (herramientas/actualizador.py). Si creas un bot que debe correr solo en los PCs, añádelo aquí. latido=true: el bot escribe HQ_LATIDO_ARCHIVO cuando ya funciona (puente_hq.tocar_latido_local). auto=false: no se instala solo aunque tenga config.json (hay que pedirlo con --bots).",
+  "nota": "Cómo corre cada bot en la copia de ejecución (herramientas/actualizador.py). Si creas un bot que debe correr solo en los PCs, añádelo aquí. latido=true: el bot escribe HQ_LATIDO_ARCHIVO cuando ya funciona (puente_hq.tocar_latido_local). auto=false: no se instala solo aunque tenga config.json (hay que pedirlo con --bots). compartir: carpetas de estado dentro de la carpeta del bot (perfil de Chrome, sesiones) que la copia de ejecución usa por enlace desde la carpeta de trabajo.",
   "bots": {
     "analista_apuestas": {
       "carpeta": "bots/analista_apuestas",
@@ -7,18 +7,35 @@
       "latido": true,
       "arranque_seg": 300,
       "estable_seg": 60,
-      "sincronizar": ["config.json"],
-      "ventanas_viejas": ["Iniciar_Bot.bat", "Instalar.bat"],
-      "accesos_viejos": ["Analista de apuestas.lnk"]
+      "sincronizar": [
+        "config.json"
+      ],
+      "ventanas_viejas": [
+        "Iniciar_Bot.bat",
+        "Instalar.bat"
+      ],
+      "accesos_viejos": [
+        "Analista de apuestas.lnk"
+      ]
     },
     "lector_jugadas": {
       "carpeta": "bots/lector_jugadas",
       "programa": "lector.py",
       "latido": false,
       "estable_seg": 90,
-      "sincronizar": ["config.json"],
-      "ventanas_viejas": ["Iniciar_Lector.bat"],
-      "accesos_viejos": ["Lector de jugadas HQ.lnk"]
+      "sincronizar": [
+        "config.json"
+      ],
+      "ventanas_viejas": [
+        "Iniciar_Lector.bat"
+      ],
+      "accesos_viejos": [
+        "Lector de jugadas HQ.lnk"
+      ],
+      "compartir": [
+        "datos"
+      ],
+      "auto": false
     },
     "asistente_boleto": {
       "carpeta": "bots/asistente_boleto",
@@ -26,9 +43,14 @@
       "latido": false,
       "estable_seg": 90,
       "auto": false,
-      "sincronizar": ["config.json"],
+      "sincronizar": [
+        "config.json"
+      ],
       "ventanas_viejas": [],
-      "accesos_viejos": []
+      "accesos_viejos": [],
+      "compartir": [
+        "datos"
+      ]
     }
   }
 }

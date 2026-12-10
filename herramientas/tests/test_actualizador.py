@@ -44,7 +44,7 @@ while True:
     time.sleep(0.2)
 '''
 REGISTRO = {"bots": {"bot_prueba": {"carpeta": "bots/bot_prueba", "programa": "bot.py", "latido": True,
-                                    "arranque_seg": 4, "estable_seg": 0.5, "sincronizar": ["config.json"],
+                                    "arranque_seg": 4, "estable_seg": 0.5, "sincronizar": ["config.json"], "compartir": ["datos"],
                                     "ventanas_viejas": [], "accesos_viejos": []}}}
 
 
@@ -535,7 +535,7 @@ def test_solo_para_procesos_que_son_nuestros(tmp_path):
     p = subprocess.Popen([sys.executable, falso])
     ajeno = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
     try:
-        assert act.es_nuestro(p.pid, base) is True
+        assert _esperar(lambda: act.es_nuestro(p.pid, base), 20)     # (recién lanzado puede tardar en verse)
         assert act.es_nuestro(ajeno.pid, base) is False                # otro programa (p. ej. PID reutilizado)
         act.escribir_json(os.path.join(base, "pids.json"), {"lanzador": ajeno.pid})
         act.parar_instalado(base)
@@ -547,3 +547,29 @@ def test_solo_para_procesos_que_son_nuestros(tmp_path):
         for x in (p, ajeno):
             if x.poll() is None:
                 x.kill()
+
+
+def test_carpeta_de_sesion_compartida_no_se_pierde(mundo):
+    # p. ej. datos/perfil_chrome del lector (sesión de WhatsApp): vive en la carpeta de trabajo
+    sesion = os.path.join(mundo.dev, "bots", "bot_prueba", "datos")
+    os.makedirs(sesion)
+    with open(os.path.join(sesion, "sesion.txt"), "w") as f:
+        f.write("whatsapp")
+    run = os.path.join(mundo.base, "repo", "bots", "bot_prueba", "datos")
+    v = en_marcha(mundo)
+    assert open(os.path.join(run, "sesion.txt")).read() == "whatsapp"
+    with open(os.path.join(run, "nuevo.txt"), "w") as f:            # lo que escribe el bot queda en su sitio
+        f.write("x")
+    assert os.path.exists(os.path.join(sesion, "nuevo.txt"))
+    mundo.publicar("1.0.1")
+    v.ciclo()
+    assert mundo.arranques()[-1] == "1.0.1"
+    assert open(os.path.join(run, "sesion.txt")).read() == "whatsapp"   # sigue tras actualizar
+    v.parar_todos()
+    v.quitar_enlaces()                                                  # desinstalar: solo quita el enlace
+    assert not os.path.exists(run) and os.path.exists(os.path.join(sesion, "sesion.txt"))
+    os.makedirs(run)                                                    # una carpeta de verdad en la copia
+    open(os.path.join(run, "viejo.txt"), "w").close()
+    v.compartir_carpetas("bot_prueba")                                  # se guarda en respaldos, no se borra
+    assert os.path.exists(os.path.join(run, "sesion.txt"))
+    assert any(n.endswith("datos") for n in os.listdir(os.path.join(mundo.base, "respaldos")))
