@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import signal
 import sys
 import time
 
@@ -94,6 +95,11 @@ def procesar_orden(orden: dict, asistente: AsistenteKingDeportes, puente: Puente
     return res
 
 
+def _manejar_cierre(_signum, _frame):
+    """Permite cierre limpio con guardado de sesión al recibir SIGTERM/SIGINT (reinicio del actualizador)."""
+    raise SystemExit(0)
+
+
 def bucle_principal():
     cfg = cargar_config()
     puente = PuenteSupabase(cfg, version=leer_version())
@@ -102,6 +108,14 @@ def bucle_principal():
             "Faltan SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY (ponlos en config.json o como variables de entorno)."
         )
         sys.exit(1)
+
+    for sig_nombre in ("SIGINT", "SIGTERM"):
+        sig = getattr(signal, sig_nombre, None)
+        if sig is not None:
+            try:
+                signal.signal(sig, _manejar_cierre)
+            except ValueError:
+                pass
 
     asistente = AsistenteKingDeportes(
         perfil_dir=cfg.get("perfil_chrome", ""),
@@ -124,7 +138,7 @@ def bucle_principal():
                 puente.latir("activo")
                 ultimo_latido = ahora
 
-            if ahora - ultimo_keepalive >= 480:
+            if ahora - ultimo_keepalive >= 300:
                 asistente.mantener_sesion_viva()
                 ultimo_keepalive = ahora
 
@@ -134,10 +148,12 @@ def bucle_principal():
 
             ordenes = puente.leer_ordenes_pendientes()
             for orden in ordenes:
-                procesar_orden(orden, asistente, puente)
+                res = procesar_orden(orden, asistente, puente)
+                if res.get("ok") or asistente._sesion_parece_autenticada() is True:
+                    asistente.guardar_sesion()
 
             time.sleep(3)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, SystemExit):
         log.info("Cerrando Asistente de Boleto...")
     finally:
         asistente.guardar_sesion()

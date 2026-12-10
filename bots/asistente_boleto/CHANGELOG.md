@@ -1,5 +1,13 @@
 # Cambios — asistente_boleto
 
+## 1.3.0 · 2026-12-10 · Samuel
+- **Solución definitiva tras estudio completo de KingDeportes (`kingdeportes.py`, `emparejador.py`, `asistente.py`, `AVISOS.md`):**
+  - **Router directo `#/event/<id>` + validación real del marcador (`ScoreboardCompetitorName` y `BreadcrumbsContainer`):** corregida la redirección silenciosa a `#/overview` que causaba `#/sport/<id>/event/<ev_id>` y eliminado el falso positivo al leer el DOM del partido anterior durante la transición (`Lyon vs Union Saint-Gilloise` → `Olympique Lyonnais vs Union Saint-Gilloise`).
+  - **Store normalizado de Altenar + búsqueda En Vivo prioritaria + escáner JS rápido:** `_extraer_eventos_json` ahora resuelve `competitorIds` y `champs` sin confundir `"items"`/`"odds"`, la búsqueda prioriza `#/live` después de `#/coupon/66/1` (para partidos ya iniciados como `FC Ararat-Armenia vs NEC Nijmegen` y `Marseille vs Celta Vigo`), expande `"View all events"`/`"Ver todos"` de inmediato y lee todas las tarjetas en un solo `evaluate`.
+  - **Emparejador con alias reales, anti-colisión de derbis y español exacto (`es_ES`):** soporte bidireccional (`Lyon` ↔ `Olympique Lyonnais`, `Celta Vigo` ↔ `Celta` / `RC Celta de Vigo`, `Union Saint-Gilloise` ↔ `Royale Union SG`, `Besiktas JK` ↔ `Besiktas`), fronteras de palabra sin falsas subcadenas (`Inter`/`Winterthur`, `Roma`/`Romania`), separación real de derbis (`Manchester United` vs `Manchester City`, `Real` vs `Atletico`), y textos exactos en español (`Total de goles`, `Total Tiros De Esquina`, pestañas `Todas`/`Tiros esquina`, cupón `Individual`/`Múltiple`/`Limpiar todo`, rechazo estricto de `1ª mitad` en partido completo).
+  - **Sesión blindada + rayos X + aviso mínimo `$0.50`:** `guardar_sesion()` ya nunca sobrescribe `datos/sesion_kingdeportes.json` autenticado con cookies de invitado, detecta `"Inicia sesión"` en español, soporta cierre limpio ante `SIGTERM` (`actualizador.py`) con keep-alive cada 5 min, avisa cuando el monto es menor a `$0.50` y reporta partido/mercados visibles en errores (`A008`).
+- Probado: `pytest bots/asistente_boleto/tests` (20 tests en verde) y `python3 herramientas/verificar.py`.
+
 ## 1.2.0 · 2026-12-10 · Samuel
 - **Cobertura 100% real en KingDeportes (Altenar) + Ventana visible en Mac + HUD en vivo (`kingdeportes.py`, `emparejador.py`, `asistente.py`):**
   - Resuelto el fallo raíz de Altenar donde `SearchInput` lateral solo busca ligas/campeonatos y no equipos: añadido **índice JSON en vivo** de respuestas de Altenar + navegación automática por cupones y vistas por deporte (`#/coupon/66/1` partidos de hoy, `#/sport/67` NBA, `#/sport/68` Tenis, `#/sport/75` NFL, `#/sport/76` MLB, `#/live` en vivo).
