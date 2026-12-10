@@ -257,6 +257,8 @@ def test_puente_bots_supabase_en_hq():
     assert "cargarSenalesReales" in sen_txt and "registrarEntrada" in sen_txt
     assert "postgres_changes" in sen_txt and "rankingGrupos" in sen_txt
     assert "AvatarGrupo" in sen_txt and "AvatarGrupo" in bots_txt
+    assert "enviarOrdenBoleto" in sen_txt
+    assert os.path.isfile(os.path.join(os.path.dirname(PANEL), "supabase", "ordenes_boleto.sql"))
     assert os.path.isfile(os.path.join(PANEL, "components", "AvatarGrupo.jsx"))
     assert os.path.isfile(os.path.join(PANEL, "public", "avatares", "tipsanalistas.jpg"))
     assert os.path.isfile(os.path.join(PANEL, "public", "avatares", "grupo-vip-diciembre.jpg"))

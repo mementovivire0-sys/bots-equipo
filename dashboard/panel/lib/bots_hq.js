@@ -76,3 +76,61 @@ export async function enviarComandoBot({ botId, comando, usuario, payload = {} }
   if (error) return { ok: false, error: error.message };
   return { ok: true };
 }
+
+export async function cargarOrdenesBoleto(limite = 20) {
+  if (!SUPABASE_ACTIVO || !supabase) return { ok: false, ordenes: [] };
+  const { data, error } = await supabase
+    .from("ordenes_boleto")
+    .select("*")
+    .order("creado_en", { ascending: false })
+    .limit(limite);
+  if (error) return { ok: false, error: error.message, ordenes: [] };
+  return { ok: true, ordenes: data || [] };
+}
+
+export async function enviarOrdenBoleto({ usuario, senalId, casa = "KingDeportes", evento, seleccion, deporte = "", cuotaEsperada = null, monto }) {
+  if (!SUPABASE_ACTIVO || !supabase) {
+    return { ok: false, error: "Supabase no está configurado en este entorno." };
+  }
+  if (!usuario?.id) {
+    return { ok: false, error: "Inicia sesión para preparar boletos." };
+  }
+  const montoNum = Number(monto);
+  if (!montoNum || montoNum <= 0) {
+    return { ok: false, error: "Escribe un monto mayor a 0." };
+  }
+  const { data, error } = await supabase
+    .from("ordenes_boleto")
+    .insert({
+      usuario_id: usuario.id,
+      usuario_nombre: usuario.nombre || usuario.correo || "Socio",
+      senal_id: senalId || null,
+      casa,
+      evento,
+      seleccion,
+      deporte,
+      cuota_esperada: cuotaEsperada != null ? Number(cuotaEsperada) : null,
+      monto: montoNum,
+      estado: "pendiente",
+      mensaje_estado: "Esperando a tu asistente local de KingDeportes…",
+    })
+    .select("*")
+    .single();
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, orden: data };
+}
+
+export async function actualizarEstadoOrdenBoleto({ ordenId, estado, mensajeEstado = "" }) {
+  if (!SUPABASE_ACTIVO || !supabase || !ordenId) return { ok: false };
+  const { error } = await supabase
+    .from("ordenes_boleto")
+    .update({
+      estado,
+      mensaje_estado: mensajeEstado,
+      actualizado_en: new Date().toISOString(),
+    })
+    .eq("id", ordenId);
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+

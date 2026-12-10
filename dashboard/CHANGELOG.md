@@ -1,5 +1,10 @@
 # Cambios — dashboard
 
+## 0.19.0 · 2026-12-09 · Samuel
+- **Preparar boleto en KingDeportes desde `/senales`:** nueva tabla privada `public.ordenes_boleto` (`dashboard/supabase/ordenes_boleto.sql`, RLS por usuario + Realtime) y botón **Preparar en KingDeportes** junto al registro manual.
+- Muestra el estado en vivo del asistente local (`pendiente` → `en_proceso` → `listo_para_confirmar`), dejando al humano el clic final de **Realizar apuesta** en KingDeportes y ofreciendo confirmación en 1 clic para guardar la apuesta en **Mis Apuestas**.
+- Probado: `next build`, `pytest dashboard/tests` y `herramientas/verificar.py`.
+
 ## 0.18.1 · 2026-12-09 · Rafa
 - Espejo (extensión 1.1.1): primera prueba real de pedido OK (Lyon vs «Union Saint-Gilloise» → encontró «Lyon – Royale Union SG» en 27 s), pero faltaban bajas, forma, tabla y H2H. Ahora el lector **acumula** lo leído en la página (un envío desde otra subpestaña ya no pisa la previa), espera hasta 8 s a que carguen bajas/forma/tabla antes del último envío y da 15 s al H2H.
 
