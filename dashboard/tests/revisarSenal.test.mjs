@@ -14,3 +14,13 @@ for (const [i,args] of [
   assert.ok(r.error);
   assert.equal(r.resumen,"");
 });
+test("KingDeportes puede fijar la cuota cuando falta en la señal", () => {
+  const r = revisarSenal(s, null, 1, "KingDeportes");
+  assert.equal(r.error, "");
+  assert.match(r.resumen, /Cuota por verificar/);
+});
+test("una cuota inválida no equivale a una cuota pendiente", () => {
+  for (const cuota of [0, "texto", -193, 1])
+    assert.ok(revisarSenal({...s, cuota}, Number(cuota) || null, 1, "KingDeportes").error);
+  assert.ok(revisarSenal(s, null, 1, "Otra casa").error);
+});

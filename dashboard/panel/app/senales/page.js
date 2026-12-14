@@ -385,7 +385,7 @@ export default function Senales() {
   const m = lista.find((x) => String(x.id) === String(elegido)) || lista[0];
 
   const cuotaActiva = m
-    ? Number(cuotasCustom[m.id] ?? (m.cuota != null ? m.cuota : "")) || null
+    ? Number(casaElegida === "KingDeportes" ? m.cuota : (cuotasCustom[m.id] ?? m.cuota)) || null
     : null;
   const evEnVivo = m
     ? cuotaActiva && m.probReal
@@ -457,7 +457,7 @@ export default function Senales() {
     return false;
   }
 
-  const revision = revisarSenal(m, cuotaActiva, montoFinal);
+  const revision = revisarSenal(m, cuotaActiva, montoFinal, casaElegida);
 
   async function copiarResumenHQ() {
     const texto = revision.resumen;
@@ -870,18 +870,20 @@ export default function Senales() {
                     </a>
                   </div>
                   <div className="fila" style={{ flexWrap: "wrap", gap: 8, alignItems: "flex-end" }}>
-                    <div style={{ width: 115 }}>
-                      <label className="chico suave" style={{ display: "block", marginBottom: 3 }}>Cuota decimal</label>
-                      <input
-                        type="number"
-                        step="any"
-                        min="1.01"
-                        className="campo num"
-                        placeholder="Ej. 1.95"
-                        value={cuotasCustom[m.id] ?? (m.cuota != null ? String(m.cuota) : "")}
-                        onChange={(e) => setCuotasCustom((prev) => ({ ...prev, [m.id]: e.target.value }))}
-                      />
-                    </div>
+                    {casaElegida !== "KingDeportes" ? (
+                      <div style={{ width: 115 }}>
+                        <label className="chico suave" style={{ display: "block", marginBottom: 3 }}>Tu cuota</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="1.01"
+                          className="campo num"
+                          placeholder="Ej. 1.95"
+                          value={cuotasCustom[m.id] ?? (m.cuota != null ? String(m.cuota) : "")}
+                          onChange={(e) => setCuotasCustom((prev) => ({ ...prev, [m.id]: e.target.value }))}
+                        />
+                      </div>
+                    ) : null}
                     <div style={{ width: 120 }}>
                       <label className="chico suave" style={{ display: "block", marginBottom: 3 }}>Monto ($)</label>
                       <input

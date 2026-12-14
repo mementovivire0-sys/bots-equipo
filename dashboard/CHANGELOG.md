@@ -1,7 +1,7 @@
 # Cambios — dashboard
 
 ## 0.23.0 · 2026-12-14 · Samuel
-- Señales muestra un resumen copiable y valida evento, selección, cuota decimal y monto antes de enviar la orden al asistente. Permite corregir la cuota incluso para KingDeportes. La confirmación sigue siendo manual.
+- Señales muestra un resumen copiable y valida evento, selección, cuota decimal y monto antes de enviar la orden al asistente. KingDeportes fija la cuota. Si falta en la señal, queda pendiente de verificación. La confirmación sigue siendo manual.
 - Pruebas con Node sobre datos faltantes, importes, cuotas y resumen. Comprobación de sintaxis JSX.
 
 ## 0.22.0 · 2026-12-10 · Samuel
