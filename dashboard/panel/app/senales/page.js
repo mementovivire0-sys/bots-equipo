@@ -1,5 +1,7 @@
 "use client";
 
+import { revisarSenal } from "../../lib/revisarSenal.mjs";
+
 // SEÑALES — bandeja en tiempo real (Supabase Realtime) con logo propio HQ para Picks IA,
 // enlace directo al grupo/mensaje de Telegram (incluso para señales previas), filtro por grupo en chips,
 // buscador y ordenación, ocultado automático de partidos ya finalizados en Activas y KingDeportes por defecto.
@@ -93,6 +95,7 @@ export default function Senales() {
   const [casaElegida, setCasaElegida] = useState("KingDeportes");
   const [cuotasCustom, setCuotasCustom] = useState({});
   const [montosCustom, setMontosCustom] = useState({});
+  const [copiaHQ, setCopiaHQ] = useState(null);
   const [estadoReg, setEstadoReg] = useState({});
   const prefsRef = useRef(PREFS_DEFECTO);
   prefsRef.current = prefs;
@@ -382,7 +385,7 @@ export default function Senales() {
   const m = lista.find((x) => String(x.id) === String(elegido)) || lista[0];
 
   const cuotaActiva = m
-    ? Number(cuotasCustom[m.id] ?? (m.cuota != null ? m.cuota : "")) || null
+    ? Number(casaElegida === "KingDeportes" ? m.cuota : (cuotasCustom[m.id] ?? m.cuota)) || null
     : null;
   const evEnVivo = m
     ? cuotaActiva && m.probReal
@@ -454,19 +457,29 @@ export default function Senales() {
     return false;
   }
 
-  async function prepararEnKingDeportes(s) {
-    const montoNum = Number(montoFinal);
-    if (!montoNum || montoNum <= 0) {
-      setEstadoReg((prev) => ({ ...prev, [s.id]: { estado: "error", mensaje: "Escribe un monto mayor a 0." } }));
-      return;
+  const revision = revisarSenal(m, cuotaActiva, montoFinal, casaElegida);
+
+  async function copiarResumenHQ() {
+    const texto = revision.resumen;
+    if (!texto) return;
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiaHQ({ texto, ok: true });
+    } catch {
+      setCopiaHQ({ texto, ok: false });
     }
+  }
+
+  async function prepararEnKingDeportes(s) {
+    if (revision.error || s.id !== m?.id) return;
+    const montoNum = montoFinal;
     setEnviandoOrden((prev) => ({ ...prev, [s.id]: true }));
     const res = await enviarOrdenBoleto({
       usuario,
       senalId: s.id,
       casa: "KingDeportes",
-      evento: s.evento,
-      seleccion: s.seleccion,
+      evento: revision.evento,
+      seleccion: revision.seleccion,
       deporte: s.deporte || "",
       cuotaEsperada: cuotaActiva,
       monto: montoNum,
@@ -769,6 +782,18 @@ export default function Senales() {
 
           {m ? (
             <div className="pila senales-detalle-sticky">
+              <Tarjeta titulo="Revisión de la señal">
+                {revision.error ? <p role="alert">{revision.error}</p> : (
+                  <div className="pila">
+                    <div style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{revision.resumen}</div>
+                    <span className="chico suave">Comprueba el mercado y la cuota en KingDeportes. Copiar el resumen no genera una reserva.</span>
+                    <div className="fila" style={{ flexWrap: "wrap", gap: 12 }}>
+                      <Boton onClick={copiarResumenHQ}>Copiar resumen</Boton>
+                    </div>
+                    {copiaHQ?.texto === revision.resumen && <span role="status">{copiaHQ.ok ? "Resumen copiado." : "Selecciona el resumen y cópialo manualmente."}</span>}
+                  </div>
+                )}
+              </Tarjeta>
               <Tarjeta
                 titulo={m.evento}
                 accion={
@@ -892,7 +917,7 @@ export default function Senales() {
                           <Boton
                             tipo="primario"
                             onClick={() => prepararEnKingDeportes(m)}
-                            disabled={enviandoOrden[m.id] || enCursoReciente}
+                            disabled={Boolean(revision.error) || enviandoOrden[m.id] || enCursoReciente}
                           >
                             {enviandoOrden[m.id]
                               ? "Enviando…"

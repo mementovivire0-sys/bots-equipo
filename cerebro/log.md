@@ -356,3 +356,11 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Añadido `JS_CONTAR_SELECCIONES_BOLETO` para detectar selecciones en `BetSlipHeaderContainer` (`CUPÓN · 1`) cuando el cupón está plegado y evitar el 2.º clic que desmarcaba la apuesta (`A009`).
 - Probado: `pytest bots/asistente_boleto/tests -v` (23 tests en verde) y `python3 herramientas/verificar.py`.
 - versión: 1.4.0
+
+## [2026-12-14] samuel | dashboard | cambio | Revisión de señales externas
+- Validación local y resumen copiable en /senales. El asistente existente conserva el envío. Copiar no emite una reserva.
+- versión: 0.23.0 · PR: pendiente
+
+## [2026-12-14] samuel | dashboard | arreglo | Cuota fija KingDeportes
+- Corrección de validación de cuotas y señales externas.
+- versión: 0.23.1 · PR: #63
