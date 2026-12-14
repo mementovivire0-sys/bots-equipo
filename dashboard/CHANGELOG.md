@@ -1,5 +1,10 @@
 # Cambios — dashboard
 
+## 0.23.1 · 2026-12-14 · Samuel
+- Corrección de cuota fija de KingDeportes.
+- Validación de señales sin cuota disponible.
+- Pruebas de revisión de señales superadas.
+
 ## 0.23.0 · 2026-12-14 · Samuel
 - Señales muestra un resumen copiable y valida evento, selección, cuota decimal y monto antes de enviar la orden al asistente. KingDeportes fija la cuota. Si falta en la señal, queda pendiente de verificación. La confirmación sigue siendo manual.
 - Pruebas con Node sobre datos faltantes, importes, cuotas y resumen. Comprobación de sintaxis JSX.

@@ -360,3 +360,7 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 ## [2026-12-14] samuel | dashboard | cambio | Revisión de señales externas
 - Validación local y resumen copiable en /senales. El asistente existente conserva el envío. Copiar no emite una reserva.
 - versión: 0.23.0 · PR: pendiente
+
+## [2026-12-14] samuel | dashboard | arreglo | Cuota fija KingDeportes
+- Corrección de validación de cuotas y señales externas.
+- versión: 0.23.1 · PR: #63
