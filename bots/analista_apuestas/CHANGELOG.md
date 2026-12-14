@@ -2,6 +2,10 @@
 
 Formato: versión · fecha · dev. Lo más nuevo arriba. Cada entrada dice **qué cambió** y **cómo se probó**.
 
+## 1.7.1 · 2026-12-14 · Samuel
+- El reescaneo de Telegram cada 20 minutos conserva los grupos seleccionados en HeadQuarters. Un fallo temporal de lectura mantiene la última selección aplicada y una selección vacía confirmada sí retira los grupos.
+- Probado con reescaneos, cambios de selección y lecturas fallidas simulados.
+
 ## 1.7.0 · 2026-12-09 · Rafa
 - **Se actualiza solo en cada PC** con el actualizador automático (`herramientas/actualizador.py`, ADR 0005): el bot corre desde la copia de ejecución `~/HQ_bots/repo`, que solo sigue `main` con las pruebas de GitHub en verde.
 - `puente_hq.tocar_latido_local()`: cuando el bot ya funciona escribe `HQ_LATIDO_ARCHIVO` cada 20 s (tarea `latido_local` en `bot.py`). Si una versión nueva no late, el actualizador vuelve a la anterior. Abierto a mano no hace nada.

@@ -364,3 +364,7 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 ## [2026-12-14] samuel | dashboard | arreglo | Cuota fija KingDeportes
 - Corrección de validación de cuotas y señales externas.
 - versión: 0.23.1 · PR: #63
+
+## [2026-12-14] Samuel | analista_apuestas | arreglo | Conservar la escucha de HQ tras el reescaneo
+- El reescaneo de Telegram omitía los IDs elegidos por el equipo. Ahora reutiliza la selección aplicada y respeta las bajas explícitas.
+- versión: 1.7.1

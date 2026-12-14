@@ -54,6 +54,7 @@ import formato  # noqa: E402
 from cuotas import Cuotas  # noqa: E402
 from db import DB  # noqa: E402
 from estadisticas import Estadisticas  # noqa: E402
+from escucha import EscuchaGrupos  # noqa: E402
 from espejo import EspejoFlashscore  # noqa: E402
 from puente_hq import PuenteHQ, construir_fila_senal, tocar_latido_local  # noqa: E402
 
@@ -525,6 +526,12 @@ async def main():
                 f.write("%s\t%s\n" % (d.id, d.name))
     fuentes.update(await escanear(dialogos))
 
+    async def escanear_actuales(ids_hq):
+        dialogos_actuales = [d async for d in cliente.iter_dialogs()]
+        return await escanear(dialogos_actuales, ids_hq=ids_hq)
+
+    escucha = EscuchaGrupos(fuentes, escanear_actuales)
+
     async def publicar(texto, responder_a=None, chat=None):
         chat = chat or canal_id
         try:
@@ -929,10 +936,7 @@ async def main():
         while True:
             await asyncio.sleep(1200)
             try:
-                nuevos = await escanear([d async for d in cliente.iter_dialogs()])
-                agregados = [n for i, n in nuevos.items() if i not in fuentes]
-                fuentes.clear()
-                fuentes.update(nuevos)
+                agregados, _ = await escucha.actualizar()
                 if agregados:
                     await enviar("general", "➕ Ahora también escucho: " + ", ".join(formato.e(a) for a in agregados))
             except Exception as ex:
@@ -1060,25 +1064,16 @@ async def main():
     async def bucle_hq():
         if not puente.activo:
             return
-        ultimos_ids_hq = None
         while True:
             try:
                 ids_hq = await asyncio.to_thread(puente.leer_grupos_activos)
-                ids_hq_set = set(ids_hq)
-                if ultimos_ids_hq is None or ids_hq_set != ultimos_ids_hq:
-                    antes_fuentes = set(fuentes.keys())
-                    dlgs_now = [d async for d in cliente.iter_dialogs()]
-                    nuevos_f = await escanear(dlgs_now, ids_hq=ids_hq_set)
-                    fuentes.clear()
-                    fuentes.update(nuevos_f)
-                    agregados = set(fuentes.keys()) - antes_fuentes
-                    quitados = antes_fuentes - set(fuentes.keys())
+                if ids_hq is not None:
+                    agregados, quitados = await escucha.actualizar(ids_hq)
                     if agregados:
-                        log.info("HQ activó grupo(s): %s", ", ".join(fuentes[i] for i in agregados))
+                        log.info("HQ activó grupo(s): %s", ", ".join(agregados))
                         asyncio.create_task(seguro(repasar(12, tope=15, forzar=False)))
                     if quitados:
-                        log.info("HQ quitó %d grupo(s).", len(quitados))
-                    ultimos_ids_hq = ids_hq_set
+                        log.info("HQ quitó %d grupo(s).", quitados)
 
                 e_ = leer_estado()
                 hoy_inicio = dt.datetime.now(tz).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
