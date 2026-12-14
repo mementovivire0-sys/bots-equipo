@@ -1,5 +1,9 @@
 # Cambios — dashboard
 
+## 0.23.0 · 2026-12-14 · Samuel
+- Señales muestra un resumen copiable y valida evento, selección, cuota decimal y monto antes de enviar la orden al asistente. Permite corregir la cuota incluso para KingDeportes. La confirmación sigue siendo manual.
+- Pruebas con Node sobre datos faltantes, importes, cuotas y resumen. Comprobación de sintaxis JSX.
+
 ## 0.22.0 · 2026-12-10 · Samuel
 - **Dopamina visual y Modo Oscuro Nocturno en HeadQuarters (respaldo previo en tag `respaldo-hq-v0.21.0`):**
   - **Modo Oscuro / Claro (`globals.css`, `Marco.jsx`, `preferencias.js`, `configuracion/page.js`, `Icono.jsx`):** nuevo tema nocturno de alto contraste con interruptor rápido sol/luna en el menú lateral y selector en Configuración.
