@@ -234,6 +234,8 @@ class PuenteHQ:
             return []
         q = urllib.parse.quote(self.bot_id, safe="")
         res = self._pedir("GET", f"/rest/v1/bots_grupos_config?bot_id=eq.{q}&select=grupos_ids&limit=1")
+        if res is None:
+            return None  # Fallo de lectura: conservar la última selección válida.
         if isinstance(res, list) and res:
             raw = res[0].get("grupos_ids") or []
             out = []
