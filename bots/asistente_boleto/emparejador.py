@@ -167,6 +167,23 @@ def deporte_tab_live(deporte: str = "", seleccion: str = "", evento: str = "") -
     return ["futbol", "soccer", "football"]
 
 
+def mapear_deporte_cloudbet(deporte: str = "", seleccion: str = "", evento: str = "") -> list[str]:
+    """Devuelve lista priorizada de sport keys de Cloudbet para buscar el evento vía API."""
+    combo = normalizar(f"{deporte} {seleccion} {evento}")
+    if any(k in combo for k in ("nba", "baloncesto", "basketball", "basquet", "ncaa", "euroliga", "euroleague")):
+        return ["basketball", "soccer"]
+    if any(k in combo for k in ("tenis", "tennis", "atp", "wta", "challenger", "itf", "set handicap", "juegos")):
+        return ["tennis", "soccer"]
+    if any(k in combo for k in ("nfl", "futbol americano", "american football", "ncaaf")):
+        return ["american-football", "soccer"]
+    if any(k in combo for k in ("mlb", "beisbol", "baseball", "innings", "extra innings", "run line", "carreras")):
+        return ["baseball", "soccer"]
+    if any(k in combo for k in ("nhl", "hockey", "ice hockey")):
+        return ["ice-hockey", "soccer"]
+    return ["soccer", "basketball", "tennis"]
+
+
+
 def separar_equipos(evento: str) -> tuple[str, str]:
     """Separa 'Equipo A vs Equipo B' o 'Equipo A - Equipo B' en (local, visitante)."""
     if not evento:
@@ -464,10 +481,12 @@ def interpretar_seleccion(seleccion: str, evento: str = "") -> dict:
                 "total corners",
                 "corners total",
                 "total de corners",
+                "total de corneres",
                 "total tiros de esquina",
                 "tiros de esquina",
                 "tiros esquina",
                 "corners",
+                "corneres",
             ]
         elif any(k in n for k in ("tarjeta", "card", "amarilla", "booking")):
             subtipo = "cards"
@@ -584,7 +603,19 @@ def interpretar_seleccion(seleccion: str, evento: str = "") -> dict:
             "lado": "empate",
             "periodo": periodo,
             "pestanas": _pestanas_periodo(periodo, ["Main", "Principal", "All", "Todas", "Todos"]),
-            "mercados": ["1x2", "resultado", "resultado del partido", "match result", "resultado final", "winner", "ganador"],
+            "mercados": [
+                "1x2",
+                "resultado",
+                "resultado del partido",
+                "match result",
+                "resultado final",
+                "resultado a tiempo completo",
+                "full time result",
+                "match winner",
+                "match odds",
+                "winner",
+                "ganador",
+            ],
             "etiquetas": ["draw", "empate", "x"],
             "pos_en_mercado": {3: 1},
         }
@@ -604,14 +635,18 @@ def interpretar_seleccion(seleccion: str, evento: str = "") -> dict:
                 "resultado del partido",
                 "match result",
                 "resultado final",
+                "resultado a tiempo completo",
+                "full time result",
+                "match winner",
+                "match odds",
                 "moneyline",
+                "money line",
                 "linea de dinero",
                 "winner",
                 "winner (incl. overtime)",
                 "winner (incl. extra innings)",
                 "ganador",
                 "ganador del partido",
-                "match winner",
                 "ganador (incl. prorroga)",
                 "ganador (incl. tiempo extra)",
                 "ganador (incl. entradas extra)",
@@ -688,7 +723,7 @@ def _compatibilidad_mercado(m_dom: str, objetivo: dict) -> float:
         for x in (
             "1st half", "first half", "1er tiempo", "primer tiempo",
             "primera mitad", "1a mitad", "1st quarter", "1er cuarto", "1o cuarto",
-            "1st set", "1er set", "1st inning", "half time", "halftime",
+            "1st set", "1er set", "1st inning", "half time", "halftime", "resultado al descanso",
         )
     )
     es_2h = any(

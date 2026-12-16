@@ -138,7 +138,14 @@ def test_puente_inactivo_sin_claves(monkeypatch):
 
 def test_compatibilidad_python_39():
     # A004: todos los módulos deben declarar future annotations para funcionar en Python 3.9 (macOS)
-    for nombre in ("asistente.py", "emparejador.py", "kingdeportes.py", "puente_supabase.py"):
+    for nombre in (
+        "asistente.py",
+        "cloudbet_api.py",
+        "cloudbet.py",
+        "emparejador.py",
+        "kingdeportes.py",
+        "puente_supabase.py",
+    ):
         with open(os.path.join(CARPETA, nombre), encoding="utf-8") as f:
             txt = f.read()
         assert "from __future__ import annotations" in txt, f"Falta future annotations en {nombre}"
@@ -829,3 +836,289 @@ def test_deporte_tab_live_y_cupon_plegado_anti_toggle(monkeypatch):
 
 
 
+
+
+def test_cloudbet_urls_y_mapeo_deporte():
+    from cloudbet_api import construir_url_evento_cloudbet
+    from emparejador import mapear_deporte_cloudbet
+
+    assert mapear_deporte_cloudbet("Fútbol")[0] == "soccer"
+    assert mapear_deporte_cloudbet("Baloncesto")[0] == "basketball"
+    assert mapear_deporte_cloudbet("Tenis")[0] == "tennis"
+    assert mapear_deporte_cloudbet("NFL")[0] == "american-football"
+
+    url_es = construir_url_evento_cloudbet("soccer", "england-premier-league", 28246148, idioma="es")
+    assert url_es == "https://www.cloudbet.com/es/sports/soccer/england-premier-league/28246148"
+    url_en = construir_url_evento_cloudbet("basketball", "usa-nba", 99123, idioma="en")
+    assert url_en == "https://www.cloudbet.com/en/sports/basketball/usa-nba/99123"
+
+
+def test_cliente_cloudbet_api_saldo_busqueda_y_cotizacion(monkeypatch):
+    import json
+    from cloudbet_api import ClienteCloudbetAPI
+    from emparejador import interpretar_seleccion
+
+    llamadas = []
+
+    class RespMock:
+        def __init__(self, status_code, payload):
+            self.status_code = status_code
+            self._payload = payload
+            self.text = json.dumps(payload)
+
+        def json(self):
+            return self._payload
+
+    def fake_get(url, headers=None, params=None, timeout=None):
+        llamadas.append((url, params))
+        if url.endswith("/pub/v1/account/currencies"):
+            return RespMock(200, {"currencies": ["USDC"]})
+        if url.endswith("/pub/v1/account/currencies/USDC/balance"):
+            return RespMock(200, {"amount": "7.25"})
+        if url.endswith("/pub/v2/odds/events"):
+            return RespMock(200, {"events": []})
+        if url.endswith("/pub/v2/odds/sports/soccer"):
+            return RespMock(
+                200,
+                {
+                    "categories": [
+                        {
+                            "competitions": [
+                                {"key": "soccer-england-premier-league", "eventCount": 3},
+                                {"key": "soccer-friendly-cup", "eventCount": 1},
+                            ]
+                        }
+                    ]
+                },
+            )
+        if url.endswith("/pub/v2/odds/competitions/soccer-england-premier-league"):
+            return RespMock(
+                200,
+                {
+                    "events": [
+                        {
+                            "id": 28246148,
+                            "name": "Brentford v Newcastle United",
+                            "home": {"name": "Brentford"},
+                            "away": {"name": "Newcastle United"},
+                            "status": "TRADING",
+                        }
+                    ]
+                },
+            )
+        return RespMock(200, {"events": []})
+
+    monkeypatch.setattr("cloudbet_api.httpx.get", fake_get)
+
+    cli = ClienteCloudbetAPI(api_key="test-key-solo-unit", idioma="es")
+    saldo = cli.obtener_saldo(forzar=True)
+    assert saldo["ok"] is True
+    assert saldo["moneda"] == "USDC"
+    assert saldo["saldo"] == 7.25
+
+    ev = cli.buscar_evento("Brentford vs Newcastle", deporte="Fútbol")
+    assert ev is not None
+    assert ev["id"] == "28246148"
+    assert ev["url_web"] == "https://www.cloudbet.com/es/sports/soccer/england-premier-league/28246148"
+
+    # Filtrado estricto: soccer.goal_nr NO debe coincidir con "Gana Brentford"
+    ev_solo_goal_nr = {
+        "id": 28246148,
+        "home": {"name": "Brentford"},
+        "away": {"name": "Newcastle United"},
+        "markets": {
+            "soccer.goal_nr": {
+                "submarkets": {
+                    "period=ft": {
+                        "selections": [
+                            {"outcome": "home", "price": 1.9, "status": "SELECTION_ENABLED"}
+                        ]
+                    }
+                }
+            }
+        },
+    }
+    obj_local = interpretar_seleccion("Gana Brentford", "Brentford vs Newcastle")
+    cot_ignorado = cli.cotizar_seleccion_api(ev_solo_goal_nr, obj_local)
+    assert cot_ignorado["disponible_api"] is False
+
+    # Mercado match_odds deshabilitado
+    ev_desh = {
+        "id": 28246148,
+        "home": {"name": "Brentford"},
+        "away": {"name": "Newcastle United"},
+        "markets": {
+            "soccer.match_odds": {
+                "submarkets": {
+                    "period=ft": {
+                        "selections": [
+                            {"outcome": "home", "price": 2.15, "status": "SELECTION_DISABLED"}
+                        ]
+                    }
+                }
+            }
+        },
+    }
+    cot_desh = cli.cotizar_seleccion_api(ev_desh, obj_local)
+    assert cot_desh["disponible_api"] is False
+    assert cot_desh["motivo"] == "mercados_principales_deshabilitados_en_api"
+
+    # Mercado match_odds habilitado
+    ev_ok = {
+        "id": 28246148,
+        "home": {"name": "Brentford"},
+        "away": {"name": "Newcastle United"},
+        "markets": {
+            "soccer.match_odds": {
+                "submarkets": {
+                    "period=ft": {
+                        "selections": [
+                            {"outcome": "home", "price": 2.15, "status": "SELECTION_ENABLED", "minStake": 1, "maxStake": 500},
+                            {"outcome": "draw", "price": 3.4, "status": "SELECTION_ENABLED"},
+                            {"outcome": "away", "price": 3.2, "status": "SELECTION_ENABLED"},
+                        ]
+                    }
+                }
+            }
+        },
+    }
+    cot_ok = cli.cotizar_seleccion_api(ev_ok, obj_local)
+    assert cot_ok["disponible_api"] is True
+    assert cot_ok["price"] == 2.15
+
+
+def test_cloudbet_emparejador_mercados_y_tabs():
+    from cloudbet import _tabs_para_objetivo
+    from emparejador import elegir_opcion_mercado, interpretar_seleccion
+
+    obj_ft = interpretar_seleccion("Gana Real Madrid", "Real Madrid vs Barcelona")
+    assert _tabs_para_objetivo(obj_ft)[0] == "tabSelector-main"
+    elegida_es = elegir_opcion_mercado(
+        obj_ft,
+        [
+            {"mercado": "Resultado a tiempo completo", "etiqueta": "Real Madrid", "cuota": 2.1, "pos_en_mercado": 0, "total_en_mercado": 3},
+            {"mercado": "Resultado a tiempo completo", "etiqueta": "Empate", "cuota": 3.5, "pos_en_mercado": 1, "total_en_mercado": 3},
+            {"mercado": "Resultado a tiempo completo", "etiqueta": "Barcelona", "cuota": 3.3, "pos_en_mercado": 2, "total_en_mercado": 3},
+        ],
+    )
+    assert elegida_es is not None and elegida_es["etiqueta"] == "Real Madrid"
+
+    elegida_en = elegir_opcion_mercado(
+        obj_ft,
+        [
+            {"mercado": "Full Time Result", "etiqueta": "Real Madrid", "cuota": 2.1, "pos_en_mercado": 0, "total_en_mercado": 3},
+            {"mercado": "Full Time Result", "etiqueta": "Draw", "cuota": 3.5, "pos_en_mercado": 1, "total_en_mercado": 3},
+        ],
+    )
+    assert elegida_en is not None and elegida_en["etiqueta"] == "Real Madrid"
+
+    obj_1h = interpretar_seleccion("Gana Real Madrid 1ª mitad", "Real Madrid vs Barcelona")
+    assert "tabSelector-half" in _tabs_para_objetivo(obj_1h)
+    elegida_1h = elegir_opcion_mercado(
+        obj_1h,
+        [
+            {"mercado": "Resultado a tiempo completo", "etiqueta": "Real Madrid", "cuota": 2.1, "pos_en_mercado": 0, "total_en_mercado": 3},
+            {"mercado": "Resultado al descanso", "etiqueta": "Real Madrid", "cuota": 2.65, "pos_en_mercado": 0, "total_en_mercado": 3},
+        ],
+    )
+    assert elegida_1h is not None and elegida_1h["mercado"] == "Resultado al descanso"
+
+    obj_corners = interpretar_seleccion("Más de 9.5 corners", "Real Madrid vs Barcelona")
+    assert _tabs_para_objetivo(obj_corners)[0] == "tabSelector-corners"
+    elegida_corners = elegir_opcion_mercado(
+        obj_corners,
+        [
+            {"mercado": "Total de goles", "etiqueta": "Más de 2.5", "cuota": 1.8},
+            {"mercado": "Total de córneres", "etiqueta": "Más de 9.5", "cuota": 1.92},
+        ],
+    )
+    assert elegida_corners is not None and elegida_corners["mercado"] == "Total de córneres"
+
+    assert _tabs_para_objetivo(interpretar_seleccion("Más de 4.5 tarjetas", "A vs B"))[0] == "tabSelector-cards"
+    assert _tabs_para_objetivo(interpretar_seleccion("Real Madrid -0.5 handicap", "Real Madrid vs Barcelona"))[0] == "tabSelector-asianLines"
+
+
+def test_a001_a010_seguridad_cloudbet_nunca_apuesta():
+    import ast
+    import re
+
+    for nombre in ("cloudbet_api.py", "cloudbet.py"):
+        ruta = os.path.join(CARPETA, nombre)
+        codigo = open(ruta, encoding="utf-8").read()
+        tree = ast.parse(codigo)
+
+        # Jamas debe llamar a httpx.post / requests.post / .post(...) ni construir endpoints de /bets/place
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                assert node.func.attr != "post", f"{nombre} no puede hacer llamadas POST"
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                # Permitido solo en docstrings de archivo si empieza con IMPORTANTE, pero prohibido en URLs activas
+                if "bets/place" in node.value and "NO realiza" not in node.value and "NUNCA" not in node.value and "PROHIBIDO" not in node.value:
+                    raise AssertionError(f"Endpoint prohibido encontrado en {nombre}: {node.value}")
+
+    # En _iluminar_boton_final de cloudbet.py jamas se invoca .click()
+    codigo_cb = open(os.path.join(CARPETA, "cloudbet.py"), encoding="utf-8").read()
+    m = re.search(r"def _iluminar_boton_final\(self\)[^:]*:.*?(?=\n    def |\Z)", codigo_cb, re.S)
+    assert m is not None
+    cuerpo_resaltado = m.group(0)
+    assert ".click(" not in cuerpo_resaltado
+
+
+def test_enrutamiento_asistente_y_puente_cloudbet(monkeypatch):
+    from asistente import procesar_orden
+    from puente_supabase import PuenteSupabase
+
+    llamadas_kd = []
+    llamadas_cb = []
+    actualizaciones = []
+
+    class DobleKD:
+        def preparar_boleto(self, evento, seleccion, monto, deporte="", cuota_esperada=None, progreso_cb=None):
+            llamadas_kd.append((evento, seleccion, monto))
+            return {"ok": True, "mensaje": "KD listo", "cuota_encontrada": 1.88}
+
+    class DobleCB:
+        def preparar_boleto(self, evento, seleccion, monto, deporte="", cuota_esperada=None, progreso_cb=None):
+            llamadas_cb.append((evento, seleccion, monto))
+            return {"ok": True, "mensaje": "CB listo", "cuota_encontrada": 2.04}
+
+    class DoblePuente:
+        def actualizar_orden(self, orden_id, estado, mensaje_estado="", cuota_encontrada=None):
+            actualizaciones.append((orden_id, estado, mensaje_estado, cuota_encontrada))
+
+    # 1) Orden para Cloudbet va a asistente_cloudbet y reporta cuota_encontrada
+    res_cb = procesar_orden(
+        {"id": "ord-cb-1", "casa": "Cloudbet", "evento": "Brentford vs Newcastle", "seleccion": "Más de 2.5 goles", "monto": 5},
+        DobleKD(),
+        DoblePuente(),
+        asistente_cloudbet=DobleCB(),
+    )
+    assert res_cb["ok"] is True
+    assert len(llamadas_cb) == 1 and len(llamadas_kd) == 0
+    assert actualizaciones[-1][1] == "listo_para_confirmar"
+    assert actualizaciones[-1][3] == 2.04
+
+    # 2) Compatibilidad con 3 argumentos posicionales para KingDeportes
+    res_kd = procesar_orden(
+        {"id": "ord-kd-1", "casa": "KingDeportes", "evento": "Madrid vs Barça", "seleccion": "Local", "monto": 3},
+        DobleKD(),
+        DoblePuente(),
+    )
+    assert res_kd["ok"] is True
+    assert len(llamadas_kd) == 1
+
+    # 3) PuenteSupabase: filtro multi-casa y casa unica + grupos_escuchando en latir()
+    p_dual = PuenteSupabase({"supabase_url": "https://x.supabase.co", "supabase_service_role_key": "k"})
+    assert p_dual._filtro_casa() == "in.(KingDeportes,Cloudbet)"
+    p_uno = PuenteSupabase({"supabase_url": "https://x.supabase.co", "supabase_service_role_key": "k"}, casas_soportadas=["Cloudbet"])
+    assert p_uno._filtro_casa() == "eq.Cloudbet"
+
+    enviados = []
+
+    class RespOk:
+        status_code = 201
+        text = "ok"
+
+    monkeypatch.setattr("puente_supabase.httpx.post", lambda url, headers=None, json=None, timeout=None: enviados.append(json) or RespOk())
+    assert p_dual.latir("activo", grupos_escuchando=["Cloudbet · Saldo: 7.00 USDC"]) is True
+    assert enviados[-1]["grupos_escuchando"] == ["Cloudbet · Saldo: 7.00 USDC"]

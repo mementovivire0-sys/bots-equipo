@@ -24,3 +24,10 @@ test("una cuota inválida no equivale a una cuota pendiente", () => {
     assert.ok(revisarSenal({...s, cuota}, Number(cuota) || null, 1, "KingDeportes").error);
   assert.ok(revisarSenal(s, null, 1, "Otra casa").error);
 });
+
+test("permite cuota pendiente cuando la casa elegida es Cloudbet", () => {
+  const res = revisarSenal({ evento: "Brentford vs Newcastle", seleccion: "Más de 2.5 goles" }, null, 5, "Cloudbet");
+  assert.equal(res.error, "");
+  assert.match(res.resumen, /Cuota por verificar en Cloudbet/);
+  assert.match(res.resumen, /Monto \$5\.00/);
+});

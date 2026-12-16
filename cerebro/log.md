@@ -368,3 +368,10 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 ## [2026-12-14] Samuel | analista_apuestas | arreglo | Conservar la escucha de HQ tras el reescaneo
 - El reescaneo de Telegram omitía los IDs elegidos por el equipo. Ahora reutiliza la selección aplicada y respeta las bajas explícitas.
 - versión: 1.7.1
+
+## [2026-12-16] samuel | asistente_boleto + dashboard | cambio | Motor híbrido Cloudbet (API + URL directa) en asistente y HQ
+- Se creó cliente API en solo lectura (`cloudbet_api.py`) para consultar saldo real (`USDC`), resolver eventos y URL directa (`/pub/v2/odds/...`), sin llamar jamás a `POST /pub/v4/bets/place/`.
+- Se implementó `AsistenteCloudbet` (`cloudbet.py`) con perfil Chrome separado (`datos/perfil_chrome_cloudbet`), selección de cuota y monto automatizados dejando el clic final de apuesta en manos del usuario (`A001`/`A010`), y se amplió `emparejador.py` con mercados EN/ES de Cloudbet.
+- Se actualizaron `puente_supabase.py` y `asistente.py` (enrutamiento dual Cloudbet/KingDeportes, saldo en `grupos_escuchando`, CLI `probar-cloudbet` y `saldo-cloudbet`).
+- Se integró Cloudbet en HeadQuarters (`revisarSenal.mjs`, `bots_hq.js`, `configuracion/page.js`, `senales/page.js`).
+- versión: asistente_boleto 1.5.0 + dashboard 0.24.0 · pruebas: 69 pytest + 14 node tests

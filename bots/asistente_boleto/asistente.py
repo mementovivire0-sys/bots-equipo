@@ -19,6 +19,8 @@ import signal
 import sys
 import time
 
+from cloudbet import AsistenteCloudbet
+from cloudbet_api import ClienteCloudbetAPI
 from kingdeportes import AsistenteKingDeportes
 from puente_supabase import PuenteSupabase
 
@@ -48,9 +50,11 @@ def cargar_config() -> dict:
     return {}
 
 
-def procesar_orden(orden: dict, asistente: AsistenteKingDeportes, puente: PuenteSupabase) -> dict:
+def procesar_orden(orden: dict, asistente: AsistenteKingDeportes, puente: PuenteSupabase, asistente_cloudbet=None) -> dict:
     """Procesa una orden individual y actualiza su estado paso a paso en Supabase."""
     orden_id = orden.get("id", "")
+    casa_raw = str(orden.get("casa") or "KingDeportes").strip()
+    es_cloudbet = casa_raw.lower() == "cloudbet"
     evento = orden.get("evento", "")
     seleccion = orden.get("seleccion", "")
     deporte = orden.get("deporte") or ""
@@ -58,8 +62,17 @@ def procesar_orden(orden: dict, asistente: AsistenteKingDeportes, puente: Puente
     cuota_esp = float(cuota_esp) if cuota_esp is not None else None
     monto = float(orden.get("monto") or 0)
 
-    log.info("Procesando orden %s: %s | %s | $%s", orden_id[:8], evento, seleccion, monto)
-    puente.actualizar_orden(orden_id, "en_proceso", f"[1/4] Abriendo KingDeportes para '{evento}'...")
+    log.info("Procesando orden %s (%s): %s | %s | $%s", orden_id[:8], casa_raw, evento, seleccion, monto)
+
+    if es_cloudbet:
+        if asistente_cloudbet is None:
+            msg = "Asistente de Cloudbet no está inicializado para procesar esta orden."
+            puente.actualizar_orden(orden_id, "error", msg)
+            return {"ok": False, "mensaje": msg}
+        asistente = asistente_cloudbet
+        puente.actualizar_orden(orden_id, "en_proceso", f"[1/4] Buscando '{evento}' en API de Cloudbet...")
+    else:
+        puente.actualizar_orden(orden_id, "en_proceso", f"[1/4] Abriendo KingDeportes para '{evento}'...")
 
     try:
         res = asistente.preparar_boleto(
@@ -100,6 +113,35 @@ def _manejar_cierre(_signum, _frame):
     raise SystemExit(0)
 
 
+def _grupos_estado_hq(asistente_cloudbet, forzar_saldo: bool = False):
+    grupos = ["Cloudbet (API + Chrome)", "KingDeportes (Asistente local)"]
+    if asistente_cloudbet is not None and asistente_cloudbet.api.activo:
+        try:
+            res_saldo = asistente_cloudbet.obtener_saldo_api(forzar=forzar_saldo)
+            if res_saldo.get("ok") and res_saldo.get("saldo") is not None:
+                moneda = str(res_saldo.get("moneda") or "USDC")
+                saldo_num = float(res_saldo["saldo"])
+                grupos.insert(0, f"Cloudbet · Saldo: {saldo_num:.2f} {moneda}")
+        except Exception:
+            pass
+    return grupos
+
+
+def _iniciar_motores(cfg: dict):
+    """Inicializa KingDeportes y Cloudbet usando perfiles separados."""
+    asistente = AsistenteKingDeportes(
+        perfil_dir=cfg.get("perfil_chrome", ""),
+        cdp_url=os.environ.get("CDP_URL") or cfg.get("cdp_url", ""),
+    )
+    asistente_cloudbet = AsistenteCloudbet(
+        perfil_dir=cfg.get("perfil_chrome_cloudbet", ""),
+        cdp_url=os.environ.get("CDP_URL") or cfg.get("cdp_url", ""),
+        api_key=os.environ.get("CLOUDBET_API_KEY_RAW") or cfg.get("cloudbet_api_key", ""),
+        idioma=cfg.get("cloudbet_idioma", "es"),
+    )
+    return asistente, asistente_cloudbet
+
+
 def bucle_principal():
     cfg = cargar_config()
     puente = PuenteSupabase(cfg, version=leer_version())
@@ -117,16 +159,18 @@ def bucle_principal():
             except ValueError:
                 pass
 
-    asistente = AsistenteKingDeportes(
-        perfil_dir=cfg.get("perfil_chrome", ""),
-        cdp_url=os.environ.get("CDP_URL") or cfg.get("cdp_url", ""),
-    )
+    asistente, asistente_cloudbet = _iniciar_motores(cfg)
+    casa_defecto = str(cfg.get("casa_defecto") or "Cloudbet").strip().lower()
 
-    log.info("Asistente de Boleto · KingDeportes v%s iniciado.", leer_version())
-    log.info("Abriendo Chrome con tu perfil persistente (si es la 1ª vez, inicia sesión en KingDeportes).")
-    asistente.abrir_kingdeportes()
+    log.info("Asistente de Boleto (Cloudbet + KingDeportes) v%s iniciado.", leer_version())
+    if casa_defecto == "kingdeportes":
+        log.info("Casa por defecto: KingDeportes. Abriendo Chrome con perfil persistente...")
+        asistente.abrir_kingdeportes()
+    else:
+        log.info("Casa por defecto: Cloudbet. Abriendo Cloudbet con perfil persistente propio...")
+        asistente_cloudbet.abrir_cloudbet()
     puente.liberar_ordenes_atascadas(max_seg=0)
-    puente.latir("activo")
+    puente.latir("activo", grupos_escuchando=_grupos_estado_hq(asistente_cloudbet, forzar_saldo=True))
 
     ultimo_latido = time.time()
     ultimo_keepalive = time.time()
@@ -135,11 +179,15 @@ def bucle_principal():
         while True:
             ahora = time.time()
             if ahora - ultimo_latido >= 45:
-                puente.latir("activo")
+                puente.latir("activo", grupos_escuchando=_grupos_estado_hq(asistente_cloudbet, forzar_saldo=False))
                 ultimo_latido = ahora
 
             if ahora - ultimo_keepalive >= 300:
-                asistente.mantener_sesion_viva()
+                if getattr(asistente, "_page", None) is not None:
+                    asistente.mantener_sesion_viva()
+                if getattr(asistente_cloudbet, "_page", None) is not None:
+                    asistente_cloudbet.mantener_sesion_viva()
+                puente.latir("activo", grupos_escuchando=_grupos_estado_hq(asistente_cloudbet, forzar_saldo=True))
                 ultimo_keepalive = ahora
 
             if ahora - ultima_limpieza >= 60:
@@ -148,9 +196,11 @@ def bucle_principal():
 
             ordenes = puente.leer_ordenes_pendientes()
             for orden in ordenes:
-                res = procesar_orden(orden, asistente, puente)
-                if res.get("ok") or asistente._sesion_parece_autenticada() is True:
-                    asistente.guardar_sesion()
+                res = procesar_orden(orden, asistente, puente, asistente_cloudbet=asistente_cloudbet)
+                es_cb = str(orden.get("casa") or "").strip().lower() == "cloudbet"
+                motor = asistente_cloudbet if es_cb else asistente
+                if res.get("ok") or motor._sesion_parece_autenticada() is True:
+                    motor.guardar_sesion()
 
             time.sleep(3)
     except (KeyboardInterrupt, SystemExit):
@@ -158,6 +208,8 @@ def bucle_principal():
     finally:
         asistente.guardar_sesion()
         asistente.cerrar()
+        asistente_cloudbet.guardar_sesion()
+        asistente_cloudbet.cerrar()
 
 
 if __name__ == "__main__":
@@ -168,5 +220,26 @@ if __name__ == "__main__":
         print(json.dumps(resultado, ensure_ascii=False, indent=2))
         input("Revisa la ventana de Chrome y pulsa Enter aquí para cerrar...")
         asistente_local.cerrar()
+    elif len(sys.argv) >= 5 and sys.argv[1] == "probar-cloudbet":
+        cfg_cli = cargar_config()
+        ev, sel, mto = sys.argv[2], sys.argv[3], float(sys.argv[4])
+        dep = sys.argv[5] if len(sys.argv) >= 6 else ""
+        asistente_cb = AsistenteCloudbet(
+            perfil_dir=cfg_cli.get("perfil_chrome_cloudbet", ""),
+            cdp_url=os.environ.get("CDP_URL") or cfg_cli.get("cdp_url", ""),
+            api_key=os.environ.get("CLOUDBET_API_KEY_RAW") or cfg_cli.get("cloudbet_api_key", ""),
+            idioma=cfg_cli.get("cloudbet_idioma", "es"),
+        )
+        resultado = asistente_cb.preparar_boleto(ev, sel, mto, deporte=dep)
+        print(json.dumps(resultado, ensure_ascii=False, indent=2))
+        input("Revisa la ventana de Chrome (Cloudbet) y pulsa Enter aquí para cerrar...")
+        asistente_cb.cerrar()
+    elif len(sys.argv) >= 2 and sys.argv[1] == "saldo-cloudbet":
+        cfg_cli = cargar_config()
+        cli_api = ClienteCloudbetAPI(
+            api_key=os.environ.get("CLOUDBET_API_KEY_RAW") or cfg_cli.get("cloudbet_api_key", ""),
+            idioma=cfg_cli.get("cloudbet_idioma", "es"),
+        )
+        print(json.dumps(cli_api.obtener_saldo(forzar=True), ensure_ascii=False, indent=2))
     else:
         bucle_principal()

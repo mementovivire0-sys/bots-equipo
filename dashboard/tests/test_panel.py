@@ -291,3 +291,23 @@ def test_dopamina_y_modo_oscuro_hq():
 
 
 
+
+
+def test_soporte_cloudbet_en_hq():
+    from pathlib import Path
+    panel_dir = Path(PANEL)
+    senales = (panel_dir / "app" / "senales" / "page.js").read_text(encoding="utf-8")
+    cfg = (panel_dir / "app" / "configuracion" / "page.js").read_text(encoding="utf-8")
+    bots_hq = (panel_dir / "lib" / "bots_hq.js").read_text(encoding="utf-8")
+    revisar = (panel_dir / "lib" / "revisarSenal.mjs").read_text(encoding="utf-8")
+
+    # Regla critica: conservar literal para tests existentes y soportar Cloudbet sin cuota manual
+    assert 'casaElegida !== "KingDeportes"' in senales
+    assert '<option value="Cloudbet">Cloudbet</option>' in senales
+    assert "prepararEnCasa(" in senales
+    assert "saldoCloudbet" in senales
+    assert "cloudbet.com/es/sports" in senales
+
+    assert '<option value="Cloudbet">Cloudbet</option>' in cfg
+    assert 'casa === "Cloudbet"' in bots_hq
+    assert 'casa === "Cloudbet"' in revisar
