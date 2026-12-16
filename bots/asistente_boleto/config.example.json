@@ -5,5 +5,8 @@
   "bot_nombre": "Asistente Boleto · KingDeportes",
   "usuario_id": "",
   "perfil_chrome": "",
-  "cdp_url": ""
+  "cdp_url": "",
+  "casa_defecto": "Cloudbet",
+  "cloudbet_api_key": "",
+  "cloudbet_idioma": "es"
 }

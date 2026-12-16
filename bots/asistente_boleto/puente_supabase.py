@@ -30,7 +30,7 @@ def leer_ejecucion() -> dict:
 
 
 class PuenteSupabase:
-    def __init__(self, cfg: dict, version: str = "1.0.0"):
+    def __init__(self, cfg: dict, version: str = "1.0.0", casas_soportadas: list[str] | None = None):
         self.url = (os.environ.get("SUPABASE_URL") or cfg.get("supabase_url") or "").strip().rstrip("/")
         self.clave = (
             os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
@@ -46,6 +46,18 @@ class PuenteSupabase:
         self.usuario_id = (os.environ.get("USUARIO_ID") or cfg.get("usuario_id") or "").strip()
         self.version = version
         self.activo = bool(self.url and self.clave)
+        casas_cfg = casas_soportadas if casas_soportadas is not None else cfg.get("casas_soportadas")
+        if isinstance(casas_cfg, (list, tuple)):
+            limpias = [str(c).strip() for c in casas_cfg if str(c).strip()]
+            self.casas_soportadas = limpias or ["KingDeportes", "Cloudbet"]
+        else:
+            self.casas_soportadas = ["KingDeportes", "Cloudbet"]
+
+    def _filtro_casa(self) -> str:
+        casas = [c.strip() for c in (self.casas_soportadas or ["KingDeportes", "Cloudbet"]) if c.strip()]
+        if len(casas) == 1:
+            return f"eq.{casas[0]}"
+        return f"in.({','.join(casas)})"
 
     def _headers(self, prefer: str = "") -> dict:
         h = {
@@ -57,15 +69,25 @@ class PuenteSupabase:
             h["Prefer"] = prefer
         return h
 
-    def latir(self, estado: str = "activo", ultimo_error: str = "") -> bool:
+    def latir(
+        self,
+        estado: str = "activo",
+        ultimo_error: str = "",
+        grupos_escuchando: list[str] | None = None,
+    ) -> bool:
         if not self.activo:
             return False
+        grupos = (
+            list(grupos_escuchando)
+            if grupos_escuchando is not None
+            else [f"{c} (Asistente local)" for c in self.casas_soportadas]
+        )
         fila = {
             "bot_id": self.bot_id,
             "nombre": self.bot_nombre,
             "estado": estado,
             "version": self.version,
-            "grupos_escuchando": ["KingDeportes (Asistente local)"],
+            "grupos_escuchando": grupos,
             "ultimo_latido": dt.datetime.now(dt.timezone.utc).isoformat(),
             "ultimo_error": ultimo_error or None,
             "ejecucion": leer_ejecucion(),
@@ -89,7 +111,7 @@ class PuenteSupabase:
         params = {
             "select": "*",
             "estado": "eq.pendiente",
-            "casa": "eq.KingDeportes",
+            "casa": self._filtro_casa(),
             "order": "creado_en.asc",
             "limit": "5",
         }
@@ -143,7 +165,7 @@ class PuenteSupabase:
         params = {
             "select": "id,actualizado_en,creado_en",
             "estado": "eq.en_proceso",
-            "casa": "eq.KingDeportes",
+            "casa": self._filtro_casa(),
             "limit": "20",
         }
         if self.usuario_id:

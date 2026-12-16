@@ -1,5 +1,9 @@
 # Cambios — dashboard
 
+## 0.24.0 · 2026-12-16 · Samuel
+- Soporte nativo para Cloudbet en HeadQuarters (`/senales`, `/configuracion`, `bots_hq.js` y `revisarSenal.mjs`): selector de casa con Cloudbet prioritario, ocultación de cuota manual al preparar con API, insignia en vivo del saldo en Cloudbet desde `grupos_escuchando` y preparación automática conservando `confirmarBoletoHecho` manual.
+- Probado con `pytest dashboard/tests -v` (42 pruebas en verde), `node --test dashboard/tests/revisarSenal.test.mjs` (14 pruebas en verde) y `npm run build`.
+
 ## 0.23.1 · 2026-12-14 · Samuel
 - Corrección de cuota fija de KingDeportes.
 - Validación de señales sin cuota disponible.

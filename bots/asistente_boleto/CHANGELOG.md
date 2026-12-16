@@ -1,5 +1,9 @@
 # Cambios — asistente_boleto
 
+## 1.5.0 · 2026-12-16 · Samuel
+- Motor híbrido Cloudbet (API en solo lectura + URL directa en Chrome): `cloudbet_api.py`, `cloudbet.py` (`AsistenteCloudbet`), soporte de mercados EN/ES en `emparejador.py`, enrutamiento dual y reporte de saldo en `asistente.py` + `puente_supabase.py`, perfil separado `perfil_chrome_cloudbet`, aviso `A010` y subcomandos `probar-cloudbet` / `saldo-cloudbet`. Sin clic automático al botón final de apostar.
+- Probado con `pytest bots/asistente_boleto/tests -v` (27 pruebas en verde, incluida verificación estática A001/A010 y compatibilidad Python 3.9) y consulta real en solo lectura contra `sports-api.cloudbet.com`.
+
 ## 1.4.0 · 2026-12-10 · Samuel
 - **Soporte real En Vivo (`/liveEvent/`), selección rápida `1x2` en 1 clic desde `#/live` y `#/coupon/66/1`, y fix anti-toggle de `CUPÓN` plegado (`kingdeportes.py`, `emparejador.py`, `AVISOS.md`):**
   - **Rutas En Vivo (`/liveEvent/<id>`) + sin bucles repetitivos:** `_es_hash_ficha_partido()` acepta ahora tanto `/event/` como `/liveEvent/`, `_extraer_eventos_json()` marca `en_vivo: true` desde `liveEvents`/`isLive` y `_abrir_desde_indice_json()` nunca reintenta el mismo `ev_id` en la misma orden (elimina el bucle de 8 min visto en `FC Ararat-Armenia vs NEC Nijmegen`).

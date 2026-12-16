@@ -21,3 +21,22 @@ Asistente local (Playwright) conectado a **HeadQuarters** que prepara automátic
 ```bash
 .venv/bin/python asistente.py probar "Real Madrid vs Barcelona" "Over 2.5" 10
 ```
+
+## Cloudbet (Motor híbrido API + URL directa)
+
+En `config.json` puedes añadir:
+
+```json
+{
+  "casa_defecto": "Cloudbet",
+  "cloudbet_api_key": "TU_CLOUDBET_API_KEY",
+  "cloudbet_idioma": "es"
+}
+```
+
+Comandos útiles en local:
+
+```bash
+python asistente.py saldo-cloudbet
+python asistente.py probar-cloudbet "Brentford vs Newcastle" "Más de 2.5 goles" 5 soccer
+```

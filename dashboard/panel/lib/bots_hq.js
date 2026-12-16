@@ -140,7 +140,10 @@ export async function enviarOrdenBoleto({ usuario, senalId, casa = "KingDeportes
       cuota_esperada: cuotaEsperada != null ? Number(cuotaEsperada) : null,
       monto: montoNum,
       estado: "pendiente",
-      mensaje_estado: "Esperando a tu asistente local de KingDeportes…",
+      mensaje_estado:
+        casa === "Cloudbet"
+          ? "Buscando partido exacto vía API de Cloudbet…"
+          : "Esperando a tu asistente local de KingDeportes…",
     })
     .select("*")
     .single();

@@ -93,6 +93,7 @@ export default function Senales() {
   const [prefs, setPrefs] = useState(PREFS_DEFECTO);
   const [avisoRealtime, setAvisoRealtime] = useState(null); // { id, texto }
   const [casaElegida, setCasaElegida] = useState("KingDeportes");
+  const [saldoCloudbet, setSaldoCloudbet] = useState("");
   const [cuotasCustom, setCuotasCustom] = useState({});
   const [montosCustom, setMontosCustom] = useState({});
   const [copiaHQ, setCopiaHQ] = useState(null);
@@ -155,7 +156,12 @@ export default function Senales() {
     if (botsRes.ok) {
       const mapa = {};
       const avatares = {};
+      let saldoCb = "";
       for (const b of botsRes.bots || []) {
+        for (const item of b.grupos_escuchando || []) {
+          const matchCb = String(item || "").match(/Cloudbet\s*·\s*Saldo:\s*(.+)/i);
+          if (matchCb && matchCb[1]) saldoCb = matchCb[1].trim();
+        }
         for (const g of b.grupos_disponibles || []) {
           if (g?.nombre) {
             const clave = String(g.nombre).trim();
@@ -166,6 +172,7 @@ export default function Senales() {
       }
       setMapaGrupoId(mapa);
       setMapaGrupoAvatar(avatares);
+      setSaldoCloudbet(saldoCb);
     }
     if (ordRes.ok) {
       const porSenal = {};
@@ -429,7 +436,7 @@ export default function Senales() {
     setAvisoRealtime(null);
   }
 
-  async function entrarEnSenal(s, cuotaOverride = null) {
+  async function entrarEnSenal(s, cuotaOverride = null, casaOverride = null) {
     const montoNum = Number(montoFinal);
     if (!montoNum || montoNum <= 0) {
       setEstadoReg((prev) => ({ ...prev, [s.id]: { estado: "error", mensaje: "Escribe un monto mayor a 0." } }));
@@ -443,7 +450,7 @@ export default function Senales() {
       tipo: "Apuesta",
       detalle: `${s.seleccion}${evFinal != null ? ` · EV ${pct(evFinal, true)}` : ""}`,
       fuente: s.fuente,
-      casa: casaElegida,
+      casa: casaOverride || casaElegida,
       monto: montoNum,
       cuota: cuotaFinal,
       veredicto: s.veredicto === "BUENA" ? "BUENA" : s.veredicto === "JUSTA" ? "REGULAR" : "MALA",
@@ -471,13 +478,18 @@ export default function Senales() {
   }
 
   async function prepararEnKingDeportes(s) {
+    return prepararEnCasa(s, "KingDeportes");
+  }
+
+  async function prepararEnCasa(s, casaObjetivo = casaElegida) {
     if (revision.error || s.id !== m?.id) return;
+    const casaEnvio = casaObjetivo || casaElegida || "KingDeportes";
     const montoNum = montoFinal;
     setEnviandoOrden((prev) => ({ ...prev, [s.id]: true }));
     const res = await enviarOrdenBoleto({
       usuario,
       senalId: s.id,
-      casa: "KingDeportes",
+      casa: casaEnvio,
       evento: revision.evento,
       seleccion: revision.seleccion,
       deporte: s.deporte || "",
@@ -516,7 +528,7 @@ export default function Senales() {
 
   async function confirmarBoletoHecho(s, orden) {
     const cuotaReal = parsearCuotaDecimal(orden?.cuota_encontrada);
-    const guardada = await entrarEnSenal(s, cuotaReal);
+    const guardada = await entrarEnSenal(s, cuotaReal, orden?.casa || casaElegida);
     if (!guardada) return;
     sonidoCelebracion();
     lanzarConfeti();
@@ -786,7 +798,7 @@ export default function Senales() {
                 {revision.error ? <p role="alert">{revision.error}</p> : (
                   <div className="pila">
                     <div style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{revision.resumen}</div>
-                    <span className="chico suave">Comprueba el mercado y la cuota en KingDeportes. Copiar el resumen no genera una reserva.</span>
+                    <span className="chico suave">Comprueba el mercado y la cuota en {casaElegida === "Cloudbet" ? "Cloudbet" : "KingDeportes"}. Copiar el resumen no genera una reserva.</span>
                     <div className="fila" style={{ flexWrap: "wrap", gap: 12 }}>
                       <Boton onClick={copiarResumenHQ}>Copiar resumen</Boton>
                     </div>
@@ -843,9 +855,11 @@ export default function Senales() {
                       "Cuota actual",
                       cuotaActiva
                         ? `@${cuotaActiva.toFixed(2)}`
-                        : casaElegida === "KingDeportes"
-                          ? "La fija KingDeportes al preparar"
-                          : "Sin cuota (escríbela abajo para calcular EV)",
+                        : casaElegida === "Cloudbet"
+                          ? "La fija Cloudbet vía API al preparar"
+                          : casaElegida === "KingDeportes"
+                            ? "La fija KingDeportes al preparar"
+                            : "Sin cuota (escríbela abajo para calcular EV)",
                     ],
                     ["Valor esperado (EV)", evEnVivo == null ? "—" : <span className={evEnVivo >= 0 ? "sube fuerte" : "baja"}>{pct(evEnVivo, true)}</span>],
                     ["Probabilidad real", m.probReal != null ? `${(m.probReal * 100).toFixed(1)}%${m.probMercado != null ? ` (mercado ${(m.probMercado * 100).toFixed(1)}%)` : ""}` : "—"],
@@ -859,18 +873,23 @@ export default function Senales() {
                 {/* Acción rápida ARRIBA de Razones y Riesgos */}
                 <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--borde)" }}>
                   <div className="fila entre" style={{ marginBottom: 8, flexWrap: "wrap", gap: 6 }}>
-                    <span className="chico fuerte">Acción rápida</span>
+                    <div className="fila" style={{ gap: 8, flexWrap: "wrap" }}>
+                      <span className="chico fuerte">Acción rápida</span>
+                      {casaElegida === "Cloudbet" && saldoCloudbet ? (
+                        <Insignia tono="exito">{`Cloudbet · Saldo: ${saldoCloudbet}`}</Insignia>
+                      ) : null}
+                    </div>
                     <a
-                      href="https://kingdeportes.com/altenar#/sport/66"
+                      href={casaElegida === "Cloudbet" ? "https://www.cloudbet.com/es/sports" : "https://kingdeportes.com/altenar#/sport/66"}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="enlace chico"
                     >
-                      Abrir KingDeportes ↗
+                      {casaElegida === "Cloudbet" ? "Abrir Cloudbet ↗" : "Abrir KingDeportes ↗"}
                     </a>
                   </div>
                   <div className="fila" style={{ flexWrap: "wrap", gap: 8, alignItems: "flex-end" }}>
-                    {casaElegida !== "KingDeportes" ? (
+                    {casaElegida !== "KingDeportes" && casaElegida !== "Cloudbet" ? (
                       <div style={{ width: 115 }}>
                         <label className="chico suave" style={{ display: "block", marginBottom: 3 }}>Tu cuota</label>
                         <input
@@ -898,6 +917,7 @@ export default function Senales() {
                     <div style={{ width: 145 }}>
                       <label className="chico suave" style={{ display: "block", marginBottom: 3 }}>Casa</label>
                       <select className="campo" value={casaElegida} onChange={(e) => setCasaElegida(e.target.value)}>
+                        <option value="Cloudbet">Cloudbet</option>
                         <option value="KingDeportes">KingDeportes</option>
                         <option value="Bet365">Bet365</option>
                         <option value="Pinnacle">Pinnacle</option>
@@ -907,23 +927,27 @@ export default function Senales() {
                       </select>
                     </div>
                     <div style={{ flex: "1 1 240px", display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
-                      {casaElegida === "KingDeportes" ? (() => {
+                      {(casaElegida === "KingDeportes" || casaElegida === "Cloudbet") ? (() => {
                         const ord = ordenesPorSenal[m.id];
                         const tsOrd = ord?.actualizado_en || ord?.creado_en;
                         const edadMs = tsOrd ? ahoraTick - new Date(tsOrd).getTime() : 0;
                         const enCurso = ord?.estado === "pendiente" || ord?.estado === "en_proceso";
                         const enCursoReciente = enCurso && edadMs < 45000;
+                        const etiquetaPrep =
+                          casaElegida === "Cloudbet"
+                            ? `⚡ Preparar en Cloudbet (API) (${dinero(montoFinal || 0)})`
+                            : `🤖 Preparar en KingDeportes (${dinero(montoFinal || 0)})`;
                         return (
                           <Boton
                             tipo="primario"
-                            onClick={() => prepararEnKingDeportes(m)}
+                            onClick={() => prepararEnCasa(m, casaElegida)}
                             disabled={Boolean(revision.error) || enviandoOrden[m.id] || enCursoReciente}
                           >
                             {enviandoOrden[m.id]
                               ? "Enviando…"
                               : enCurso && !enCursoReciente
-                                ? `Reintentar en KingDeportes (${dinero(montoFinal || 0)})`
-                                : `Preparar en KingDeportes (${dinero(montoFinal || 0)})`}
+                                ? `Reintentar en ${casaElegida} (${dinero(montoFinal || 0)})`
+                                : etiquetaPrep}
                           </Boton>
                         );
                       })() : null}
@@ -934,7 +958,7 @@ export default function Senales() {
                         </span>
                       ) : (
                         <Boton
-                          tipo={casaElegida === "KingDeportes" ? "secundario" : "primario"}
+                          tipo={(casaElegida === "KingDeportes" || casaElegida === "Cloudbet") ? "secundario" : "primario"}
                           onClick={() => entrarEnSenal(m)}
                           disabled={estadoReg[m.id]?.estado === "guardando"}
                         >
@@ -946,6 +970,7 @@ export default function Senales() {
 
                   {ordenesPorSenal[m.id] ? (() => {
                     const ord = ordenesPorSenal[m.id];
+                    const casaOrd = ord.casa || "KingDeportes";
                     const cuotaEncont = parsearCuotaDecimal(ord.cuota_encontrada);
                     const cuotaEsp = ord.cuota_esperada != null ? Number(ord.cuota_esperada) : m.cuota;
                     const difiereCuota = cuotaEncont != null && cuotaEsp != null && Math.abs(cuotaEncont - cuotaEsp) >= 0.01;
@@ -965,11 +990,11 @@ export default function Senales() {
                           <div className="chico" style={{ lineHeight: 1.45 }}>
                             <strong>
                               {ord.estado === "pendiente"
-                                ? "⏳ En cola para tu asistente local"
+                                ? `⏳ En cola para tu asistente (${casaOrd})`
                                 : ord.estado === "en_proceso"
-                                  ? "🔍 Preparando boleto en KingDeportes…"
+                                  ? `🔍 Preparando boleto en ${casaOrd}…`
                                   : ord.estado === "listo_para_confirmar"
-                                    ? "✅ Boleto listo en tu Chrome — revisa y pulsa Realizar apuesta"
+                                    ? `✅ Boleto listo en tu Chrome (${casaOrd}) — revisa y pulsa Realizar apuesta`
                                     : ord.estado === "completada"
                                       ? "✓ Apuesta confirmada y guardada"
                                       : ord.estado === "cancelada"
@@ -982,7 +1007,7 @@ export default function Senales() {
                             {ord.estado === "listo_para_confirmar" && cuotaEncont != null ? (
                               <div className="fila" style={{ marginTop: 6, gap: 6, flexWrap: "wrap" }}>
                                 <Insignia tono={bajoCuota ? "aviso" : "info"}>
-                                  {bajoCuota ? "⚠️ Bajó cuota: " : "Cuota KingDeportes: "}@{cuotaEncont.toFixed(2)}
+                                  {bajoCuota ? "⚠️ Bajó cuota: " : `Cuota ${casaOrd}: `}@{cuotaEncont.toFixed(2)}
                                   {difiereCuota ? ` (esperada @${cuotaEsp.toFixed(2)})` : ""}
                                 </Insignia>
                                 {evRealBoleto != null ? (
@@ -1005,7 +1030,7 @@ export default function Senales() {
                             ) : null}
                             {ord.estado === "listo_para_confirmar" && estadoReg[m.id]?.estado !== "ok" ? (
                               <Boton tipo="primario" onClick={() => confirmarBoletoHecho(m, ord)}>
-                                ✓ Ya la confirmé en KingDeportes
+                                {`✓ Ya la confirmé en ${casaOrd}`}
                               </Boton>
                             ) : null}
                           </div>
