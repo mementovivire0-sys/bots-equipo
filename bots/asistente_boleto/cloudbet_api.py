@@ -101,10 +101,11 @@ def _formatear_linea_handicap(num_txt: str, invertir: bool = False) -> str:
 
 
 class ClienteCloudbetAPI:
-    def __init__(self, api_key: str = "", idioma: str = "es", timeout: float = 12.0):
+    def __init__(self, api_key: str = "", idioma: str = "es", timeout: float = 12.0, proxy: str = ""):
         self.api_key = (api_key or os.environ.get("CLOUDBET_API_KEY") or "").strip()
         self.idioma = "es" if str(idioma or "es").lower().startswith("es") else "en"
         self.timeout = float(timeout)
+        self.proxy = (proxy or os.environ.get("CLOUDBET_PROXY") or "").strip()
         self.activo = bool(self.api_key)
         self._cache_eventos: dict[str, tuple[float, list[dict]]] = {}
         self._cache_saldo: tuple[float, dict | None] | None = None
@@ -119,11 +120,16 @@ class ClienteCloudbetAPI:
     def _get_json(self, path: str, params: dict | None = None) -> tuple[int, dict]:
         """Ejecuta GET en solo lectura contra sports-api.cloudbet.com sin exponer claves en logs."""
         try:
+            kwargs: dict = {
+                "headers": self._headers(),
+                "params": params,
+                "timeout": self.timeout,
+            }
+            if self.proxy:
+                kwargs["proxy"] = self.proxy
             r = httpx.get(
                 f"{BASE_URL_CLOUDBET}{path}",
-                headers=self._headers(),
-                params=params,
-                timeout=self.timeout,
+                **kwargs,
             )
             data = {}
             if r.text:

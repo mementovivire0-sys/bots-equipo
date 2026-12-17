@@ -22,6 +22,11 @@ import subprocess
 import sys
 import time
 
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
+
 from cloudbet import AsistenteCloudbet
 from cloudbet_api import ClienteCloudbetAPI
 from kingdeportes import AsistenteKingDeportes
@@ -29,7 +34,7 @@ from puente_supabase import PuenteSupabase
 
 CARPETA = os.path.dirname(os.path.abspath(__file__))
 
-CLAVES_SIN_PREGUNTA = {"perfil_chrome", "perfil_chrome_cloudbet", "cdp_url"}
+CLAVES_SIN_PREGUNTA = {"perfil_chrome", "perfil_chrome_cloudbet", "cdp_url", "cloudbet_proxy"}
 CLAVES_OBLIGATORIAS = ("supabase_url", "supabase_service_role_key")
 CLAVES_SECRETAS_PATRONES = ("key", "token", "secret", "password", "clave")
 ETIQUETAS_CLAVES = {
@@ -44,6 +49,46 @@ ENV_POR_CLAVE = {
     "usuario_id": ("USUARIO_ID",),
     "cloudbet_api_key": ("CLOUDBET_API_KEY_RAW", "CLOUDBET_API_KEY"),
 }
+
+
+def _adquirir_lock_instancia(ruta_lock: str | None = None):
+    """Evita que dos instancias de asistente.py peleen por el mismo perfil de Chrome."""
+    ruta = ruta_lock or os.path.join(CARPETA, "datos", "asistente.lock")
+    carpeta = os.path.dirname(os.path.abspath(ruta))
+    if carpeta:
+        os.makedirs(carpeta, exist_ok=True)
+    fh = open(ruta, "a+", encoding="utf-8")
+    if fcntl is not None:
+        try:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            try:
+                fh.close()
+            except OSError:
+                pass
+            return None
+    try:
+        fh.seek(0)
+        fh.truncate()
+        fh.write(f"{os.getpid()}\n")
+        fh.flush()
+    except OSError:
+        pass
+    return fh
+
+
+def _liberar_lock_instancia(lock_fh) -> None:
+    if lock_fh is None:
+        return
+    try:
+        if fcntl is not None:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+    except OSError:
+        pass
+    try:
+        lock_fh.close()
+    except OSError:
+        pass
 
 logging.basicConfig(
     level=logging.INFO,
@@ -366,6 +411,7 @@ def _grupos_estado_hq(asistente_cloudbet, forzar_saldo: bool = False):
 
 def _iniciar_motores(cfg: dict):
     """Inicializa KingDeportes y Cloudbet usando perfiles separados."""
+    proxy_cb = os.environ.get("CLOUDBET_PROXY") or cfg.get("cloudbet_proxy", "")
     asistente = AsistenteKingDeportes(
         perfil_dir=cfg.get("perfil_chrome", ""),
         cdp_url=os.environ.get("CDP_URL") or cfg.get("cdp_url", ""),
@@ -375,17 +421,26 @@ def _iniciar_motores(cfg: dict):
         cdp_url=os.environ.get("CDP_URL") or cfg.get("cdp_url", ""),
         api_key=os.environ.get("CLOUDBET_API_KEY_RAW") or cfg.get("cloudbet_api_key", ""),
         idioma=cfg.get("cloudbet_idioma", "es"),
+        proxy=proxy_cb,
     )
     return asistente, asistente_cloudbet
 
 
 def bucle_principal():
+    lock_instancia = _adquirir_lock_instancia()
+    if lock_instancia is None:
+        log.warning(
+            "Ya hay otra instancia del Asistente de Boleto corriendo en esta Mac; saliendo para no duplicar ventanas de Chrome."
+        )
+        return
+
     cfg = cargar_config()
     puente = PuenteSupabase(cfg, version=leer_version())
     if not puente.activo:
         log.error(
             "Faltan SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY (ponlos en config.json o como variables de entorno)."
         )
+        _liberar_lock_instancia(lock_instancia)
         sys.exit(1)
 
     for sig_nombre in ("SIGINT", "SIGTERM"):
@@ -400,12 +455,16 @@ def bucle_principal():
     casa_defecto = str(cfg.get("casa_defecto") or "Cloudbet").strip().lower()
 
     log.info("Asistente de Boleto (Cloudbet + KingDeportes) v%s iniciado.", leer_version())
-    if casa_defecto == "kingdeportes":
-        log.info("Casa por defecto: KingDeportes. Abriendo Chrome con perfil persistente...")
-        asistente.abrir_kingdeportes()
-    else:
-        log.info("Casa por defecto: Cloudbet. Abriendo Cloudbet con perfil persistente propio...")
-        asistente_cloudbet.abrir_cloudbet()
+    try:
+        if casa_defecto == "kingdeportes":
+            log.info("Casa por defecto: KingDeportes. Abriendo Chrome con perfil persistente...")
+            asistente.abrir_kingdeportes()
+        else:
+            log.info("Casa por defecto: Cloudbet. Abriendo Cloudbet con perfil persistente propio...")
+            asistente_cloudbet.abrir_cloudbet()
+    except Exception as exc:
+        log.warning("No se pudo cargar la ventana inicial por completo (%s); sigo escuchando órdenes.", type(exc).__name__)
+
     puente.liberar_ordenes_atascadas(max_seg=0)
     puente.latir("activo", grupos_escuchando=_grupos_estado_hq(asistente_cloudbet, forzar_saldo=True))
 
@@ -447,6 +506,7 @@ def bucle_principal():
         asistente.cerrar()
         asistente_cloudbet.guardar_sesion()
         asistente_cloudbet.cerrar()
+        _liberar_lock_instancia(lock_instancia)
 
 
 if __name__ == "__main__":
@@ -466,6 +526,7 @@ if __name__ == "__main__":
             cdp_url=os.environ.get("CDP_URL") or cfg_cli.get("cdp_url", ""),
             api_key=os.environ.get("CLOUDBET_API_KEY_RAW") or cfg_cli.get("cloudbet_api_key", ""),
             idioma=cfg_cli.get("cloudbet_idioma", "es"),
+            proxy=os.environ.get("CLOUDBET_PROXY") or cfg_cli.get("cloudbet_proxy", ""),
         )
         resultado = asistente_cb.preparar_boleto(ev, sel, mto, deporte=dep)
         print(json.dumps(resultado, ensure_ascii=False, indent=2))
@@ -476,6 +537,7 @@ if __name__ == "__main__":
         cli_api = ClienteCloudbetAPI(
             api_key=os.environ.get("CLOUDBET_API_KEY_RAW") or cfg_cli.get("cloudbet_api_key", ""),
             idioma=cfg_cli.get("cloudbet_idioma", "es"),
+            proxy=os.environ.get("CLOUDBET_PROXY") or cfg_cli.get("cloudbet_proxy", ""),
         )
         print(json.dumps(cli_api.obtener_saldo(forzar=True), ensure_ascii=False, indent=2))
     elif len(sys.argv) >= 2 and sys.argv[1] == "configurar":

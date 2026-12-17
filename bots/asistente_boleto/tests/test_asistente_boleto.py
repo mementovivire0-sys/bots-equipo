@@ -1306,3 +1306,137 @@ def test_cloudbet_nunca_usa_channel_chrome_y_reintenta_candado(tmp_path, monkeyp
     assert not lock_file.exists()
     assert cb._page is not None
     assert timeouts == {"default": 15000, "nav": 25000}
+
+
+def test_cloudbet_proxy_cdp_seguro_lock_y_arranque_resiliente(tmp_path, monkeypatch):
+    import json
+    import sys
+    import types
+    from asistente import (
+        CLAVES_SIN_PREGUNTA,
+        _adquirir_lock_instancia,
+        _liberar_lock_instancia,
+        asegurar_config_interactiva,
+    )
+    from cloudbet import AsistenteCloudbet, _parsear_proxy_playwright
+    from cloudbet_api import ClienteCloudbetAPI
+
+    # 1) Parser de proxy para Playwright
+    assert _parsear_proxy_playwright("") is None
+    assert _parsear_proxy_playwright("http://u%201:p%40ss@127.0.0.1:8080") == {
+        "server": "http://127.0.0.1:8080",
+        "username": "u 1",
+        "password": "p@ss",
+    }
+    assert _parsear_proxy_playwright("socks5://127.0.0.1:1080") == {"server": "socks5://127.0.0.1:1080"}
+    assert _parsear_proxy_playwright("10.0.0.2:3128") == {"server": "http://10.0.0.2:3128"}
+
+    # 2) Lock de instancia unica (evita abrir/cerrar ventanas en bucle por dos bots)
+    ruta_lock = str(tmp_path / "asistente.lock")
+    fh1 = _adquirir_lock_instancia(ruta_lock)
+    assert fh1 is not None
+    fh2 = _adquirir_lock_instancia(ruta_lock)
+    assert fh2 is None
+    _liberar_lock_instancia(fh1)
+    fh3 = _adquirir_lock_instancia(ruta_lock)
+    assert fh3 is not None
+    _liberar_lock_instancia(fh3)
+
+    # 3) cloudbet_proxy nunca dispara dialogo en Mac y ClienteCloudbetAPI solo pasa proxy= cuando hay valor
+    assert "cloudbet_proxy" in CLAVES_SIN_PREGUNTA
+    for var in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "CLOUDBET_API_KEY_RAW", "CLOUDBET_API_KEY", "CLOUDBET_PROXY"):
+        monkeypatch.delenv(var, raising=False)
+    ej = tmp_path / "ej.json"
+    cfg = tmp_path / "cfg.json"
+    ej.write_text(json.dumps({"supabase_url": "", "supabase_service_role_key": "", "cloudbet_proxy": "", "cloudbet_api_key": ""}), encoding="utf-8")
+    cfg.write_text(json.dumps({"supabase_url": "https://x.supabase.co", "supabase_service_role_key": "sr", "cloudbet_api_key": "cb"}), encoding="utf-8")
+    pedidas = []
+    res_cfg = asegurar_config_interactiva(str(cfg), str(ej), pedir_fn=lambda k, *_a: pedidas.append(k) or "", es_macos=False)
+    assert pedidas == []
+    assert "cloudbet_proxy" not in res_cfg or res_cfg.get("cloudbet_proxy") == ""
+
+    llamadas_kw = []
+
+    class RespOk:
+        status_code = 200
+        text = '{"currencies":["USDC"]}'
+
+        def json(self):
+            return {"currencies": ["USDC"]}
+
+    monkeypatch.setattr("cloudbet_api.httpx.get", lambda url, **kw: llamadas_kw.append(kw) or RespOk())
+    ClienteCloudbetAPI(api_key="k")._get_json("/pub/v1/account/currencies")
+    assert "proxy" not in llamadas_kw[-1]
+    ClienteCloudbetAPI(api_key="k", proxy="http://127.0.0.1:8888")._get_json("/pub/v1/account/currencies")
+    assert llamadas_kw[-1]["proxy"] == "http://127.0.0.1:8888"
+
+    # 4) CDP selecciona pestaña cloudbet.com existente o abre nueva pestaña sin pisar HeadQuarters
+    class PagFake:
+        def __init__(self, url):
+            self.url = url
+
+        def goto(self, *_a, **_kw):
+            raise TimeoutError("Proxy timeout")
+
+        def evaluate(self, *_a, **_kw):
+            return None
+
+    class CtxCDP:
+        def __init__(self, paginas):
+            self.pages = paginas
+            self.creadas = []
+
+        def new_page(self):
+            p = PagFake("about:blank")
+            self.creadas.append(p)
+            return p
+
+    class BrowserCDP:
+        def __init__(self, ctx):
+            self.contexts = [ctx]
+
+        def close(self):
+            pass
+
+    ctx_con_cb = CtxCDP([PagFake("https://headquarters-seven-ebon.vercel.app/senales"), PagFake("https://www.cloudbet.com/es/sports")])
+    ctx_sin_cb = CtxCDP([PagFake("https://headquarters-seven-ebon.vercel.app/senales")])
+
+    estado_cdp = {"ctx": ctx_con_cb}
+
+    class ChromiumCDP:
+        def connect_over_cdp(self, _url):
+            return BrowserCDP(estado_cdp["ctx"])
+
+    class PWCDP:
+        def __init__(self):
+            self.chromium = ChromiumCDP()
+
+        def stop(self):
+            pass
+
+    class SyncPWCDP:
+        def start(self):
+            return PWCDP()
+
+    fake_sync_mod = types.ModuleType("playwright.sync_api")
+    fake_sync_mod.sync_playwright = lambda: SyncPWCDP()
+    fake_pkg = types.ModuleType("playwright")
+    fake_pkg.sync_api = fake_sync_mod
+    monkeypatch.setitem(sys.modules, "playwright", fake_pkg)
+    monkeypatch.setitem(sys.modules, "playwright.sync_api", fake_sync_mod)
+    monkeypatch.setattr("cloudbet._pausa", lambda *_a, **_kw: None)
+    monkeypatch.setattr("cloudbet.traer_ventana_al_frente_mac", lambda: False)
+
+    cb1 = AsistenteCloudbet(perfil_dir=str(tmp_path / "p1"), cdp_url="http://127.0.0.1:9222", api_key="k")
+    cb1._iniciar_navegador()
+    assert cb1._page.url == "https://www.cloudbet.com/es/sports"
+
+    estado_cdp["ctx"] = ctx_sin_cb
+    cb2 = AsistenteCloudbet(perfil_dir=str(tmp_path / "p2"), cdp_url="http://127.0.0.1:9222", api_key="k")
+    cb2._iniciar_navegador()
+    assert len(ctx_sin_cb.creadas) == 1
+    assert cb2._page is ctx_sin_cb.creadas[0]
+
+    # 5) abrir_cloudbet NO crashea ni cierra la ventana si page.goto falla por timeout/proxy
+    cb2.abrir_cloudbet()
+    assert cb2._page is not None

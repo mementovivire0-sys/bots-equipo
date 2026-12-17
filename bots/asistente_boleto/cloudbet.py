@@ -5,8 +5,34 @@ import logging
 import os
 import subprocess
 import time
+import urllib.parse
 from pathlib import Path
 from typing import Callable
+
+
+def _parsear_proxy_playwright(proxy_url: str) -> dict | None:
+    raw = str(proxy_url or "").strip()
+    if not raw:
+        return None
+    if "://" not in raw:
+        raw = f"http://{raw}"
+    try:
+        parsed = urllib.parse.urlparse(raw)
+        scheme = (parsed.scheme or "").lower()
+        hostname = parsed.hostname
+        port = parsed.port
+    except ValueError:
+        return None
+    if scheme not in ("http", "https", "socks5", "socks5h", "socks4") or not hostname:
+        return None
+    host_fmt = f"[{hostname}]" if ":" in hostname else hostname
+    server = f"{scheme}://{host_fmt}" + (f":{port}" if port else "")
+    cfg: dict[str, str] = {"server": server}
+    if parsed.username is not None:
+        cfg["username"] = urllib.parse.unquote(parsed.username)
+    if parsed.password is not None:
+        cfg["password"] = urllib.parse.unquote(parsed.password)
+    return cfg
 
 
 def _es_error_perfil_ocupado(exc: Exception) -> bool:
@@ -413,6 +439,7 @@ class AsistenteCloudbet:
         cliente_api: ClienteCloudbetAPI | None = None,
         sesion_archivo: str = "",
         headless: bool = False,
+        proxy: str = "",
     ):
         self.base_dir = Path(__file__).resolve().parent
         datos_dir = self.base_dir / "datos"
@@ -432,9 +459,11 @@ class AsistenteCloudbet:
         self.cdp_url = (cdp_url or "").strip()
         self.idioma = (idioma or "es").strip().lower()[:2] or "es"
         self.headless = bool(headless)
+        self.proxy = (proxy or os.environ.get("CLOUDBET_PROXY") or "").strip()
         self.api = cliente_api or ClienteCloudbetAPI(
             api_key=api_key or os.environ.get("CLOUDBET_API_KEY_RAW") or "",
             idioma=self.idioma,
+            proxy=self.proxy,
         )
 
         self._pw = None
@@ -471,11 +500,25 @@ class AsistenteCloudbet:
                     if self._browser.contexts
                     else self._browser.new_context()
                 )
-                self._page = (
-                    self._context.pages[0]
-                    if self._context.pages
-                    else self._context.new_page()
-                )
+                paginas = list(getattr(self._context, "pages", None) or [])
+                pag_cb = None
+                for p in paginas:
+                    try:
+                        if "cloudbet.com" in str(getattr(p, "url", "") or "").lower():
+                            pag_cb = p
+                            break
+                    except Exception:
+                        pass
+                if pag_cb is None:
+                    for p in paginas:
+                        try:
+                            u = str(getattr(p, "url", "") or "").strip().lower()
+                            if u in ("", "about:blank", "chrome://newtab/", "chrome://new-tab-page/"):
+                                pag_cb = p
+                                break
+                        except Exception:
+                            pass
+                self._page = pag_cb if pag_cb is not None else self._context.new_page()
                 self._es_cdp = True
                 return
             except Exception as exc:
@@ -486,23 +529,24 @@ class AsistenteCloudbet:
             "--no-default-browser-check",
         ]
         os.makedirs(self.perfil_dir, exist_ok=True)
+        launch_kwargs: dict = {
+            "user_data_dir": self.perfil_dir,
+            "headless": self.headless,
+            "viewport": {"width": 1366, "height": 860},
+            "args": args_chrome,
+        }
+        proxy_cfg = _parsear_proxy_playwright(self.proxy)
+        if proxy_cfg:
+            launch_kwargs["proxy"] = proxy_cfg
+            log.info("Usando proxy configurado para Cloudbet (%s).", proxy_cfg["server"])
+
         try:
-            self._context = self._pw.chromium.launch_persistent_context(
-                user_data_dir=self.perfil_dir,
-                headless=self.headless,
-                viewport={"width": 1366, "height": 860},
-                args=args_chrome,
-            )
+            self._context = self._pw.chromium.launch_persistent_context(**launch_kwargs)
         except Exception as exc:
             if _es_error_perfil_ocupado(exc):
                 log.warning("Perfil de Cloudbet ocupado o con candado huérfano; liberando y reintentando...")
                 self._liberar_procesos_perfil_cloudbet()
-                self._context = self._pw.chromium.launch_persistent_context(
-                    user_data_dir=self.perfil_dir,
-                    headless=self.headless,
-                    viewport={"width": 1366, "height": 860},
-                    args=args_chrome,
-                )
+                self._context = self._pw.chromium.launch_persistent_context(**launch_kwargs)
             else:
                 raise
 
@@ -609,10 +653,27 @@ class AsistenteCloudbet:
             self._page.goto(destino, wait_until="domcontentloaded", timeout=25000)
         except Exception as exc:
             if _es_error_navegador_cerrado(exc):
-                self._reiniciar_navegador()
-                self._page.goto(destino, wait_until="domcontentloaded", timeout=25000)
+                try:
+                    self._reiniciar_navegador()
+                    self._page.goto(destino, wait_until="domcontentloaded", timeout=25000)
+                except Exception as exc2:
+                    log.warning("No se pudo cargar Cloudbet al reiniciar (%s); dejo ventana abierta.", type(exc2).__name__)
+                    traer_ventana_al_frente_mac()
+                    self._mostrar_hud(
+                        "Cloudbet pendiente de conexión",
+                        "Revisa proxy/VPN o recarga manualmente en Chrome sin cerrar esta ventana.",
+                        error=True,
+                    )
+                    return
             else:
-                raise
+                log.warning("No se pudo abrir Cloudbet al inicio (%s); dejo ventana abierta para sesión/proxy.", type(exc).__name__)
+                traer_ventana_al_frente_mac()
+                self._mostrar_hud(
+                    "Cloudbet no cargó completo",
+                    "Si necesitas VPN/proxy o iniciar sesión manualmente, hazlo aquí sin cerrar Chrome.",
+                    error=True,
+                )
+                return
         _pausa(0.6)
         traer_ventana_al_frente_mac()
         self._mostrar_hud("Cloudbet conectado", "Motor híbrido API + URL directa listo.")
