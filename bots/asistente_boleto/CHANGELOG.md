@@ -1,5 +1,9 @@
 # Cambios — asistente_boleto
 
+## 1.6.1 · 2026-12-17 · Samuel
+- Arreglo crítico en macOS al arrancar Chrome de Cloudbet (`cloudbet.py`, aviso `A011`): se eliminó `channel="chrome"` (que causaba `Abriendo en una sesión existente del navegador` / `TargetClosedError` al chocar con el Chrome personal sobre `datos/perfil_chrome_cloudbet`), usando siempre Chromium de Playwright como `kingdeportes.py`, con limpieza automática de candados `Singleton*` y procesos colgados del perfil Cloudbet y timeouts defensivos de 15s/25s.
+- Probado con `pytest bots/asistente_boleto/tests -v` (31 pruebas en verde, incluyendo `test_cloudbet_nunca_usa_channel_chrome_y_reintenta_candado`) y `python3 herramientas/verificar.py`.
+
 ## 1.6.0 · 2026-12-17 · Samuel
 - Auto-actualización y ventanita nativa en Mac (`iniciar_mac.sh` + `asistente.py configurar`): al abrir `iniciar_mac.sh` descarga cambios desde `origin/main` (`git pull --ff-only`), re-ejecuta el script si se actualizó, sincroniza dependencias nuevas y detecta claves nuevas o vacías en `config.example.json` (como `cloudbet_api_key`) pidiéndolas con diálogo gráfico en macOS (`osascript`) o entrada segura en Terminal sin borrar ni sobrescribir tu `config.json`.
 - Probado con `pytest bots/asistente_boleto/tests -v` (30 pruebas en verde incluyendo `asegurar_config_interactiva` y `bash -n iniciar_mac.sh`) y `python3 herramientas/verificar.py`.
