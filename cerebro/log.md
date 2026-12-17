@@ -385,3 +385,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Se eliminó `channel="chrome"` en `AsistenteCloudbet._iniciar_navegador()` (`cloudbet.py`) para usar siempre Chromium de Playwright, evitando el error `TargetClosedError: Abriendo en una sesión existente del navegador` en macOS.
 - Se añadió limpieza automática de candados `SingletonLock`/`SingletonSocket`/`SingletonCookie` y liberación segura de procesos exclusivos de `perfil_chrome_cloudbet`, más aviso `A011` en `AVISOS.md` y prueba unitaria de regresión.
 - versión: 1.6.1 · pruebas: pytest asistente_boleto (31 passed) + verificar.py
+
+## [2026-12-17] samuel | asistente_boleto | arreglo | Instancia única, arranque resiliente y soporte de proxy/CDP seguro en Cloudbet (A012)
+- Se añadió candado de instancia única (`datos/asistente.lock` vía `fcntl.flock`) en `bucle_principal()` y captura defensiva en `abrir_cloudbet()` para evitar el bucle de ventanas abriendo y cerrando.
+- Se agregó soporte opcional de `cloudbet_proxy` (`ClienteCloudbetAPI` + `_parsear_proxy_playwright` en `cloudbet.py`) y selección segura de pestaña por `cdp_url` (busca `cloudbet.com` o crea pestaña nueva sin pisar HeadQuarters), con aviso `A012` y test unitario completo.
+- versión: 1.6.2 · pruebas: pytest asistente_boleto (32 passed) + verificar.py

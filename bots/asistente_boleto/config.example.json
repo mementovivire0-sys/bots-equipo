@@ -8,5 +8,6 @@
   "cdp_url": "",
   "casa_defecto": "Cloudbet",
   "cloudbet_api_key": "",
-  "cloudbet_idioma": "es"
+  "cloudbet_idioma": "es",
+  "cloudbet_proxy": ""
 }

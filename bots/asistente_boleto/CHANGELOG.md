@@ -1,5 +1,12 @@
 # Cambios — asistente_boleto
 
+## 1.6.2 · 2026-12-17 · Samuel
+- Instancia única, arranque resiliente sin bucle y soporte de proxy/CDP seguro (`asistente.py`, `cloudbet.py`, `cloudbet_api.py`, `config.example.json`, `AVISOS.md` A012):
+  - `bucle_principal()` adquiere candado `datos/asistente.lock` (`fcntl.flock`) para impedir que dos procesos compitan por `perfil_chrome_cloudbet` abriendo y cerrando Chrome en bucle.
+  - `abrir_cloudbet()` ya no cierra ni tumba el bot si `page.goto()` falla por red o proxy; deja Chrome abierto con aviso en el HUD.
+  - Soporte opcional de `cloudbet_proxy` (`CLOUDBET_PROXY`) en Playwright (`_parsear_proxy_playwright`) y `ClienteCloudbetAPI` sin pedirlo en la ventanita de Mac ni exponer credenciales en logs, y conexión `cdp_url` segura que elige pestaña `cloudbet.com` o abre pestaña nueva sin pisar HeadQuarters.
+- Probado con `pytest bots/asistente_boleto/tests -v` (32 pruebas en verde) y `python3 herramientas/verificar.py`.
+
 ## 1.6.1 · 2026-12-17 · Samuel
 - Arreglo crítico en macOS al arrancar Chrome de Cloudbet (`cloudbet.py`, aviso `A011`): se eliminó `channel="chrome"` (que causaba `Abriendo en una sesión existente del navegador` / `TargetClosedError` al chocar con el Chrome personal sobre `datos/perfil_chrome_cloudbet`), usando siempre Chromium de Playwright como `kingdeportes.py`, con limpieza automática de candados `Singleton*` y procesos colgados del perfil Cloudbet y timeouts defensivos de 15s/25s.
 - Probado con `pytest bots/asistente_boleto/tests -v` (31 pruebas en verde, incluyendo `test_cloudbet_nunca_usa_channel_chrome_y_reintenta_candado`) y `python3 herramientas/verificar.py`.
