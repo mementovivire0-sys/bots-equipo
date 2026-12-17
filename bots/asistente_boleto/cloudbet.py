@@ -3,9 +3,26 @@ from __future__ import annotations
 import json
 import logging
 import os
+import subprocess
 import time
 from pathlib import Path
 from typing import Callable
+
+
+def _es_error_perfil_ocupado(exc: Exception) -> bool:
+    msg = str(exc or "").lower()
+    return any(
+        k in msg
+        for k in (
+            "singleton",
+            "lock",
+            "in use",
+            "existing browser session",
+            "sesión existente",
+            "sesion existente",
+            "target page, context or browser has been closed",
+        )
+    )
 
 from cloudbet_api import ClienteCloudbetAPI
 from emparejador import (
@@ -467,27 +484,61 @@ class AsistenteCloudbet:
         args_chrome = [
             "--disable-blink-features=AutomationControlled",
             "--no-default-browser-check",
-            "--start-maximized",
         ]
+        os.makedirs(self.perfil_dir, exist_ok=True)
         try:
             self._context = self._pw.chromium.launch_persistent_context(
-                self.perfil_dir,
-                channel="chrome",
+                user_data_dir=self.perfil_dir,
                 headless=self.headless,
                 viewport={"width": 1366, "height": 860},
                 args=args_chrome,
             )
+        except Exception as exc:
+            if _es_error_perfil_ocupado(exc):
+                log.warning("Perfil de Cloudbet ocupado o con candado huérfano; liberando y reintentando...")
+                self._liberar_procesos_perfil_cloudbet()
+                self._context = self._pw.chromium.launch_persistent_context(
+                    user_data_dir=self.perfil_dir,
+                    headless=self.headless,
+                    viewport={"width": 1366, "height": 860},
+                    args=args_chrome,
+                )
+            else:
+                raise
+
+        try:
+            self._context.set_default_timeout(15000)
+            self._context.set_default_navigation_timeout(25000)
         except Exception:
-            self._context = self._pw.chromium.launch_persistent_context(
-                self.perfil_dir,
-                headless=self.headless,
-                viewport={"width": 1366, "height": 860},
-                args=args_chrome,
-            )
+            pass
 
         self._es_cdp = False
         self._page = self._context.pages[0] if self._context.pages else self._context.new_page()
         self.restaurar_sesion()
+
+    def _limpiar_candados_perfil(self) -> None:
+        """Elimina candados Singleton* huérfanos si Chrome se cerró de golpe (A011)."""
+        for nombre in ("SingletonLock", "SingletonSocket", "SingletonCookie"):
+            ruta = os.path.join(self.perfil_dir, nombre)
+            try:
+                if os.path.lexists(ruta):
+                    os.unlink(ruta)
+            except OSError:
+                pass
+
+    def _liberar_procesos_perfil_cloudbet(self) -> None:
+        """Libera procesos colgados del perfil exclusivo perfil_chrome_cloudbet sin tocar otros Chromes."""
+        if os.path.basename(os.path.normpath(self.perfil_dir)) == "perfil_chrome_cloudbet":
+            try:
+                subprocess.run(
+                    ["pkill", "-f", f"user-data-dir={self.perfil_dir}"],
+                    check=False,
+                    capture_output=True,
+                )
+                time.sleep(0.5)
+            except Exception:
+                pass
+        self._limpiar_candados_perfil()
 
     def cerrar(self) -> None:
         try:

@@ -380,3 +380,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Se añadió `asegurar_config_interactiva()` y el subcomando `configurar` en `asistente.py` para detectar claves nuevas en `config.example.json` (incluida `cloudbet_api_key`) y pedirlas con diálogo gráfico seguro en macOS (`osascript` con `on run argv`) o entrada oculta en Terminal, preservando `config.json`.
 - Se actualizó `iniciar_mac.sh` para ejecutar `git pull --ff-only origin main` al abrir en rama `main`, re-ejecutarse si cambió el propio launcher, sincronizar `.venv` cuando cambia `requirements.txt` y correr `asistente.py configurar` antes de arrancar.
 - versión: 1.6.0 · pruebas: pytest + bash -n iniciar_mac.sh + verificar.py
+
+## [2026-12-17] samuel | asistente_boleto | arreglo | Arreglo arranque Chrome de Cloudbet en macOS sin channel="chrome" (A011)
+- Se eliminó `channel="chrome"` en `AsistenteCloudbet._iniciar_navegador()` (`cloudbet.py`) para usar siempre Chromium de Playwright, evitando el error `TargetClosedError: Abriendo en una sesión existente del navegador` en macOS.
+- Se añadió limpieza automática de candados `SingletonLock`/`SingletonSocket`/`SingletonCookie` y liberación segura de procesos exclusivos de `perfil_chrome_cloudbet`, más aviso `A011` en `AVISOS.md` y prueba unitaria de regresión.
+- versión: 1.6.1 · pruebas: pytest asistente_boleto (31 passed) + verificar.py

@@ -1235,3 +1235,74 @@ def test_iniciar_mac_sh_sintaxis_y_autoactualizacion():
     assert "asistente.py configurar" in txt
     assert "ASISTENTE_YA_ACTUALIZADO" in txt
     assert "exec .venv/bin/python -u asistente.py" in txt
+
+
+def test_cloudbet_nunca_usa_channel_chrome_y_reintenta_candado(tmp_path, monkeypatch):
+    import sys
+    import types
+    from cloudbet import AsistenteCloudbet
+
+    codigo_cb = open(os.path.join(CARPETA, "cloudbet.py"), encoding="utf-8").read()
+    assert 'channel="chrome"' not in codigo_cb
+    assert "channel='chrome'" not in codigo_cb
+
+    perfil = tmp_path / "perfil_chrome_cloudbet"
+    perfil.mkdir(parents=True)
+    lock_file = perfil / "SingletonLock"
+    lock_file.write_text("12345", encoding="utf-8")
+
+    intentos = []
+    timeouts = {}
+
+    class FakePage:
+        url = "about:blank"
+
+    class FakeContext:
+        def __init__(self):
+            self.pages = [FakePage()]
+
+        def set_default_timeout(self, ms):
+            timeouts["default"] = ms
+
+        def set_default_navigation_timeout(self, ms):
+            timeouts["nav"] = ms
+
+        def add_cookies(self, _cookies):
+            pass
+
+    class FakeChromium:
+        def launch_persistent_context(self, **kwargs):
+            intentos.append(kwargs)
+            assert "channel" not in kwargs
+            if len(intentos) == 1:
+                raise RuntimeError("TargetClosedError: Abriendo en una sesión existente del navegador")
+            return FakeContext()
+
+    class FakePW:
+        def __init__(self):
+            self.chromium = FakeChromium()
+
+        def stop(self):
+            pass
+
+    class FakeSyncPW:
+        def start(self):
+            return FakePW()
+
+    fake_sync_mod = types.ModuleType("playwright.sync_api")
+    fake_sync_mod.sync_playwright = lambda: FakeSyncPW()
+    fake_pkg = types.ModuleType("playwright")
+    fake_pkg.sync_api = fake_sync_mod
+    monkeypatch.setitem(sys.modules, "playwright", fake_pkg)
+    monkeypatch.setitem(sys.modules, "playwright.sync_api", fake_sync_mod)
+    monkeypatch.setattr("cloudbet.subprocess.run", lambda *_a, **_kw: None)
+    monkeypatch.setattr("cloudbet.time.sleep", lambda *_a, **_kw: None)
+
+    sesion_path = tmp_path / "sesion_cloudbet.json"
+    cb = AsistenteCloudbet(perfil_dir=str(perfil), api_key="k-test", sesion_archivo=str(sesion_path))
+    cb._iniciar_navegador()
+
+    assert len(intentos) == 2
+    assert not lock_file.exists()
+    assert cb._page is not None
+    assert timeouts == {"default": 15000, "nav": 25000}
