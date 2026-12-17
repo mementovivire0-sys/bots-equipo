@@ -375,3 +375,8 @@ Solo se añade al final. Formato (lo revisa `verificar.py`):
 - Se actualizaron `puente_supabase.py` y `asistente.py` (enrutamiento dual Cloudbet/KingDeportes, saldo en `grupos_escuchando`, CLI `probar-cloudbet` y `saldo-cloudbet`).
 - Se integró Cloudbet en HeadQuarters (`revisarSenal.mjs`, `bots_hq.js`, `configuracion/page.js`, `senales/page.js`).
 - versión: asistente_boleto 1.5.0 + dashboard 0.24.0 · pruebas: 69 pytest + 14 node tests
+
+## [2026-12-17] samuel | asistente_boleto | cambio | Auto-actualización y ventanita automática de claves en iniciar_mac.sh
+- Se añadió `asegurar_config_interactiva()` y el subcomando `configurar` en `asistente.py` para detectar claves nuevas en `config.example.json` (incluida `cloudbet_api_key`) y pedirlas con diálogo gráfico seguro en macOS (`osascript` con `on run argv`) o entrada oculta en Terminal, preservando `config.json`.
+- Se actualizó `iniciar_mac.sh` para ejecutar `git pull --ff-only origin main` al abrir en rama `main`, re-ejecutarse si cambió el propio launcher, sincronizar `.venv` cuando cambia `requirements.txt` y correr `asistente.py configurar` antes de arrancar.
+- versión: 1.6.0 · pruebas: pytest + bash -n iniciar_mac.sh + verificar.py
