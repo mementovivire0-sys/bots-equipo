@@ -9,13 +9,12 @@ Asistente local (Playwright) conectado a **HeadQuarters** que prepara automátic
 4. Resalta el botón **Realizar apuesta** en verde y se detiene para que tú des el clic final.
 
 ## Puesta en marcha en Mac mini (1 vez)
-1. Copia `config.example.json` a `config.json` (ignorado por git) y pon tu `supabase_url` y `supabase_service_role_key`.
-2. En Terminal:
+1. En Terminal dentro de `bots/asistente_boleto`:
    ```bash
-   cd ~/bots-equipo/bots/asistente_boleto
    bash iniciar_mac.sh
    ```
-3. La primera vez inicia sesión en tu cuenta de KingDeportes en la ventana de Chrome que se abre; tu sesión queda guardada para las siguientes veces.
+2. Al abrir `iniciar_mac.sh`, el asistente se actualiza solo desde `main` y, si falta alguna clave nueva (como `supabase_url`, `supabase_service_role_key` o `cloudbet_api_key`), abre automáticamente una ventanita en Mac para pegarla sin perder tu `config.json`.
+3. La primera vez inicia sesión en tu cuenta de Cloudbet o KingDeportes en la ventana de Chrome que se abre; tu sesión queda guardada para las siguientes veces.
 
 ## Probar directo sin HQ
 ```bash

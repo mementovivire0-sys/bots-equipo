@@ -12,10 +12,13 @@ Uso:
 """
 from __future__ import annotations
 
+import getpass
 import json
 import logging
 import os
+import shutil
 import signal
+import subprocess
 import sys
 import time
 
@@ -25,6 +28,22 @@ from kingdeportes import AsistenteKingDeportes
 from puente_supabase import PuenteSupabase
 
 CARPETA = os.path.dirname(os.path.abspath(__file__))
+
+CLAVES_SIN_PREGUNTA = {"perfil_chrome", "perfil_chrome_cloudbet", "cdp_url"}
+CLAVES_OBLIGATORIAS = ("supabase_url", "supabase_service_role_key")
+CLAVES_SECRETAS_PATRONES = ("key", "token", "secret", "password", "clave")
+ETIQUETAS_CLAVES = {
+    "supabase_url": "URL de tu proyecto Supabase (supabase_url)",
+    "supabase_service_role_key": "Clave privada service_role de Supabase (supabase_service_role_key)",
+    "usuario_id": "Tu UUID de usuario en HeadQuarters (usuario_id)",
+    "cloudbet_api_key": "API Key de Cloudbet (cópiala en Cloudbet → Mi Cuenta → API)",
+}
+ENV_POR_CLAVE = {
+    "supabase_url": ("SUPABASE_URL",),
+    "supabase_service_role_key": ("SUPABASE_SERVICE_ROLE_KEY",),
+    "usuario_id": ("USUARIO_ID",),
+    "cloudbet_api_key": ("CLOUDBET_API_KEY_RAW", "CLOUDBET_API_KEY"),
+}
 
 logging.basicConfig(
     level=logging.INFO,
@@ -48,6 +67,224 @@ def cargar_config() -> dict:
         with open(ruta, encoding="utf-8") as f:
             return json.load(f)
     return {}
+
+
+def _es_clave_secreta(clave: str) -> bool:
+    c = str(clave or "").strip().lower()
+    return any(pat in c for pat in CLAVES_SECRETAS_PATRONES)
+
+
+def _debe_preguntar_clave_nueva(clave: str) -> bool:
+    c = str(clave or "").strip()
+    if not c or c in CLAVES_SIN_PREGUNTA:
+        return False
+    return (
+        c in CLAVES_OBLIGATORIAS
+        or c in ("usuario_id", "cloudbet_api_key")
+        or _es_clave_secreta(c)
+        or c.endswith("_url")
+    )
+
+
+def _tiene_env_para_clave(clave: str) -> bool:
+    for env_name in ENV_POR_CLAVE.get(clave, ()):
+        if str(os.environ.get(env_name) or "").strip():
+            return True
+    return False
+
+
+def _puede_interactuar(es_macos: bool | None = None) -> bool:
+    usar_mac = (sys.platform == "darwin") if es_macos is None else bool(es_macos)
+    if usar_mac and shutil.which("osascript"):
+        return True
+    try:
+        return bool(sys.stdin and sys.stdin.isatty())
+    except Exception:
+        return False
+
+
+def _pedir_valor_interactivo(
+    clave: str,
+    descripcion: str,
+    secreta: bool,
+    obligatoria: bool,
+    es_macos: bool | None = None,
+) -> str | None:
+    usar_mac = (sys.platform == "darwin") if es_macos is None else bool(es_macos)
+    btn_cancel = "Cancelar" if obligatoria else "Omitir"
+
+    if usar_mac and shutil.which("osascript"):
+        prompt_dialogo = (
+            f"Falta configurar:\n{descripcion}\n\n"
+            "Pega el valor abajo (se guarda solo en config.json de tu Mac):"
+        )
+        script_as = "\n".join(
+            [
+                "on run argv",
+                "  set promptTxt to item 1 of argv",
+                "  set cancelBtn to item 2 of argv",
+                "  set saveBtn to item 3 of argv",
+                '  set esSecreta to (item 4 of argv) is "1"',
+                "  if esSecreta then",
+                '    set res to display dialog promptTxt with title "Asistente de Boleto · HeadQuarters" default answer "" buttons {cancelBtn, saveBtn} default button saveBtn with hidden answer',
+                "  else",
+                '    set res to display dialog promptTxt with title "Asistente de Boleto · HeadQuarters" default answer "" buttons {cancelBtn, saveBtn} default button saveBtn',
+                "  end if",
+                "  return text returned of res",
+                "end run",
+            ]
+        )
+        try:
+            proc = subprocess.run(
+                ["osascript", "-", prompt_dialogo, btn_cancel, "Guardar", "1" if secreta else "0"],
+                input=script_as,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            if proc.returncode == 0:
+                val = (proc.stdout or "").strip()
+                return val or None
+            err_txt = (proc.stderr or "").lower()
+            if "-128" in err_txt or "cancel" in err_txt:
+                return None
+        except Exception:
+            pass
+
+    try:
+        if sys.stdin and sys.stdin.isatty():
+            etiqueta = f"{descripcion}"
+            if not obligatoria:
+                etiqueta += " [Enter para omitir]"
+            if secreta:
+                val = getpass.getpass(f"{etiqueta}: ").strip()
+            else:
+                val = input(f"{etiqueta}: ").strip()
+            return val or None
+    except (EOFError, KeyboardInterrupt):
+        return None
+    return None
+
+
+def asegurar_config_interactiva(
+    ruta_config: str | None = None,
+    ruta_ejemplo: str | None = None,
+    pedir_fn=None,
+    es_macos: bool | None = None,
+    solo_si_faltan: bool = True,
+) -> dict:
+    """
+    Sincroniza config.json con las claves nuevas de config.example.json y abre una
+    ventanita nativa en Mac (o entrada en Terminal) si falta una clave o credencial nueva.
+    Preserva intactas todas las claves ya configuradas y nunca imprime valores secretos.
+    """
+    ruta_cfg = ruta_config or os.path.join(CARPETA, "config.json")
+    ruta_ej = ruta_ejemplo or os.path.join(CARPETA, "config.example.json")
+
+    ejemplo: dict = {}
+    if os.path.isfile(ruta_ej):
+        with open(ruta_ej, encoding="utf-8") as f:
+            ejemplo = json.load(f)
+
+    cfg: dict = {}
+    if os.path.isfile(ruta_cfg):
+        with open(ruta_cfg, encoding="utf-8") as f:
+            cfg = json.load(f)
+
+    claves_previas = set(cfg.keys())
+    modificado = False
+
+    # 1. Incorporar claves con valor por defecto no vacío sin pisar las existentes
+    for clave, valor_def in ejemplo.items():
+        if clave not in cfg and valor_def not in ("", None):
+            cfg[clave] = valor_def
+            modificado = True
+
+    if pedir_fn is None and not _puede_interactuar(es_macos):
+        return cfg
+
+    # 2. Determinar qué claves preguntar en orden
+    claves_a_preguntar: list[tuple[str, bool]] = []
+    vistas: set[str] = set()
+
+    for clave in CLAVES_OBLIGATORIAS:
+        if not str(cfg.get(clave) or "").strip() and not _tiene_env_para_clave(clave):
+            claves_a_preguntar.append((clave, True))
+            vistas.add(clave)
+
+    if "cloudbet_api_key" in ejemplo or "cloudbet_api_key" in claves_previas:
+        cb_actual = str(cfg.get("cloudbet_api_key") or "").strip()
+        casa_act = str(cfg.get("casa_defecto") or "Cloudbet").strip().lower()
+        debe_pedir_cb = (
+            not cb_actual
+            and not _tiene_env_para_clave("cloudbet_api_key")
+            and (
+                ("cloudbet_api_key" not in claves_previas)
+                or (not solo_si_faltan)
+                or (casa_act == "cloudbet")
+            )
+        )
+        if debe_pedir_cb:
+            claves_a_preguntar.append(("cloudbet_api_key", False))
+            vistas.add("cloudbet_api_key")
+
+    for clave, valor_def in ejemplo.items():
+        if clave in vistas:
+            continue
+        if (
+            clave not in claves_previas
+            and valor_def in ("", None)
+            and _debe_preguntar_clave_nueva(clave)
+            and not _tiene_env_para_clave(clave)
+        ):
+            claves_a_preguntar.append((clave, clave in CLAVES_OBLIGATORIAS))
+            vistas.add(clave)
+
+    pedir = pedir_fn or (
+        lambda cl, desc, sec, obl: _pedir_valor_interactivo(
+            cl, desc, sec, obl, es_macos=es_macos
+        )
+    )
+
+    for clave, obligatoria in claves_a_preguntar:
+        descripcion = ETIQUETAS_CLAVES.get(clave, f"Nueva clave de configuración ({clave})")
+        secreta = _es_clave_secreta(clave)
+        resp = pedir(clave, descripcion, secreta, obligatoria)
+        valor = str(resp or "").strip()
+
+        if clave == "cloudbet_api_key":
+            if valor:
+                cfg["cloudbet_api_key"] = valor
+                if not str(cfg.get("casa_defecto") or "").strip():
+                    cfg["casa_defecto"] = "Cloudbet"
+                log.info("Clave cloudbet_api_key guardada en config.json.")
+                modificado = True
+            else:
+                cfg["cloudbet_api_key"] = ""
+                if str(cfg.get("casa_defecto") or "Cloudbet").strip().lower() == "cloudbet":
+                    cfg["casa_defecto"] = "KingDeportes"
+                modificado = True
+        elif valor:
+            cfg[clave] = valor
+            log.info("Clave '%s' guardada en config.json.", clave)
+            modificado = True
+        elif not obligatoria and clave not in claves_previas:
+            cfg[clave] = ""
+            modificado = True
+
+    if modificado or (not os.path.isfile(ruta_cfg) and cfg):
+        carpeta_cfg = os.path.dirname(os.path.abspath(ruta_cfg))
+        if carpeta_cfg:
+            os.makedirs(carpeta_cfg, exist_ok=True)
+        with open(ruta_cfg, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+        try:
+            os.chmod(ruta_cfg, 0o600)
+        except OSError:
+            pass
+
+    return cfg
 
 
 def procesar_orden(orden: dict, asistente: AsistenteKingDeportes, puente: PuenteSupabase, asistente_cloudbet=None) -> dict:
@@ -241,5 +478,7 @@ if __name__ == "__main__":
             idioma=cfg_cli.get("cloudbet_idioma", "es"),
         )
         print(json.dumps(cli_api.obtener_saldo(forzar=True), ensure_ascii=False, indent=2))
+    elif len(sys.argv) >= 2 and sys.argv[1] == "configurar":
+        asegurar_config_interactiva(solo_si_faltan=("--todo" not in sys.argv))
     else:
         bucle_principal()

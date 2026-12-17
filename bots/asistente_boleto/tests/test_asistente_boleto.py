@@ -1122,3 +1122,116 @@ def test_enrutamiento_asistente_y_puente_cloudbet(monkeypatch):
     monkeypatch.setattr("puente_supabase.httpx.post", lambda url, headers=None, json=None, timeout=None: enviados.append(json) or RespOk())
     assert p_dual.latir("activo", grupos_escuchando=["Cloudbet · Saldo: 7.00 USDC"]) is True
     assert enviados[-1]["grupos_escuchando"] == ["Cloudbet · Saldo: 7.00 USDC"]
+
+
+def test_asegurar_config_interactiva_claves_nuevas_y_preservacion(tmp_path, monkeypatch):
+    import json
+    from asistente import asegurar_config_interactiva
+
+    for var in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "USUARIO_ID", "CLOUDBET_API_KEY_RAW", "CLOUDBET_API_KEY"):
+        monkeypatch.delenv(var, raising=False)
+
+    ej_path = tmp_path / "config.example.json"
+    cfg_path = tmp_path / "config.json"
+
+    ejemplo = {
+        "supabase_url": "",
+        "supabase_service_role_key": "",
+        "bot_id": "asistente_kingdeportes",
+        "bot_nombre": "Asistente Boleto · KingDeportes",
+        "usuario_id": "",
+        "perfil_chrome": "",
+        "cdp_url": "",
+        "casa_defecto": "Cloudbet",
+        "cloudbet_api_key": "",
+        "cloudbet_idioma": "es",
+    }
+    ej_path.write_text(json.dumps(ejemplo, indent=2), encoding="utf-8")
+
+    # 1) Ya existe config.json antiguo (sin claves Cloudbet) -> preserva Supabase y solo pide cloudbet_api_key
+    cfg_previo = {
+        "supabase_url": "https://demo.supabase.co",
+        "supabase_service_role_key": "sr-clave-previa",
+        "usuario_id": "user-uuid-123",
+    }
+    cfg_path.write_text(json.dumps(cfg_previo, indent=2), encoding="utf-8")
+
+    preguntadas = []
+
+    def pedir_fake(clave, _desc, _sec, _obl):
+        preguntadas.append(clave)
+        if clave == "cloudbet_api_key":
+            return "cb-clave-demo-123"
+        return "valor-inesperado"
+
+    res1 = asegurar_config_interactiva(str(cfg_path), str(ej_path), pedir_fn=pedir_fake, es_macos=False)
+    assert preguntadas == ["cloudbet_api_key"]
+    assert res1["supabase_url"] == "https://demo.supabase.co"
+    assert res1["supabase_service_role_key"] == "sr-clave-previa"
+    assert res1["usuario_id"] == "user-uuid-123"
+    assert res1["cloudbet_api_key"] == "cb-clave-demo-123"
+    assert res1["casa_defecto"] == "Cloudbet"
+    assert res1["cloudbet_idioma"] == "es"
+
+    # 2) Segunda ejecucion: con todo ya configurado NO vuelve a preguntar
+    preguntadas.clear()
+    res2 = asegurar_config_interactiva(str(cfg_path), str(ej_path), pedir_fn=pedir_fake, es_macos=False)
+    assert preguntadas == []
+    assert res2["cloudbet_api_key"] == "cb-clave-demo-123"
+
+    # 3) Clave nueva futura agregada a config.example.json -> la pregunta una sola vez
+    ejemplo["nueva_api_key"] = ""
+    ej_path.write_text(json.dumps(ejemplo, indent=2), encoding="utf-8")
+    preguntadas.clear()
+
+    def pedir_futura(clave, _desc, _sec, _obl):
+        preguntadas.append(clave)
+        return "futura-999"
+
+    res3 = asegurar_config_interactiva(str(cfg_path), str(ej_path), pedir_fn=pedir_futura, es_macos=False)
+    assert preguntadas == ["nueva_api_key"]
+    assert res3["nueva_api_key"] == "futura-999"
+
+    # 4) Usuario omite cloudbet_api_key -> no falla y ajusta casa_defecto a KingDeportes para no molestar en bucle
+    cfg_omision = tmp_path / "config_omision.json"
+    cfg_omision.write_text(json.dumps(cfg_previo, indent=2), encoding="utf-8")
+    omitidas = []
+    res4 = asegurar_config_interactiva(
+        str(cfg_omision),
+        str(ej_path),
+        pedir_fn=lambda clave, *_a: omitidas.append(clave) or None,
+        es_macos=False,
+    )
+    assert "cloudbet_api_key" in omitidas
+    assert res4["cloudbet_api_key"] == ""
+    assert res4["casa_defecto"] == "KingDeportes"
+
+    # En la siguiente corrida tras omitir ya no pregunta cloudbet_api_key solo
+    omitidas.clear()
+    asegurar_config_interactiva(
+        str(cfg_omision),
+        str(ej_path),
+        pedir_fn=lambda clave, *_a: omitidas.append(clave) or None,
+        es_macos=False,
+    )
+    assert omitidas == []
+
+    # 5) Modo no interactivo (sin pedir_fn, sin TTY ni macOS) -> no bloquea y retorna dict
+    monkeypatch.setattr("asistente._puede_interactuar", lambda *_a, **_kw: False)
+    cfg_ci = tmp_path / "config_ci.json"
+    cfg_ci.write_text(json.dumps(cfg_previo, indent=2), encoding="utf-8")
+    res5 = asegurar_config_interactiva(str(cfg_ci), str(ej_path), pedir_fn=None, es_macos=False)
+    assert res5["supabase_url"] == "https://demo.supabase.co"
+    assert res5["casa_defecto"] == "Cloudbet"
+
+
+def test_iniciar_mac_sh_sintaxis_y_autoactualizacion():
+    import subprocess
+
+    ruta_sh = os.path.join(CARPETA, "iniciar_mac.sh")
+    subprocess.run(["bash", "-n", ruta_sh], check=True)
+    txt = open(ruta_sh, encoding="utf-8").read()
+    assert "git pull --ff-only" in txt
+    assert "asistente.py configurar" in txt
+    assert "ASISTENTE_YA_ACTUALIZADO" in txt
+    assert "exec .venv/bin/python -u asistente.py" in txt

@@ -1,5 +1,9 @@
 # Cambios — asistente_boleto
 
+## 1.6.0 · 2026-12-17 · Samuel
+- Auto-actualización y ventanita nativa en Mac (`iniciar_mac.sh` + `asistente.py configurar`): al abrir `iniciar_mac.sh` descarga cambios desde `origin/main` (`git pull --ff-only`), re-ejecuta el script si se actualizó, sincroniza dependencias nuevas y detecta claves nuevas o vacías en `config.example.json` (como `cloudbet_api_key`) pidiéndolas con diálogo gráfico en macOS (`osascript`) o entrada segura en Terminal sin borrar ni sobrescribir tu `config.json`.
+- Probado con `pytest bots/asistente_boleto/tests -v` (30 pruebas en verde incluyendo `asegurar_config_interactiva` y `bash -n iniciar_mac.sh`) y `python3 herramientas/verificar.py`.
+
 ## 1.5.0 · 2026-12-16 · Samuel
 - Motor híbrido Cloudbet (API en solo lectura + URL directa en Chrome): `cloudbet_api.py`, `cloudbet.py` (`AsistenteCloudbet`), soporte de mercados EN/ES en `emparejador.py`, enrutamiento dual y reporte de saldo en `asistente.py` + `puente_supabase.py`, perfil separado `perfil_chrome_cloudbet`, aviso `A010` y subcomandos `probar-cloudbet` / `saldo-cloudbet`. Sin clic automático al botón final de apostar.
 - Probado con `pytest bots/asistente_boleto/tests -v` (27 pruebas en verde, incluida verificación estática A001/A010 y compatibilidad Python 3.9) y consulta real en solo lectura contra `sports-api.cloudbet.com`.
